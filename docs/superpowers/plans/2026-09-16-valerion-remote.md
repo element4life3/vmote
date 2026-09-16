@@ -15,9 +15,19 @@
 - Application ID / package: `com.mkonieczki.valerionremote`
 - Minimum SDK: API 26 (Android 8.0)
 - AWOL Link protocol: UDP, port `4352`, plain ASCII text commands, sent to the projector's LAN IP
-- Verified dependency versions (confirmed against official Android Developers release notes, 2026-09-16 — do not substitute other versions without re-checking):
-  - `androidx.compose.material3:material3:1.4.0`
-  - `androidx.compose.material3:material3-adaptive-navigation-suite:1.5.0-alpha28`
+- Toolchain (build-verified during Task 1 — a real `./gradlew clean assembleDebug` passes on these):
+  - Android Gradle Plugin 9.4.0, Gradle wrapper 9.7.1, Kotlin 2.4.20, JDK 21
+  - `compileSdk` / `targetSdk` = 36, `minSdk` = 26
+  - Under AGP 9, the `org.jetbrains.kotlin.android` plugin must NOT be applied (Kotlin is built into AGP; applying it fails the build). `org.jetbrains.kotlin.plugin.compose` is still applied normally.
+- Dependency versions (corrected during Task 1 against real AAR metadata — every artifact below is
+  confirmed compileSdk-36-compatible; the versions this list originally carried were rejected by
+  `:app:checkDebugAarMetadata` because they declare `minCompileSdk=37`. Do not "upgrade" these
+  without checking each artifact's AAR metadata, not just that the version exists):
+  - Compose BOM `androidx.compose:compose-bom:2026.06.01` (BOM 2026.08.00+ ships Compose 1.12, which requires compileSdk 37)
+  - `androidx.compose.material3:material3:1.4.0` (via the BOM)
+  - `androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0` (stable; 1.5.0-alpha28 requires compileSdk 37 and drags the whole Compose stack to alphas)
+  - `androidx.core:core-ktx:1.18.0` (1.19.0+ requires compileSdk 37)
+  - `androidx.lifecycle:lifecycle-runtime-ktx:2.10.0` (2.11.0+ requires compileSdk 37)
   - `androidx.datastore:datastore-preferences:1.2.1`
   - `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0`
   - `org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0` (test only)
@@ -65,7 +75,7 @@ Expected: the default "Hello Android!" screen appears on your device. This confi
 Open `app/build.gradle.kts` and add these lines inside the existing `dependencies { ... }` block:
 
 ```kotlin
-implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.5.0-alpha28")
+implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0")
 implementation("androidx.datastore:datastore-preferences:1.2.1")
 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
