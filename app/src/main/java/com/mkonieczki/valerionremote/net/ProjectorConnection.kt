@@ -1,0 +1,56 @@
+package com.mkonieczki.valerionremote.net
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+
+class ProjectorConnection(private val scope: CoroutineScope) {
+    private var socket: DatagramSocket? = null
+    private var targetAddress: InetAddress? = null
+    private var targetPort: Int = AwolCommands.PORT
+
+    private val _responses = MutableSharedFlow<AwolResponse>(extraBufferCapacity = 32)
+    val responses: SharedFlow<AwolResponse> = _responses
+
+    suspend fun connect(ipAddress: String, port: Int = AwolCommands.PORT) = withContext(Dispatchers.IO) {
+        socket?.close()
+        val newSocket = DatagramSocket()
+        socket = newSocket
+        targetAddress = InetAddress.getByName(ipAddress)
+        targetPort = port
+        scope.launch(Dispatchers.IO) { listen(newSocket) }
+    }
+
+    suspend fun send(command: AwolCommand) = withContext(Dispatchers.IO) {
+        val address = targetAddress ?: error("Not connected")
+        val bytes = command.code.toByteArray(Charsets.US_ASCII)
+        socket?.send(DatagramPacket(bytes, bytes.size, address, targetPort))
+    }
+
+    private fun listen(activeSocket: DatagramSocket) {
+        val buffer = ByteArray(1024)
+        while (scope.isActive && !activeSocket.isClosed) {
+            val packet = DatagramPacket(buffer, buffer.size)
+            try {
+                activeSocket.receive(packet)
+            } catch (e: Exception) {
+                break
+            }
+            val text = String(packet.data, 0, packet.length, Charsets.US_ASCII)
+            _responses.tryEmit(AwolResponseParser.parse(text))
+        }
+    }
+
+    fun disconnect() {
+        socket?.close()
+        socket = null
+        targetAddress = null
+    }
+}
