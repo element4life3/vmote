@@ -334,7 +334,7 @@ object AwolCommands {
 - [ ] **Step 4: Run the tests and confirm they pass**
 
 Run: `./gradlew testDebugUnitTest --tests "com.mkonieczki.valerionremote.net.AwolCommandsTest"`
-Expected: PASS (5 tests).
+Expected: PASS (6 tests).
 
 - [ ] **Step 5: Commit**
 
