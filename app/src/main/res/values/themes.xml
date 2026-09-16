@@ -1,0 +1,6 @@
+<resources>
+    <!-- Base application theme. Compose supplies the real Material3 theming via
+         ValerionRemoteTheme; this platform theme just controls the window before
+         Compose content is set (matches the Android Studio "Empty Activity" template). -->
+    <style name="Theme.ValerionRemote" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

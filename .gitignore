@@ -1,2 +1,13 @@
 .superpowers/
 .worktrees/
+
+# Android / Gradle
+/build
+/app/build
+.gradle/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+.externalNativeBuild/
