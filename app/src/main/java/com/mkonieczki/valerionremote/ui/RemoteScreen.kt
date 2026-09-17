@@ -29,7 +29,10 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
         Text("Input", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "Home" to AwolCommands.INPUT_HOME,
+                // "Home Screen", not "Home": the Navigate row below has its own Home button
+                // (the remote's HOME key), and two identically-labelled buttons doing
+                // different things on one screen is a trap.
+                "Home Screen" to AwolCommands.INPUT_HOME,
                 "HDMI 1" to AwolCommands.INPUT_HDMI1,
                 "HDMI 2" to AwolCommands.INPUT_HDMI2,
                 "HDMI 3" to AwolCommands.INPUT_HDMI3,
@@ -43,11 +46,22 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
             OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_DOWN) }, modifier = Modifier.weight(1f)) {
                 Text("Vol −")
             }
+            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_UP) }, modifier = Modifier.weight(1f)) {
+                Text("Vol +")
+            }
+        }
+        // Mute and Unmute are separate buttons rather than one toggle: nothing queries the
+        // projector's mute state, so a toggle would have to guess, and a guess that's wrong
+        // leaves the user pressing a button that does the opposite of its label.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
             OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.MUTE_ON) }, modifier = Modifier.weight(1f)) {
                 Text("Mute")
             }
-            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_UP) }, modifier = Modifier.weight(1f)) {
-                Text("Vol +")
+            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.MUTE_OFF) }, modifier = Modifier.weight(1f)) {
+                Text("Unmute")
             }
         }
 

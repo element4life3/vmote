@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -61,7 +63,15 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
         },
         modifier = Modifier.fillMaxSize()
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+        // Scrollable like the other three screens: the lens buttons, the explanatory line and
+        // the six-row status card together overflow a short screen in landscape or at large
+        // accessibility font sizes, and without this there is no way to reach the rest.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
             Text("Lens", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
