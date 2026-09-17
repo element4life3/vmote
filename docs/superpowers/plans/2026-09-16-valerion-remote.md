@@ -1123,7 +1123,10 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
         Text("Input", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "Home" to AwolCommands.INPUT_HOME,
+                // "Home Screen", not "Home": the Navigate row below has its own Home button
+                // (the remote's HOME key), and two identically-labelled buttons doing
+                // different things on one screen is a trap.
+                "Home Screen" to AwolCommands.INPUT_HOME,
                 "HDMI 1" to AwolCommands.INPUT_HDMI1,
                 "HDMI 2" to AwolCommands.INPUT_HDMI2,
                 "HDMI 3" to AwolCommands.INPUT_HDMI3,
@@ -1137,11 +1140,22 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
             OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_DOWN) }, modifier = Modifier.weight(1f)) {
                 Text("Vol −")
             }
+            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_UP) }, modifier = Modifier.weight(1f)) {
+                Text("Vol +")
+            }
+        }
+        // Mute and Unmute are separate buttons rather than one toggle: nothing queries the
+        // projector's mute state, so a toggle would have to guess, and a guess that's wrong
+        // leaves the user pressing a button that does the opposite of its label.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
             OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.MUTE_ON) }, modifier = Modifier.weight(1f)) {
                 Text("Mute")
             }
-            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.VOLUME_UP) }, modifier = Modifier.weight(1f)) {
-                Text("Vol +")
+            OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.MUTE_OFF) }, modifier = Modifier.weight(1f)) {
+                Text("Unmute")
             }
         }
 
@@ -1345,6 +1359,8 @@ Create `app/src/main/java/com/mkonieczki/valerionremote/ui/LensStatusScreen.kt`:
 package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -1405,7 +1421,15 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
         },
         modifier = Modifier.fillMaxSize()
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+        // Scrollable like the other three screens: the lens buttons, the explanatory line and
+        // the six-row status card together overflow a short screen in landscape or at large
+        // accessibility font sizes, and without this there is no way to reach the rest.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
             Text("Lens", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
