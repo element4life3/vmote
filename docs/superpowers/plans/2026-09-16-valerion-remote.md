@@ -1346,10 +1346,17 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
+import kotlinx.coroutines.delay
+
+// The projector answers status queries with unsolicited UDP replies and never signals
+// "done", so there is nothing to await. Show the indicator briefly — long enough for
+// replies to land and for the pull gesture to feel acknowledged — then clear it.
+private const val REFRESH_INDICATOR_MS = 800L
 
 private val STATUS_LABELS = linkedMapOf(
     "POWR" to "Power",
@@ -1383,11 +1390,18 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
 
     LaunchedEffect(Unit) { viewModel.refreshStatus() }
 
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(REFRESH_INDICATOR_MS)
+            isRefreshing = false
+        }
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
             viewModel.refreshStatus()
-            isRefreshing = false
+            isRefreshing = true
         },
         modifier = Modifier.fillMaxSize()
     ) {
