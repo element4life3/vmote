@@ -7,6 +7,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
+import kotlinx.coroutines.delay
+
+// The projector sends unsolicited UDP replies to refreshStatus()'s queries and never signals
+// "done", so there's nothing to await; show the pull-to-refresh indicator for a fixed duration
+// instead of leaving it permanently off.
+private const val REFRESH_INDICATOR_MS = 800L
 
 private val STATUS_LABELS = linkedMapOf(
     "POWR" to "Power",
@@ -40,11 +46,18 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
 
     LaunchedEffect(Unit) { viewModel.refreshStatus() }
 
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            delay(REFRESH_INDICATOR_MS)
+            isRefreshing = false
+        }
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
             viewModel.refreshStatus()
-            isRefreshing = false
+            isRefreshing = true
         },
         modifier = Modifier.fillMaxSize()
     ) {
