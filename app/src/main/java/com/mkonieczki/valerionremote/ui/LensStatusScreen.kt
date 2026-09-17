@@ -1,0 +1,89 @@
+package com.mkonieczki.valerionremote.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mkonieczki.valerionremote.net.AwolCommands
+
+private val STATUS_LABELS = linkedMapOf(
+    "POWR" to "Power",
+    "INPT" to "Input",
+    "SINF" to "Signal",
+    "FANS" to "Fan speed",
+    "TEMP" to "Temperature",
+    "LEDS" to "LED status",
+)
+
+private fun friendlyValue(code: String, raw: String): String = when (code) {
+    "POWR" -> when (raw) {
+        "0" -> "Standby"; "1" -> "On"; "2" -> "Off"; else -> raw
+    }
+    "INPT" -> when (raw) {
+        "30" -> "Home"; "31" -> "HDMI 1"; "32" -> "HDMI 2"; "33" -> "HDMI 3"; else -> raw
+    }
+    "LEDS" -> when (raw) {
+        "0" -> "Normal"; "1" -> "Overtemperature"; "2" -> "Open circuit"
+        "3" -> "Fan error"; "4" -> "Startup error"; "6" -> "Obstacle detection"
+        else -> raw
+    }
+    else -> raw
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LensStatusScreen(viewModel: ConnectionViewModel) {
+    val statusValues by viewModel.statusValues.collectAsState()
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { viewModel.refreshStatus() }
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            viewModel.refreshStatus()
+            isRefreshing = false
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+            Text("Lens", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
+                    Text("Lens Shift")
+                }
+                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) }, modifier = Modifier.weight(1f)) {
+                    Text("Zoom")
+                }
+                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) }, modifier = Modifier.weight(1f)) {
+                    Text("Focus")
+                }
+            }
+            Text(
+                "Opens the projector's on-screen menu — adjust with the D-pad on the Remote tab.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+
+            Text("Status", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    STATUS_LABELS.forEach { (code, label) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                statusValues[code]?.let { friendlyValue(code, it) } ?: "—",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
