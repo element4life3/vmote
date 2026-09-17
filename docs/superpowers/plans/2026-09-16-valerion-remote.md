@@ -677,7 +677,9 @@ Create `app/src/main/java/com/mkonieczki/valerionremote/net/ProjectorDiscovery.k
 package com.mkonieczki.valerionremote.net
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -688,6 +690,7 @@ data class DiscoveredProjector(val ipAddress: String, val rawResponse: String)
 object ProjectorDiscovery {
     private const val BROADCAST_ADDRESS = "255.255.255.255"
     private const val SEARCH_TIMEOUT_MS = 3000L
+    private const val PROBE_INTERVAL_MS = 1000L
     private const val SOCKET_POLL_TIMEOUT_MS = 300
 
     suspend fun search(): List<DiscoveredProjector> = withContext(Dispatchers.IO) {
@@ -697,24 +700,41 @@ object ProjectorDiscovery {
             socket.soTimeout = SOCKET_POLL_TIMEOUT_MS
 
             val requestBytes = AwolCommands.SEARCH.code.toByteArray(Charsets.US_ASCII)
-            socket.send(
-                DatagramPacket(
-                    requestBytes, requestBytes.size,
-                    InetAddress.getByName(BROADCAST_ADDRESS), AwolCommands.PORT
-                )
+            val probe = DatagramPacket(
+                requestBytes, requestBytes.size,
+                InetAddress.getByName(BROADCAST_ADDRESS), AwolCommands.PORT
             )
 
             // A manual deadline, not withTimeoutOrNull: DatagramSocket.receive() is a
             // blocking call, not a suspend function, so cooperative coroutine
-            // cancellation would never actually interrupt this loop.
+            // cancellation would never actually interrupt this loop. isActive is checked
+            // every poll so backing out of the search screen stops it within one interval.
             val deadline = System.currentTimeMillis() + SEARCH_TIMEOUT_MS
+            var nextProbeAt = 0L
             val buffer = ByteArray(1024)
-            while (System.currentTimeMillis() < deadline) {
+
+            while (isActive && System.currentTimeMillis() < deadline) {
+                // Re-probe across the window: UDP broadcast is lossy, and a single dropped
+                // packet would otherwise report "no projectors found" on a healthy network.
+                val now = System.currentTimeMillis()
+                if (now >= nextProbeAt) {
+                    try {
+                        socket.send(probe)
+                    } catch (e: IOException) {
+                        break
+                    }
+                    nextProbeAt = now + PROBE_INTERVAL_MS
+                }
+
                 val packet = DatagramPacket(buffer, buffer.size)
                 try {
                     socket.receive(packet)
                 } catch (e: SocketTimeoutException) {
                     continue
+                } catch (e: IOException) {
+                    // Return whatever was already found instead of throwing out of
+                    // search() — the caller treats this as a plain list, not a throwing call.
+                    break
                 }
                 val ip = packet.address.hostAddress ?: continue
                 if (found.none { it.ipAddress == ip }) {
@@ -849,7 +869,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     fun search() {
         _uiState.value = ConnectionUiState.Searching
         viewModelScope.launch {
-            val results = ProjectorDiscovery.search()
+            // ProjectorDiscovery swallows per-packet I/O errors, but creating the socket
+            // itself can still fail (no network at all), and an uncaught throw here would
+            // take the app down from a button tap.
+            val results = try {
+                ProjectorDiscovery.search()
+            } catch (e: IOException) {
+                _errorEvents.tryEmit("Search failed — check that Wi-Fi is on")
+                emptyList()
+            }
             _uiState.value = if (results.isEmpty()) {
                 ConnectionUiState.Disconnected
             } else {
