@@ -1615,7 +1615,10 @@ enum class AppTab(val label: String) {
 
 @Composable
 fun MainTabsScaffold(viewModel: ConnectionViewModel) {
-    var selectedTab by remember { mutableStateOf(AppTab.Remote) }
+    // rememberSaveable, not remember: folding or unfolding the device is a configuration
+    // change that recreates the activity, and plain remember would drop the user back to
+    // the Remote tab on every fold — during the exact interaction this app is built for.
+    var selectedTab by rememberSaveable { mutableStateOf(AppTab.Remote) }
     // Read the theme colours out here, not inside navigationSuiteItems. That lambda has a
     // plain NavigationSuiteScope receiver and is NOT a composable context, so reading
     // MaterialTheme.colorScheme inside it is a compile error; only item()'s own icon and
