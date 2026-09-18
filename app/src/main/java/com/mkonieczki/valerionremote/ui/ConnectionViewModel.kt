@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,7 +52,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
         viewModelScope.launch {
-            prefs.savedIpAddress.first()?.let { connectTo(it) }
+            // DataStore.data emits IOException if the prefs file is corrupt or unreadable.
+            // viewModelScope has no exception handler, so an uncaught throw here would crash
+            // the process on every launch with no way to recover short of clearing app data;
+            // fall back to "no saved address" instead.
+            prefs.savedIpAddress.catch { emit(null) }.first()?.let { connectTo(it) }
         }
     }
 
