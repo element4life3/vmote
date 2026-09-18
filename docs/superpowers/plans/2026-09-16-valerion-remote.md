@@ -1616,12 +1616,18 @@ enum class AppTab(val label: String) {
 @Composable
 fun MainTabsScaffold(viewModel: ConnectionViewModel) {
     var selectedTab by remember { mutableStateOf(AppTab.Remote) }
+    // Read the theme colours out here, not inside navigationSuiteItems. That lambda has a
+    // plain NavigationSuiteScope receiver and is NOT a composable context, so reading
+    // MaterialTheme.colorScheme inside it is a compile error; only item()'s own icon and
+    // label parameters are composable-typed lambdas.
+    val selectedTint = MaterialTheme.colorScheme.primary
+    val unselectedTint = MaterialTheme.colorScheme.onSurfaceVariant
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
-                val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val tint = if (selected) selectedTint else unselectedTint
                 item(
                     selected = selected,
                     onClick = { selectedTab = tab },
