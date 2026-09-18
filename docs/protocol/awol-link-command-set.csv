@@ -1,0 +1,104 @@
+Control Code,Description
+%2SRCH,Search device
+%1POWR 1,Device power on
+%1POWR 0,Device power standby
+%1POWR 2,Device power off
+%1POWR ?,Power status query
+%1INPT 30,Return to home
+%1INPT 31,Switch to HDMI1
+%1INPT 32,Switch to HDMI2
+%1INPT 33,Switch to HDMI3
+%1INPT ?,Input switch query
+%1AVMT 21,Mute
+%1AVMT 20,Unmute
+%1AVMT ?,Mute status query
+%1INST ?,Input toggling list query
+%1NAME ?,Projector name query
+%1INF1 ?,Manufacture name information query
+%1INF2 ?,Product name information query
+%1INFO ?,Other information query
+%1CLSS ?,Class information query
+%2INPT 30,Return to home
+%2INPT 31,Switch to HDMI1
+%2INPT 32,Switch to HDMI2
+%2INPT 33,Switch to HDMI3
+%2INPT ?,Input switch query
+%2INST ?,Input toggling list query
+%2SVER ?,Software version query
+%2IRES ?,Input resolution query
+%2RRES ?,Recommend resolution query
+%2SVOL 0,Volume Down
+%2SVOL 1,Volume Up
+%3RCNC 0,UP
+%3RCNC 1,DOWN
+%3RCNC 2,LEFT
+%3RCNC 3,RIGHT
+%3RCNC 4,OK
+%3RCNC 5,RETURN
+%3RCNC 6,MENU
+%3RCNC 7,SETTINGS
+%3RCNC 8,HOME
+%3VOLM 0,Volume set to 0.
+%3VOLM 100,Volume set to 100.
+%3VOLM ?,Volume query
+%3PICL ?,Picture mode query
+%3PICT Standard,Picture mode set to Standard.
+%3PICT Vivid,Picture mode set to Vivid.
+%3PICT Sports,Picture mode set to Sports.
+%3PICT Energy Saving,Picture mode set to Energy Saving.
+%3PICT PC/Game,Picture mode set to PC/Game.
+%3PICT Theater,Picture mode set to Theater.
+%3PICT FILMMAKER MODE,Picture mode set to FILMMAKER MODE.
+%3PICT HDR Standard,Picture mode set to HDR Standard.
+%3PICT HDR Vivid,Picture mode set to HDR Vivid.
+%3PICT HDR Sports,Picture mode set to HDR Sports.
+%3PICT HDR Energy Saving,Picture mode set to HDR Energy Saving.
+%3PICT HDR Game,Picture mode set to HDR Game.
+%3PICT HDR Theater,Picture mode set to HDR Theater.
+%3PICT IMAX Mode,Picture mode set to IMAX Mode.
+%3PICT HDR10+ Standard,Picture mode set to HDR10+ Standard.
+%3PICT HDR10+ Vivid,Picture mode set to HDR10+ Vivid.
+%3PICT HDR10+ Game,Picture mode set to HDR10+ Game.
+%3PICT HDR10+ Theater,Picture mode set to HDR10+ Theater.
+%3PICT Dolby Vision Bright,Picture mode set to Dolby Vision Bright.
+%3PICT Dolby Vision Dark,Picture mode set to Dolby Vision Dark.
+%3PICT Dolby Vision Custom,Picture mode set to Dolby Vision Custom.
+%3PICT Dolby Vision Game,Picture mode set to Dolby Vision Game.
+%3PICT ?,Picture Mode query
+%3LASL 0,Laser luminanceness level set to 0.
+%3LASL 10,Laser luminanceness level set to 10.
+%3LASL ?,Laser luminance level query
+%3ENBL 0,Enhanced black level set to Off.
+%3ENBL 1,Enhanced black level set to Low.
+%3ENBL 2,Enhanced black level set to Medium.
+%3ENBL 3,Enhanced black level set to High.
+%3ENBL ?,Enhanced Black level query
+%3MOTN 0,Motion Enhancement set to Off
+%3MOTN 1,Motion Enhancement set to Custom
+%3MOTN 2,Motion Enhancement set to Film
+%3MOTN 3,Motion Enhancement set to Standard
+%3MOTN 4,Motion Enhancement set to Smooth
+%3MOTN 5,Motion Enhancement set to Smooth
+%3MOTN ?,Motion Enhancement query
+%3GAMA 0,Gamma set to 2.0
+%3GAMA 1,Gamma set to 2.2
+%3GAMA 2,Gamma set to 2.4
+%3GAMA 3,Gamma set to BT1886
+%3GAMA ?,Gamma query
+%3DYTM 0,Dynamic Tone Mapping set to Off
+%3DYTM 1,Dynamic Tone Mapping set to Low
+%3DYTM 2,Dynamic Tone Mapping set to High
+%3DYTM ?,Dynamic Tone Mapping query
+%3CLTP 0,Color Temperature set to Warm 1
+%3CLTP 1,Color Temperature set to Warm 2
+%3CLTP 2,Color Temperature set to Standard
+%3CLTP 3,Color Temperature set to Cool
+%3CLTP ?,Color Temperature query
+%3LSMN ?,Activate Lens shift menu
+%3ZMMN ?,Activate Zoom  menu
+%3FCMN ?,Activate Focus menu
+%3ASPR ?,Aspect Ratio query
+%3SINF ?,Signal info query
+%3FANS ?,Fans speed query
+%3TEMP ?,Temperature query
+%3LEDS ?,Led status query
