@@ -1,0 +1,13 @@
+package com.mkonieczki.valerionremote.ui
+
+import androidx.compose.ui.unit.dp
+
+// Width threshold, shared by all four tab screens, above which a screen switches from its
+// compact single-column layout to a wider multi-column arrangement (checked against
+// BoxWithConstraints's maxWidth in each screen).
+//
+// 600dp is also where NavigationSuiteScaffold (see MainTabsScaffold) switches from a bottom
+// bar to a side navigation rail, so the in-tab layout and the navigation chrome change
+// together at the same breakpoint. The target device is ~360dp folded and ~674dp unfolded,
+// which sits cleanly on either side of this threshold.
+val WideLayoutMinWidth = 600.dp
