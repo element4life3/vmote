@@ -63,74 +63,158 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
         },
         modifier = Modifier.fillMaxSize()
     ) {
-        // Scrollable like the other three screens: the lens buttons, the explanatory line and
-        // the six-row status card together overflow a short screen in landscape or at large
-        // accessibility font sizes, and without this there is no way to reach the rest.
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // A dead UDP "connection" is otherwise invisible: send() to an unroutable address
-            // succeeds silently, so this is the only place a user can tell nothing has come
-            // back and get out of it.
-            Card {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
-                    if (statusValues.isEmpty()) {
-                        Text(
-                            "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                    TextButton(
-                        onClick = { viewModel.disconnect() },
-                        modifier = Modifier.padding(top = 4.dp)
-                    ) {
-                        Text("Disconnect")
-                    }
-                }
+        // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints
+        // must sit outside the scrollable content (here, outside both layouts' Row/Column).
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            if (maxWidth >= WideLayoutMinWidth) {
+                WideLensStatusLayout(viewModel, connectedIpAddress, statusValues)
+            } else {
+                CompactLensStatusLayout(viewModel, connectedIpAddress, statusValues)
             }
+        }
+    }
+}
 
-            Text(
-                "Lens",
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
-                    Text("Lens Shift")
-                }
-                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) }, modifier = Modifier.weight(1f)) {
-                    Text("Zoom")
-                }
-                OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) }, modifier = Modifier.weight(1f)) {
-                    Text("Focus")
-                }
+@Composable
+private fun CompactLensStatusLayout(
+    viewModel: ConnectionViewModel,
+    connectedIpAddress: String,
+    statusValues: Map<String, String>,
+) {
+    // Scrollable like the other three screens: the lens buttons, the explanatory line and
+    // the six-row status card together overflow a short screen in landscape or at large
+    // accessibility font sizes, and without this there is no way to reach the rest.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        ConnectionCard(viewModel, connectedIpAddress, statusValues)
+
+        LensHeading()
+        LensButtons(viewModel)
+        LensExplanation(modifier = Modifier.padding(top = 8.dp))
+
+        StatusHeading()
+        StatusCard(statusValues)
+    }
+}
+
+// Two columns instead of one long stack: connection + lens controls on the left, the status
+// card on the right, so both are visible without scrolling past one to see the other. The
+// verticalScroll here applies to the Row as a whole (both columns scroll together); weight(1f)
+// on the two Columns is width-axis only, and neither column's own children use height weights,
+// so this is safe under the unbounded height the scroll modifier imposes.
+@Composable
+private fun WideLensStatusLayout(
+    viewModel: ConnectionViewModel,
+    connectedIpAddress: String,
+    statusValues: Map<String, String>,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            ConnectionCard(viewModel, connectedIpAddress, statusValues)
+
+            LensHeading()
+            LensButtons(viewModel)
+            LensExplanation(modifier = Modifier.padding(top = 8.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            StatusHeading()
+            StatusCard(statusValues)
+        }
+    }
+}
+
+// A dead UDP "connection" is otherwise invisible: send() to an unroutable address
+// succeeds silently, so this is the only place a user can tell nothing has come
+// back and get out of it.
+@Composable
+private fun ConnectionCard(
+    viewModel: ConnectionViewModel,
+    connectedIpAddress: String,
+    statusValues: Map<String, String>,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier = modifier) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
+            if (statusValues.isEmpty()) {
+                Text(
+                    "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
-            Text(
-                "Opens the projector's on-screen menu — adjust with the D-pad on the Remote tab.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            TextButton(
+                onClick = { viewModel.disconnect() },
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Text("Disconnect")
+            }
+        }
+    }
+}
 
-            Text("Status", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
-            Card {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    STATUS_LABELS.forEach { (code, label) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                statusValues[code]?.let { friendlyValue(code, it) } ?: "—",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
+@Composable
+private fun LensHeading(modifier: Modifier = Modifier) {
+    Text(
+        "Lens",
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.padding(top = 24.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun LensButtons(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
+            Text("Lens Shift")
+        }
+        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) }, modifier = Modifier.weight(1f)) {
+            Text("Zoom")
+        }
+        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) }, modifier = Modifier.weight(1f)) {
+            Text("Focus")
+        }
+    }
+}
+
+@Composable
+private fun LensExplanation(modifier: Modifier = Modifier) {
+    Text(
+        "Opens the projector's on-screen menu — adjust with the D-pad on the Remote tab.",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun StatusHeading(modifier: Modifier = Modifier) {
+    Text("Status", style = MaterialTheme.typography.labelLarge, modifier = modifier.padding(top = 24.dp, bottom = 8.dp))
+}
+
+@Composable
+private fun StatusCard(statusValues: Map<String, String>, modifier: Modifier = Modifier) {
+    Card(modifier = modifier) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            STATUS_LABELS.forEach { (code, label) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        statusValues[code]?.let { friendlyValue(code, it) } ?: "—",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
