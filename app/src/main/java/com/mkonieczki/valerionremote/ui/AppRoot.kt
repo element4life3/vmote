@@ -24,8 +24,8 @@ fun AppRoot(viewModel: ConnectionViewModel) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (uiState) {
-            is ConnectionUiState.Connected -> MainTabsScaffold(viewModel)
+        when (val state = uiState) {
+            is ConnectionUiState.Connected -> MainTabsScaffold(viewModel, state.ipAddress)
             else -> DiscoveryScreen(viewModel, uiState)
         }
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))

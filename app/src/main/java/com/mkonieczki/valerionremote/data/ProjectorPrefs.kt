@@ -16,4 +16,8 @@ class ProjectorPrefs(private val context: Context) {
     suspend fun saveIpAddress(ip: String) {
         context.projectorDataStore.edit { it[PROJECTOR_IP_KEY] = ip }
     }
+
+    suspend fun clearIpAddress() {
+        context.projectorDataStore.edit { it.remove(PROJECTOR_IP_KEY) }
+    }
 }

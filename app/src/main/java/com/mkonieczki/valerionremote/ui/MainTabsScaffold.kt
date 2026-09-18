@@ -17,7 +17,7 @@ enum class AppTab(val label: String) {
 }
 
 @Composable
-fun MainTabsScaffold(viewModel: ConnectionViewModel) {
+fun MainTabsScaffold(viewModel: ConnectionViewModel, connectedIpAddress: String) {
     // rememberSaveable, not remember: folding or unfolding the device is a configuration
     // change that recreates the activity, and plain remember would drop the user back to
     // the Remote tab on every fold — during the exact interaction this app is built for.
@@ -54,7 +54,7 @@ fun MainTabsScaffold(viewModel: ConnectionViewModel) {
             AppTab.Remote -> RemoteScreen(viewModel)
             AppTab.Picture -> PictureScreen(viewModel)
             AppTab.Advanced -> AdvancedScreen(viewModel)
-            AppTab.LensStatus -> LensStatusScreen(viewModel)
+            AppTab.LensStatus -> LensStatusScreen(viewModel, connectedIpAddress)
         }
     }
 }

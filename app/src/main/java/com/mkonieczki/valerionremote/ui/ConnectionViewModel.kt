@@ -88,6 +88,19 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun disconnect() {
+        connection.disconnect()
+        viewModelScope.launch {
+            try {
+                prefs.clearIpAddress()
+            } catch (e: IOException) {
+                // Forgetting the address is best-effort; the user still needs to get out.
+            }
+            _statusValues.value = emptyMap()
+            _uiState.value = ConnectionUiState.Disconnected
+        }
+    }
+
     fun sendCommand(command: AwolCommand) {
         viewModelScope.launch {
             try {

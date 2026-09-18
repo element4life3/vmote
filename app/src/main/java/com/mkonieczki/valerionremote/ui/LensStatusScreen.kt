@@ -42,7 +42,7 @@ private fun friendlyValue(code: String, raw: String): String = when (code) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LensStatusScreen(viewModel: ConnectionViewModel) {
+fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
     val statusValues by viewModel.statusValues.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
 
@@ -72,7 +72,33 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
                 .padding(20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Lens", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
+            // A dead UDP "connection" is otherwise invisible: send() to an unroutable address
+            // succeeds silently, so this is the only place a user can tell nothing has come
+            // back and get out of it.
+            Card {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
+                    if (statusValues.isEmpty()) {
+                        Text(
+                            "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    TextButton(
+                        onClick = { viewModel.disconnect() },
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        Text("Disconnect")
+                    }
+                }
+            }
+
+            Text(
+                "Lens",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
                     Text("Lens Shift")
