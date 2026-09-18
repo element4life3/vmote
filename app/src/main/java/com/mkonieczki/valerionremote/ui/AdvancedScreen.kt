@@ -13,20 +13,30 @@ import com.mkonieczki.valerionremote.net.AwolCommands
 fun AdvancedScreen(viewModel: ConnectionViewModel) {
     var luminance by remember { mutableFloatStateOf(5f) }
 
+    // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
+    // sit outside the scrollable Column.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (maxWidth >= WideLayoutMinWidth) {
+            WideAdvancedLayout(viewModel, luminance, onLuminanceChange = { luminance = it })
+        } else {
+            CompactAdvancedLayout(viewModel, luminance, onLuminanceChange = { luminance = it })
+        }
+    }
+}
+
+@Composable
+private fun CompactAdvancedLayout(
+    viewModel: ConnectionViewModel,
+    luminance: Float,
+    onLuminanceChange: (Float) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Text("Laser Luminance: ${luminance.toInt()}", style = MaterialTheme.typography.labelLarge)
-        Slider(
-            value = luminance,
-            onValueChange = { luminance = it },
-            onValueChangeFinished = { viewModel.sendCommand(AwolCommands.laserLuminance(luminance.toInt())) },
-            valueRange = 0f..10f,
-            steps = 9,
-        )
+        LuminanceSlider(viewModel, luminance, onLuminanceChange)
 
         ChipGroup("Enhanced Black Level", AwolCommands.ENHANCED_BLACK_LEVELS, viewModel)
         ChipGroup("Motion Enhancement", AwolCommands.MOTION_ENHANCEMENTS, viewModel)
@@ -34,6 +44,56 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
         ChipGroup("Dynamic Tone Mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, viewModel)
         ChipGroup("Color Temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, viewModel)
     }
+}
+
+// The slider stays full width at the top (it benefits from the extra width); the five chip
+// groups split into two columns below. Column children are Text + FlowRow only, no height
+// weights, so this is safe under the shared verticalScroll.
+@Composable
+private fun WideAdvancedLayout(
+    viewModel: ConnectionViewModel,
+    luminance: Float,
+    onLuminanceChange: (Float) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        LuminanceSlider(viewModel, luminance, onLuminanceChange)
+
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                ChipGroup("Enhanced Black Level", AwolCommands.ENHANCED_BLACK_LEVELS, viewModel)
+                ChipGroup("Motion Enhancement", AwolCommands.MOTION_ENHANCEMENTS, viewModel)
+                ChipGroup("Gamma", AwolCommands.GAMMA_OPTIONS, viewModel)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                ChipGroup("Dynamic Tone Mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, viewModel)
+                ChipGroup("Color Temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LuminanceSlider(
+    viewModel: ConnectionViewModel,
+    luminance: Float,
+    onLuminanceChange: (Float) -> Unit,
+) {
+    Text("Laser Luminance: ${luminance.toInt()}", style = MaterialTheme.typography.labelLarge)
+    Slider(
+        value = luminance,
+        onValueChange = onLuminanceChange,
+        onValueChangeFinished = { viewModel.sendCommand(AwolCommands.laserLuminance(luminance.toInt())) },
+        valueRange = 0f..10f,
+        steps = 9,
+    )
 }
 
 @Composable
