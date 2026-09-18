@@ -1,5 +1,10 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -8,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 
 enum class AppTab(val label: String) {
     Remote("Remote"),
@@ -50,11 +56,17 @@ fun MainTabsScaffold(viewModel: ConnectionViewModel, connectedIpAddress: String)
             }
         }
     ) {
-        when (selectedTab) {
-            AppTab.Remote -> RemoteScreen(viewModel)
-            AppTab.Picture -> PictureScreen(viewModel)
-            AppTab.Advanced -> AdvancedScreen(viewModel)
-            AppTab.LensStatus -> LensStatusScreen(viewModel, connectedIpAddress)
+        // The app draws edge to edge. NavigationSuiteScaffold consumes the insets only on the
+        // side its bar/rail occupies (bottom folded, start unfolded), so padding by what's left
+        // of safeDrawing adds the status bar and cutout space the tabs were drawing under,
+        // without doubling the space the navigation already takes.
+        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            when (selectedTab) {
+                AppTab.Remote -> RemoteScreen(viewModel)
+                AppTab.Picture -> PictureScreen(viewModel)
+                AppTab.Advanced -> AdvancedScreen(viewModel)
+                AppTab.LensStatus -> LensStatusScreen(viewModel, connectedIpAddress)
+            }
         }
     }
 }
