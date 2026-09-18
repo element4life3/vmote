@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-color silhouette for Android 13+ themed icons (the launcher tints it and uses
+     only its alpha): the body with the lens and sensor pill cut out, a solid lens center,
+     and the stand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M32,34h44a4,4 0,0 1,4 4v30a4,4 0,0 1,-4 4h-44a4,4 0,0 1,-4 -4v-30a4,4 0,0 1,4 -4z M52.5,49a11.5,11.5 0,1 0,23 0a11.5,11.5 0,1 0,-23 0z M36.5,44h5a2.5,2.5 0,0 1,0 5h-5a2.5,2.5 0,0 1,0 -5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M57,49a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42,74h24a2,2 0,0 1,2 2a2,2 0,0 1,-2 2h-24a2,2 0,0 1,-2 -2a2,2 0,0 1,2 -2z" />
+</vector>
