@@ -25,6 +25,7 @@ sealed class ConnectionUiState {
     data object Disconnected : ConnectionUiState()
     data object Searching : ConnectionUiState()
     data class Found(val projectors: List<DiscoveredProjector>) : ConnectionUiState()
+    data object NothingFound : ConnectionUiState()
     data class Connected(val ipAddress: String) : ConnectionUiState()
 }
 
@@ -37,6 +38,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _errorEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val errorEvents: SharedFlow<String> = _errorEvents
+
+    private val projectorSearch = ProjectorSearch(
+        scope = viewModelScope,
+        discover = ProjectorDiscovery::search,
+        onState = { _uiState.value = it },
+        onError = { _errorEvents.tryEmit(it) }
+    )
 
     private val _statusValues = MutableStateFlow<Map<String, String>>(emptyMap())
     val statusValues: StateFlow<Map<String, String>> = _statusValues.asStateFlow()
@@ -60,27 +68,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun search() {
-        _uiState.value = ConnectionUiState.Searching
-        viewModelScope.launch {
-            // ProjectorDiscovery swallows per-packet I/O errors, but creating the socket
-            // itself can still fail (no network at all), and an uncaught throw here would
-            // take the app down from a button tap.
-            val results = try {
-                ProjectorDiscovery.search()
-            } catch (e: IOException) {
-                _errorEvents.tryEmit("Search failed — check that Wi-Fi is on")
-                emptyList()
-            }
-            _uiState.value = if (results.isEmpty()) {
-                ConnectionUiState.Disconnected
-            } else {
-                ConnectionUiState.Found(results)
-            }
-        }
-    }
+    fun search() = projectorSearch.start()
+
+    fun stopSearch() = projectorSearch.stop()
 
     fun connectTo(ipAddress: String) {
+        // A search still running in the background would finish after this and replace
+        // Connected with its Found/NothingFound result.
+        projectorSearch.cancel()
         viewModelScope.launch {
             try {
                 connection.connect(ipAddress)
