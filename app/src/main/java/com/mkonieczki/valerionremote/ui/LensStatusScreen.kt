@@ -173,14 +173,29 @@ private fun LensHeading(modifier: Modifier = Modifier) {
 
 @Composable
 private fun LensButtons(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
+    // Three equal buttons get ~100dp each on the cover screen; Button's default 24dp side
+    // padding left "Lens Shift" too little room and wrapped it onto two lines.
+    val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) },
+            modifier = Modifier.weight(1f),
+            contentPadding = padding
+        ) {
             Text("Lens Shift")
         }
-        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) },
+            modifier = Modifier.weight(1f),
+            contentPadding = padding
+        ) {
             Text("Zoom")
         }
-        OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) },
+            modifier = Modifier.weight(1f),
+            contentPadding = padding
+        ) {
             Text("Focus")
         }
     }

@@ -174,13 +174,22 @@ private fun MuteOffButton(viewModel: ConnectionViewModel, modifier: Modifier = M
 @Composable
 private fun DPad(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Button(onClick = { viewModel.sendCommand(AwolCommands.NAV_UP) }, modifier = Modifier.size(56.dp)) { Text("▲") }
+        DPadButton("▲") { viewModel.sendCommand(AwolCommands.NAV_UP) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { viewModel.sendCommand(AwolCommands.NAV_LEFT) }, modifier = Modifier.size(56.dp)) { Text("◀") }
-            Button(onClick = { viewModel.sendCommand(AwolCommands.NAV_OK) }, modifier = Modifier.size(56.dp)) { Text("OK") }
-            Button(onClick = { viewModel.sendCommand(AwolCommands.NAV_RIGHT) }, modifier = Modifier.size(56.dp)) { Text("▶") }
+            DPadButton("◀") { viewModel.sendCommand(AwolCommands.NAV_LEFT) }
+            DPadButton("OK") { viewModel.sendCommand(AwolCommands.NAV_OK) }
+            DPadButton("▶") { viewModel.sendCommand(AwolCommands.NAV_RIGHT) }
         }
-        Button(onClick = { viewModel.sendCommand(AwolCommands.NAV_DOWN) }, modifier = Modifier.size(56.dp)) { Text("▼") }
+        DPadButton("▼") { viewModel.sendCommand(AwolCommands.NAV_DOWN) }
+    }
+}
+
+// No content padding: Button's default 24dp per side leaves a 56dp circle only 8dp for its
+// label, which broke "OK" onto two lines.
+@Composable
+private fun DPadButton(label: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.size(56.dp), contentPadding = PaddingValues(0.dp)) {
+        Text(label)
     }
 }
 
