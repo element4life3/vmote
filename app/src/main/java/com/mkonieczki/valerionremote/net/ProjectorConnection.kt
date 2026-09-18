@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.DatagramPacket
@@ -25,14 +27,27 @@ class ProjectorConnection(private val scope: CoroutineScope) {
     private val _responses = MutableSharedFlow<AwolResponse>(extraBufferCapacity = 32)
     val responses: SharedFlow<AwolResponse> = _responses
 
+    // Guards connect() so two concurrent callers (e.g. a user tap racing the init
+    // auto-reconnect) can't interleave: without this, one socket's reference could be
+    // overwritten while its listener is still looping, leaking that socket and thread for
+    // the life of the process.
+    private val connectMutex = Mutex()
+
     suspend fun connect(ipAddress: String, port: Int = AwolCommands.PORT) = withContext(Dispatchers.IO) {
-        socket?.close()
-        val newSocket = DatagramSocket()
-        newSocket.soTimeout = LISTEN_POLL_TIMEOUT_MS
-        socket = newSocket
-        targetAddress = InetAddress.getByName(ipAddress)
-        targetPort = port
-        scope.launch(Dispatchers.IO) { listen(newSocket) }
+        connectMutex.withLock {
+            socket?.close()
+            val newSocket = DatagramSocket()
+            newSocket.soTimeout = LISTEN_POLL_TIMEOUT_MS
+            // Resolve the address and publish it before the socket. If getByName() throws,
+            // this leaves the previous connection's socket/targetAddress pair intact rather
+            // than a new socket paired with the old target (or a nulled target with no
+            // listener to notice).
+            val resolvedAddress = InetAddress.getByName(ipAddress)
+            targetAddress = resolvedAddress
+            targetPort = port
+            socket = newSocket
+            scope.launch(Dispatchers.IO) { listen(newSocket) }
+        }
     }
 
     suspend fun send(command: AwolCommand) = withContext(Dispatchers.IO) {
