@@ -1,67 +1,205 @@
 package com.mkonieczki.valerionremote.net
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.DatagramPacket
-import java.net.DatagramSocket
+import java.io.Closeable
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+// A stand-in for the projector, speaking what the real Visionmaster Max was observed to
+// speak on 2026-09-18: TCP on 4352, a "PJLINK 0 \r" greeting on connect, one command per
+// CR-terminated line, one CR-terminated reply per command.
+private class FakeProjector(private val greeting: String = "PJLINK 0 \r") : Closeable {
+    private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).apply { soTimeout = 3000 }
+    val port: Int get() = server.localPort
+
+    fun accept(): Socket = server.accept().also {
+        it.soTimeout = 3000
+        it.getOutputStream().write(greeting.toByteArray(Charsets.US_ASCII))
+    }
+
+    // Returns the command exactly as sent, terminator included.
+    fun readCommand(socket: Socket): String {
+        val input = socket.getInputStream()
+        val bytes = StringBuilder()
+        while (true) {
+            val b = input.read()
+            if (b == -1) break
+            bytes.append(b.toChar())
+            if (b == '\r'.code) break
+        }
+        return bytes.toString()
+    }
+
+    fun reply(socket: Socket, text: String) = socket.getOutputStream().write(text.toByteArray(Charsets.US_ASCII))
+
+    override fun close() = server.close()
+}
 
 class ProjectorConnectionTest {
 
     @Test
-    fun `send writes the command bytes to the target address and port`() = runTest {
-        val fakeProjector = DatagramSocket(0)
-        val connection = ProjectorConnection(this)
-        try {
-            connection.connect("127.0.0.1", fakeProjector.localPort)
+    fun `send opens a TCP session and writes the command terminated by CR`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val received = async(Dispatchers.IO) { fake.accept().use { fake.readCommand(it) } }
+
             connection.send(AwolCommands.POWER_ON)
 
-            val packet = DatagramPacket(ByteArray(64), 64)
-            fakeProjector.soTimeout = 2000
-            fakeProjector.receive(packet)
-
-            assertEquals("%1POWR 1", String(packet.data, 0, packet.length, Charsets.US_ASCII))
-        } finally {
-            fakeProjector.close()
+            // The CR is required: the real projector ignores a command without it.
+            assertEquals("%1POWR 1\r", received.await())
             connection.disconnect()
         }
     }
 
     @Test
-    fun `incoming datagrams are parsed and published on the responses flow`() = runTest {
-        val fakeProjector = DatagramSocket(0)
-        val connection = ProjectorConnection(this)
-        try {
-            connection.connect("127.0.0.1", fakeProjector.localPort)
+    fun `replies are parsed and published, and the greeting is not`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
 
-            // Subscribe BEFORE triggering the exchange. `responses` has replay = 0, so a reply
-            // emitted while no collector is attached is dropped — and first() would then wait
-            // forever for a packet that already came and went. onSubscription fires after the
-            // subscription is registered but before any emission, which is the signal we need.
+            // Subscribe BEFORE triggering the exchange: `responses` has replay = 0, so a reply
+            // emitted with no collector attached would be dropped and the await would hang.
             val subscribed = CompletableDeferred<Unit>()
-            val received = async {
-                connection.responses
-                    .onSubscription { subscribed.complete(Unit) }
-                    .first()
+            val firstResponse = async {
+                connection.responses.onSubscription { subscribed.complete(Unit) }.take(1).toList().single()
             }
             subscribed.await()
 
+            val projectorSide = async(Dispatchers.IO) {
+                fake.accept().also { fake.readCommand(it); fake.reply(it, "%1POWR=1\r") }
+            }
             connection.send(AwolCommands.POWER_QUERY)
-            val requestPacket = DatagramPacket(ByteArray(64), 64)
-            fakeProjector.soTimeout = 2000
-            fakeProjector.receive(requestPacket)
 
-            val replyBytes = "%1POWR=1".toByteArray(Charsets.US_ASCII)
-            fakeProjector.send(DatagramPacket(replyBytes, replyBytes.size, requestPacket.address, requestPacket.port))
-
-            assertEquals(AwolResponse.Success("%1", "POWR", "1"), received.await())
-        } finally {
-            fakeProjector.close()
+            assertEquals(AwolResponse.Success("%1", "POWR", "1"), firstResponse.await())
+            projectorSide.await().close()
             connection.disconnect()
         }
+    }
+
+    @Test
+    fun `replies arriving together are published separately`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+
+            val subscribed = CompletableDeferred<Unit>()
+            val responses = async {
+                connection.responses.onSubscription { subscribed.complete(Unit) }.take(2).toList()
+            }
+            subscribed.await()
+
+            val projectorSide = async(Dispatchers.IO) {
+                fake.accept().also { fake.readCommand(it); fake.reply(it, "%1POWR=1\r%1INPT=30\r") }
+            }
+            connection.send(AwolCommands.POWER_QUERY)
+
+            assertEquals(
+                listOf(AwolResponse.Success("%1", "POWR", "1"), AwolResponse.Success("%1", "INPT", "30")),
+                responses.await()
+            )
+            projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a session the projector hung up on is reopened for the next send`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val firstClosed = CompletableDeferred<Unit>()
+
+            val projectorSide = async(Dispatchers.IO) {
+                val first = fake.accept()
+                val firstCommand = fake.readCommand(first)
+                first.close()  // what the real projector does after 30s idle
+                firstClosed.complete(Unit)
+                val secondCommand = fake.accept().use { fake.readCommand(it) }
+                firstCommand to secondCommand
+            }
+
+            connection.send(AwolCommands.POWER_QUERY)
+            firstClosed.await()
+            // Give the connection's reader a moment to see the hang-up on loopback.
+            withContext(Dispatchers.IO) { Thread.sleep(300) }
+            connection.send(AwolCommands.INPUT_QUERY)
+
+            assertEquals("%1POWR ?\r" to "%1INPT ?\r", projectorSide.await())
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a session idle past the limit is replaced before the projector drops it`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope, sessionIdleLimitMs = 100)
+            connection.connect("127.0.0.1", fake.port)
+
+            // The fake never hangs up, so a second accept() only succeeds if the connection
+            // opened a new session on its own.
+            val projectorSide = async(Dispatchers.IO) {
+                val first = fake.accept()
+                val firstCommand = fake.readCommand(first)
+                val secondCommand = fake.accept().use { fake.readCommand(it) }
+                first.close()
+                firstCommand to secondCommand
+            }
+
+            connection.send(AwolCommands.POWER_QUERY)
+            withContext(Dispatchers.IO) { Thread.sleep(250) }
+            connection.send(AwolCommands.INPUT_QUERY)
+
+            assertEquals("%1POWR ?\r" to "%1INPT ?\r", projectorSide.await())
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a password-protected projector fails with a specific IOException`() = runTest {
+        FakeProjector(greeting = "PJLINK 1 498e4a67\r").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) { fake.accept() }
+
+            val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+            assertTrue("was $error", error is ProjectorPasswordRequiredException)
+            projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `send to a projector that isn't listening fails with IOException`() = runTest {
+        val closedPort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
+        val connection = ProjectorConnection(backgroundScope)
+        connection.connect("127.0.0.1", closedPort)
+
+        val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+        assertTrue("was $error", error is IOException)
+        connection.disconnect()
+    }
+
+    @Test
+    fun `send before connect fails with IOException`() = runTest {
+        val connection = ProjectorConnection(backgroundScope)
+
+        val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+        assertTrue("was $error", error is IOException)
     }
 }

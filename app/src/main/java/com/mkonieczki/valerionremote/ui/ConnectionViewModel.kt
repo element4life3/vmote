@@ -10,6 +10,7 @@ import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
+import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -105,6 +106,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             try {
                 connection.send(command)
+            } catch (e: ProjectorPasswordRequiredException) {
+                _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
             } catch (e: IOException) {
                 _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
             }

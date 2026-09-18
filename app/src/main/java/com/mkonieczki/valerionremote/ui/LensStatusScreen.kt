@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import kotlinx.coroutines.delay
 
-// The projector sends unsolicited UDP replies to refreshStatus()'s queries and never signals
-// "done", so there's nothing to await; show the pull-to-refresh indicator for a fixed duration
+// refreshStatus()'s replies arrive asynchronously on the connection's responses flow, with no
+// "done" signal, so there's nothing to await; show the pull-to-refresh indicator for a fixed duration
 // instead of leaving it permanently off.
 private const val REFRESH_INDICATOR_MS = 800L
 
@@ -133,9 +133,8 @@ private fun WideLensStatusLayout(
     }
 }
 
-// A dead UDP "connection" is otherwise invisible: send() to an unroutable address
-// succeeds silently, so this is the only place a user can tell nothing has come
-// back and get out of it.
+// "Connected" only means an address was recorded (ProjectorConnection opens its session
+// lazily), so this card is where a user can see that nothing has come back and get out.
 @Composable
 private fun ConnectionCard(
     viewModel: ConnectionViewModel,
