@@ -111,9 +111,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         connection.disconnect()
         viewModelScope.launch {
             try {
-                // Disconnect forgets the projector, and the MAC belongs to that projector.
+                // The MAC deliberately survives: disconnecting is how you reconnect after the
+                // projector's address changes, and that is exactly when you would not want to
+                // re-type it. "Remove" in the MAC dialog clears it.
                 prefs.clearIpAddress()
-                prefs.clearMacAddress()
             } catch (e: IOException) {
                 // Forgetting the address is best-effort; the user still needs to get out.
             }
