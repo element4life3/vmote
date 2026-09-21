@@ -17,7 +17,9 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 
-private const val CONNECT_TIMEOUT_MS = 3000
+// Short: the projector is on the same home network, and every command waits behind this when
+// the saved address has gone stale (see ConnectionViewModel's recovery).
+private const val CONNECT_TIMEOUT_MS = 1500
 private const val GREETING_TIMEOUT_MS = 3000
 private const val LISTEN_POLL_TIMEOUT_MS = 500
 

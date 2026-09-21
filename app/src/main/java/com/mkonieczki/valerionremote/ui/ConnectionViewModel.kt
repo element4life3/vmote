@@ -10,6 +10,8 @@ import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
+import com.mkonieczki.valerionremote.net.Recovery
+import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.retryOnIoError
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -38,6 +42,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _uiState = MutableStateFlow<ConnectionUiState>(ConnectionUiState.Disconnected)
     val uiState: StateFlow<ConnectionUiState> = _uiState.asStateFlow()
+
+    // One recovery search at a time: refreshStatus() fires six commands together, and six
+    // simultaneous searches would be six copies of the same three-second broadcast.
+    private val recoveryMutex = Mutex()
 
     private val _errorEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val errorEvents: SharedFlow<String> = _errorEvents
@@ -117,13 +125,63 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     fun sendCommand(command: AwolCommand) {
         viewModelScope.launch {
             try {
-                connection.send(command)
+                if (!sendOrRecover(command)) {
+                    _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
+                }
             } catch (e: ProjectorPasswordRequiredException) {
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
-            } catch (e: IOException) {
-                _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
             }
         }
+    }
+
+    // A projector's DHCP lease can change while it sits in standby, and nothing about the
+    // connection says so: commands just stop arriving. On failure, search once and follow the
+    // result — reconnect if the projector plainly moved, otherwise leave the address alone.
+    private suspend fun sendOrRecover(command: AwolCommand): Boolean {
+        if (trySend(command)) return true
+        val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return false
+
+        return recoveryMutex.withLock {
+            // refreshStatus() fires six commands at once; whoever got here first may already
+            // have moved the connection to the projector's new address. Only retry when that
+            // happened — an unconditional retry would queue behind the other five failing
+            // sends before this one could even start searching.
+            val addressNow = (uiState.value as? ConnectionUiState.Connected)?.ipAddress
+            if (addressNow != current) return@withLock addressNow != null && trySend(command)
+
+            val results = try {
+                ProjectorDiscovery.search()
+            } catch (e: IOException) {
+                emptyList()
+            }
+            when (val recovery = recoveryFor(current, results)) {
+                is Recovery.Reconnect -> {
+                    _errorEvents.tryEmit("The projector's address changed — reconnecting")
+                    try {
+                        connection.connect(recovery.ipAddress)
+                        prefs.saveIpAddress(recovery.ipAddress)
+                        _uiState.value = ConnectionUiState.Connected(recovery.ipAddress)
+                    } catch (e: IOException) {
+                        return@withLock false
+                    }
+                    trySend(command)
+                }
+                // Several projectors and none at the old address: which one is the user's call.
+                is Recovery.Choose -> {
+                    _errorEvents.tryEmit("The projector's address changed — pick it again")
+                    _uiState.value = ConnectionUiState.Found(recovery.projectors)
+                    false
+                }
+                Recovery.GiveUp -> false
+            }
+        }
+    }
+
+    private suspend fun trySend(command: AwolCommand): Boolean = try {
+        connection.send(command)
+        true
+    } catch (e: IOException) {
+        false
     }
 
     /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */
@@ -161,9 +219,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val mac = _wakeMacAddress.value
             if (mac == null) {
-                try {
-                    connection.send(AwolCommands.POWER_ON)
-                } catch (e: IOException) {
+                if (!sendOrRecover(AwolCommands.POWER_ON)) {
                     _errorEvents.tryEmit(
                         "Can't reach the projector. If it's in standby, add its MAC address under " +
                             "Lens & Status so Power On can wake it."
@@ -184,9 +240,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             } catch (e: ProjectorPasswordRequiredException) {
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
             } catch (e: IOException) {
-                _errorEvents.tryEmit(
-                    "The projector didn't wake up. Check its MAC address under Lens & Status."
-                )
+                // It may have woken at a different address than the one we have saved; now that
+                // it's awake, a search can find it.
+                if (!sendOrRecover(AwolCommands.POWER_ON)) {
+                    _errorEvents.tryEmit(
+                        "The projector didn't wake up. Check its MAC address under Lens & Status."
+                    )
+                }
             }
         }
     }
