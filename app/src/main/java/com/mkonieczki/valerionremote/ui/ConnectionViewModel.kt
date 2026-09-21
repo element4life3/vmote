@@ -11,6 +11,8 @@ import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
+import com.mkonieczki.valerionremote.net.WakeOnLan
+import com.mkonieczki.valerionremote.net.retryOnIoError
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,6 +49,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         onError = { _errorEvents.tryEmit(it) }
     )
 
+    // The projector's MAC for Wake-on-LAN, or null if the user hasn't entered one.
+    private val _wakeMacAddress = MutableStateFlow<String?>(null)
+    val wakeMacAddress: StateFlow<String?> = _wakeMacAddress.asStateFlow()
+
     private val _statusValues = MutableStateFlow<Map<String, String>>(emptyMap())
     val statusValues: StateFlow<Map<String, String>> = _statusValues.asStateFlow()
 
@@ -66,6 +72,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // the process on every launch with no way to recover short of clearing app data;
             // fall back to "no saved address" instead.
             prefs.savedIpAddress.catch { emit(null) }.first()?.let { connectTo(it) }
+        }
+        viewModelScope.launch {
+            // Same corrupt-prefs fallback as the saved IP above.
+            prefs.savedMacAddress.catch { emit(null) }.collect { _wakeMacAddress.value = it }
         }
     }
 
@@ -93,7 +103,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         connection.disconnect()
         viewModelScope.launch {
             try {
+                // Disconnect forgets the projector, and the MAC belongs to that projector.
                 prefs.clearIpAddress()
+                prefs.clearMacAddress()
             } catch (e: IOException) {
                 // Forgetting the address is best-effort; the user still needs to get out.
             }
@@ -110,6 +122,71 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
             } catch (e: IOException) {
                 _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
+            }
+        }
+    }
+
+    /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */
+    fun setWakeMacAddress(input: String): Boolean {
+        val mac = WakeOnLan.normalizeMac(input) ?: return false
+        _wakeMacAddress.value = mac
+        viewModelScope.launch {
+            try {
+                prefs.saveMacAddress(mac)
+            } catch (e: IOException) {
+                _errorEvents.tryEmit("Couldn't save the MAC address")
+            }
+        }
+        return true
+    }
+
+    fun clearWakeMacAddress() {
+        _wakeMacAddress.value = null
+        viewModelScope.launch {
+            try {
+                prefs.clearMacAddress()
+            } catch (e: IOException) {
+                // Best-effort, like forgetting the IP in disconnect().
+            }
+        }
+    }
+
+    // A projector in standby is off the network, so the power command alone can't reach it;
+    // a saved MAC lets a Wake-on-LAN packet wake it first. What the packet wakes depends on the
+    // projector's settings (observed on a Visionmaster Max): by default it powers fully on, but
+    // with "Network IP Control Port" enabled it only brings the network up (~1.7s) and goes back
+    // to sleep unless a power command follows within seconds. So the command is retried until
+    // the projector is listening, covering both.
+    fun powerOn() {
+        viewModelScope.launch {
+            val mac = _wakeMacAddress.value
+            if (mac == null) {
+                try {
+                    connection.send(AwolCommands.POWER_ON)
+                } catch (e: IOException) {
+                    _errorEvents.tryEmit(
+                        "Can't reach the projector. If it's in standby, add its MAC address under " +
+                            "Lens & Status so Power On can wake it."
+                    )
+                }
+                return@launch
+            }
+            try {
+                WakeOnLan.send(mac)
+            } catch (e: IOException) {
+                _errorEvents.tryEmit("Couldn't send the wake-up signal — check Wi-Fi")
+                return@launch
+            }
+            try {
+                retryOnIoError(windowMs = 15_000, intervalMs = 1_000) {
+                    connection.send(AwolCommands.POWER_ON)
+                }
+            } catch (e: ProjectorPasswordRequiredException) {
+                _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
+            } catch (e: IOException) {
+                _errorEvents.tryEmit(
+                    "The projector didn't wake up. Check its MAC address under Lens & Status."
+                )
             }
         }
     }

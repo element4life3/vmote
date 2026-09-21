@@ -87,7 +87,7 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel) {
 @Composable
 private fun PowerRow(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { viewModel.sendCommand(AwolCommands.POWER_ON) }, modifier = Modifier.weight(1f)) {
+        Button(onClick = { viewModel.powerOn() }, modifier = Modifier.weight(1f)) {
             Text("Power On")
         }
         OutlinedButton(onClick = { viewModel.sendCommand(AwolCommands.POWER_STANDBY) }, modifier = Modifier.weight(1f)) {
