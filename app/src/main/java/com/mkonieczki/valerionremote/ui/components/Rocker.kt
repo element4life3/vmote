@@ -25,12 +25,17 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.ui.MinTouchTarget
 import com.mkonieczki.valerionremote.ui.theme.KeyBottom
 import com.mkonieczki.valerionremote.ui.theme.KeyTop
 import com.mkonieczki.valerionremote.ui.theme.OnInk
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
 private val RockerLabelHeight = 16.dp
+private val RockerMinHalfHeight = MinTouchTarget.dp
+
+/** The shortest a [Rocker] ever lays out, whatever height it's given: two 48dp halves plus the label. */
+val RockerMinHeight: Dp = RockerMinHalfHeight * 2 + RockerLabelHeight
 
 /** A two-way rocker, like a remote's VOL key: top and bottom halves are separate buttons. */
 @Composable
@@ -48,7 +53,7 @@ fun Rocker(
 ) {
     val shape = RoundedCornerShape(percent = 50)
     // Each half is never shorter than 48dp, even if that makes the rocker taller than [height].
-    val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(48.dp)
+    val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
     Column(
         modifier = modifier
             .width(width)

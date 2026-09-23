@@ -17,25 +17,24 @@ import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.pictureGroupOf
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
+import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
+import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 
 private val PictureQueries = listOf(AwolCommands.PICTURE_MODE_QUERY, AwolCommands.SIGNAL_INFO_QUERY)
 
-// Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): every
-// number below mirrors what ModeGroupPanel actually draws for the four stacked panels, so the
-// fixed-height estimate can't quietly drift from the real layout.
-private val PictureCompactOuterPadding = 16.dp // the Column's own .padding(16.dp), both edges
-private val PicturePanelPadding = 10.dp // RecessedPanel's internal .padding(10.dp), both edges
-private val PicturePanelLabelGap = 8.dp // RecessedPanel's spacedBy(8.dp) between label and content
-private val PicturePanelLabelHeight = 16.dp // PanelLabel's rendered row height (labelSmall's 16sp line height)
-private val PictureRowGap = 7.dp // KeyGrid's compact spacing between a panel's own key rows
+// Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
+// four stacked panels' chrome comes from Panels.kt's shared constants, and the row count from the
+// same column choice and packing ModeGroupPanel's KeyGrid uses, so neither can drift from the
+// real layout. CompactLayoutFitTest pins the result to the reference phone sizes.
+private val PictureCompactOuterPadding = 16.dp // the compact Column's own padding, both edges
 private const val PictureGroupCount = 4
 
 private fun pictureCompactColumns(group: PictureGroup): Int = if (group.modes.size == 4) 4 else 3
 
 /** How many key rows the compact grids render in total, from the same packing KeyGrid uses. */
-private val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
+internal val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
     val columns = pictureCompactColumns(group)
     val spans = group.modes.energySavingLast().map { if (it.label == "Energy Saving") columns else 1 }
     packRows(spans, columns).size
@@ -44,12 +43,12 @@ private val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
 // The compact Column's verticalArrangement is Arrangement.SpaceEvenly, which only ever *adds*
 // breathing room between the four panels when there's space to spare — it never demands any, so
 // it contributes nothing here; assuming otherwise would under-shrink the keys and force a scroll
-// that a nominal "spacing" guess would have wrongly promised room for. PictureRowGap only covers
+// that a nominal "spacing" guess would have wrongly promised room for. KeyGridSpacing only covers
 // the extra rows a panel needs beyond its first (Energy Saving's own row).
-private val PictureCompactFixedHeight: Float = (
+internal val PictureCompactFixedHeight: Float = (
     PictureCompactOuterPadding * 2 +
-        (PicturePanelPadding * 2 + PicturePanelLabelGap + PicturePanelLabelHeight) * PictureGroupCount +
-        PictureRowGap * (PictureCompactKeyRows - PictureGroupCount)
+        LabelledPanelChrome * PictureGroupCount +
+        KeyGridSpacing * (PictureCompactKeyRows - PictureGroupCount)
     ).value
 
 @Composable
@@ -101,7 +100,7 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
             }
         }
         // Compact only: a hint that there's more below when the shrunk keys still don't all fit
-        // (below the 40dp floor). Wide never scrolls, so it never shows one.
+        // (below the 48dp floor). Wide never scrolls, so it never shows one.
         if (!wide) BottomScrollFade(scrollState)
     }
 }
@@ -133,7 +132,7 @@ private fun ModeGroupPanel(
             group.modes.energySavingLast(),
             columns = columns,
             span = { if (it.label == "Energy Saving") columns else 1 },
-            spacing = if (wide) 10.dp else 7.dp,
+            spacing = if (wide) 10.dp else KeyGridSpacing,
         ) { command, keyModifier ->
             TextKey(
                 command.label,

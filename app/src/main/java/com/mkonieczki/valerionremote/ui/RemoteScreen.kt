@@ -57,42 +57,48 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
 // D-pad 250dp (capped to 72% of the content width), round nav keys 62dp, rockers 76x160dp. The
 // whole layout then scales down together (never below 0.75x) to whatever fits the available
 // height, via remoteScale — so a tall screen (the Fold's cover, most phones) gets full-size keys,
-// and only a short one (360x640) shrinks them, without ever needing to scroll.
+// and only a short one (360x640) shrinks them, without ever needing to scroll. The input and
+// round nav keys stop at the 48dp touch target (0.75x would take them to 39/46.5dp); remoteScale
+// knows that, so it shrinks the D-pad and rockers a little more instead of overflowing.
 private val RemoteHorizontalPadding = 18.dp
 private val RemoteVerticalPadding = 12.dp
-private val RemoteFullPowerSize = 68.dp
-private val RemoteFullInputHeight = 52.dp
-private val RemoteFullDPadDiameter = 250.dp
+private val RemotePowerSize = ScaledHeight(full = 68f)
+internal val RemoteInputHeight = ScaledHeight(full = 52f, min = MinTouchTarget)
+private const val RemoteFullDPadDiameter = 250f
 private const val RemoteFullDPadWidthFraction = 0.72f
-private val RemoteFullNavKeySize = 62.dp
-private val RemoteFullRockerWidth = 76.dp
-private val RemoteFullRockerHeight = 160.dp
-// Nominal gap between the five stacked groups (header, inputs, D-pad, nav keys, rockers) used
-// only to size remoteFullHeight; the layout itself still spreads real leftover space with
-// Arrangement.SpaceEvenly, same as before.
+internal val RemoteNavKeySize = ScaledHeight(full = 62f, min = MinTouchTarget)
+private const val RemoteFullRockerWidth = 76f
+private val RemoteRockerHeight = ScaledHeight(full = 160f, min = RockerMinHeight.value)
+private val RemoteRockerSpacing = 18.dp
+// Gap between the five stacked groups (header, inputs, D-pad, nav keys, rockers) that the scale
+// leaves room for, so shrunk keys still have air between them. The layout itself spreads the
+// real leftover space with Arrangement.SpaceEvenly, which never *demands* any gap — so the
+// layout's own minimum height (remoteCompactMinHeight) leaves it out.
 private val RemoteGroupSpacing = 14.dp
+private const val RemoteGroupCount = 5
 
-/** The D-pad's full-size (1x) diameter for a compact content width: 250dp, or 72% of the width if that's less. */
-private fun remoteFullDPadDiameter(contentWidth: Dp): Dp =
-    minOf(RemoteFullDPadDiameter, contentWidth * RemoteFullDPadWidthFraction)
+/** The D-pad's scalable size for a compact width: 250dp at 1x, or 72% of the content width if that's less. */
+private fun remoteDPadDiameter(maxWidth: Float): ScaledHeight =
+    ScaledHeight(full = minOf(RemoteFullDPadDiameter, (maxWidth - RemoteHorizontalPadding.value * 2) * RemoteFullDPadWidthFraction))
 
-/** The compact layout's content height at 1x, including its own padding and inter-group spacing — see remoteScale. */
-private fun remoteFullHeight(contentWidth: Dp): Dp =
-    RemoteVerticalPadding * 2 +
-        RemoteFullPowerSize + RemoteGroupSpacing +
-        RemoteFullInputHeight + RemoteGroupSpacing +
-        remoteFullDPadDiameter(contentWidth) + RemoteGroupSpacing +
-        RemoteFullNavKeySize + RemoteGroupSpacing +
-        RemoteFullRockerHeight
+/** The compact Remote's five stacked groups, top to bottom. */
+private fun remoteParts(maxWidth: Float): List<ScaledHeight> =
+    listOf(RemotePowerSize, RemoteInputHeight, remoteDPadDiameter(maxWidth), RemoteNavKeySize, RemoteRockerHeight)
+
+/** The compact Remote's scale for [availableHeight] x [maxWidth] dp, leaving the nominal group gaps free. */
+internal fun remoteCompactScale(availableHeight: Float, maxWidth: Float): Float = remoteScale(
+    availableHeight = availableHeight,
+    fixedHeight = RemoteVerticalPadding.value * 2 + RemoteGroupSpacing.value * (RemoteGroupCount - 1),
+    parts = remoteParts(maxWidth),
+)
+
+/** What the compact Remote's Column actually needs at [scale]: padding plus every group, no gaps (SpaceEvenly). */
+internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float): Float =
+    stackHeight(scale, fixedHeight = RemoteVerticalPadding.value * 2, parts = remoteParts(maxWidth))
 
 @Composable
 private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp) {
-    val contentWidth = maxWidth - RemoteHorizontalPadding * 2
-    val fullDiameter = remoteFullDPadDiameter(contentWidth)
-    val scale = remoteScale(
-        availableHeight = minHeight.value,
-        remoteFullHeight = remoteFullHeight(contentWidth).value,
-    )
+    val scale = remoteCompactScale(availableHeight = minHeight.value, maxWidth = maxWidth.value)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -105,8 +111,9 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
+        val powerSize = RemotePowerSize.at(scale).dp
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PowerKey(viewModel, size = RemoteFullPowerSize * scale)
+            PowerKey(viewModel, size = powerSize)
             Text(
                 "VALERION",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
@@ -114,14 +121,16 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            StandbyKey(viewModel, size = RemoteFullPowerSize * scale)
+            StandbyKey(viewModel, size = powerSize)
         }
-        InputRow(viewModel, readings, height = RemoteFullInputHeight * scale)
-        NavigationPad(viewModel, diameter = fullDiameter * scale)
-        NavKeys(viewModel, size = RemoteFullNavKeySize * scale)
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            VolumeRocker(viewModel, width = RemoteFullRockerWidth * scale, height = RemoteFullRockerHeight * scale)
-            SoundRocker(viewModel, width = RemoteFullRockerWidth * scale, height = RemoteFullRockerHeight * scale)
+        InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
+        NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
+        NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing)) {
+            val rockerWidth = (RemoteFullRockerWidth * scale).dp
+            val rockerHeight = RemoteRockerHeight.at(scale).dp
+            VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
+            SoundRocker(viewModel, width = rockerWidth, height = rockerHeight)
         }
     }
 }

@@ -28,8 +28,11 @@ import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.steppedLuminance
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
+import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
+import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.LevelStepper
+import com.mkonieczki.valerionremote.ui.components.LevelStepperHeight
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.components.TextKey
@@ -53,22 +56,12 @@ private const val AdvancedColorTempColumns = 4
 private const val AdvancedToneMappingColumns = 3
 private const val AdvancedLensColumns = 3
 
-// Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): every
-// number below mirrors what this screen actually draws for the compact layout's six stacked
-// groups (five settings panels plus the fixed luminance panel), so the fixed-height estimate
-// can't quietly drift from the real layout (see PictureScreen.kt for the same derivation done for
-// Picture's four panels — Advanced's own chrome is NOT the same number and must not reuse it).
-//
-// These duplicate RecessedPanel/PanelLabel's own padding/label constants from Panels.kt rather
-// than importing them, because Panels.kt doesn't expose them as named values yet. A follow-up is
-// promoting them to shared named constants Picture and Advanced can both reference directly; until
-// then these are kept here with an explicit pointer back to Panels.kt so they can't drift silently.
-private val AdvancedCompactOuterPadding = 16.dp // this screen's compact Column .padding(16.dp), both edges
-private val AdvancedPanelPadding = 10.dp // Panels.kt RecessedPanel's internal .padding(10.dp), both edges
-private val AdvancedPanelLabelGap = 8.dp // Panels.kt RecessedPanel's spacedBy(8.dp) between label and content
-private val AdvancedPanelLabelHeight = 16.dp // Panels.kt PanelLabel's rendered row height (labelSmall's 16sp line height)
-private val AdvancedRowGap = 8.dp // KeyGrid's spacing between a panel's own key rows (passed explicitly below)
-private val AdvancedLuminanceStepperHeight = 48.dp // LevelStepper's +/- keys: 44dp drawn, padded to the 48dp touch-target floor (see RubberKey)
+// Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
+// six stacked groups' chrome (five settings panels plus the fixed luminance panel) comes from
+// Panels.kt's shared constants and LevelStepper's own height, and the row count from the same
+// column counts and packing the KeyGrids below use, so neither can drift from the real layout.
+// CompactLayoutFitTest pins the result to the reference phone sizes.
+private val AdvancedCompactOuterPadding = 16.dp // this screen's compact Column padding, both edges
 
 // Enhanced black level, Motion enhancement, Gamma, Color temperature, and the shared
 // Tone-mapping/Lens row: five vertical slots below the fixed luminance panel.
@@ -87,29 +80,18 @@ private fun advancedGroupKeyRows(): Int {
     return eblRows + motionRows + gammaRows + colorTempRows + maxOf(toneMappingRows, lensRows)
 }
 
-private val AdvancedCompactKeyRows: Int = advancedGroupKeyRows()
+internal val AdvancedCompactKeyRows: Int = advancedGroupKeyRows()
 
 // SpaceEvenly between the six stacked children (luminance + five groups) contributes nothing (see
 // PictureScreen.kt's note on the same arrangement): it only ever adds slack when there's room to
 // spare, never demands any, so assuming otherwise would under-shrink the keys.
-private val AdvancedCompactFixedHeight: Float = (
+internal val AdvancedCompactFixedHeight: Float = (
     AdvancedCompactOuterPadding * 2 +
         // The luminance panel doesn't scale with keyHeight at all: count its whole height as fixed.
-        AdvancedPanelPadding * 2 + AdvancedPanelLabelGap + AdvancedPanelLabelHeight + AdvancedLuminanceStepperHeight +
-        (AdvancedPanelPadding * 2 + AdvancedPanelLabelGap + AdvancedPanelLabelHeight) * AdvancedGroupCount +
-        AdvancedRowGap * (AdvancedCompactKeyRows - AdvancedGroupCount)
+        LabelledPanelChrome + LevelStepperHeight +
+        LabelledPanelChrome * AdvancedGroupCount +
+        KeyGridSpacing * (AdvancedCompactKeyRows - AdvancedGroupCount)
     ).value
-
-// Controller ruling (see part2-report.md): RubberKey's minimumInteractiveComponentSize() floors
-// every key row at 48dp of actual layout height regardless of the drawn key height, so a row
-// "sized" below 48dp by AdaptiveSizing.kt's optionKeyHeight (whose shared floor is still 40dp)
-// doesn't really occupy less space on screen — using that 40dp floor here would understate
-// Advanced's real content height and could wrongly predict a fit. A follow-up is moving the
-// shared floor in AdaptiveSizing.kt to 48dp for both Picture and Advanced; until then this local
-// clamp keeps Advanced's own math correct without editing the shared file. optionKeyLabelSize's
-// 40-52dp label-size interpolation is unaffected by this and is reused as-is.
-private fun advancedOptionKeyHeight(availableHeight: Float, fixedHeight: Float, keyRows: Int): Float =
-    ((availableHeight - fixedHeight) / keyRows).coerceIn(48f, 52f)
 
 @Composable
 fun AdvancedScreen(viewModel: ConnectionViewModel) {
@@ -123,7 +105,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
         val keyHeight = if (wide) {
             46.dp
         } else {
-            advancedOptionKeyHeight(maxHeight.value, AdvancedCompactFixedHeight, AdvancedCompactKeyRows).dp
+            optionKeyHeight(maxHeight.value, AdvancedCompactFixedHeight, AdvancedCompactKeyRows).dp
         }
         val labelSize = if (wide) 13.sp else optionKeyLabelSize(keyHeight.value).sp
         val setting: @Composable (String, List<AwolCommand>, Int) -> Unit = { title, options, columns ->
@@ -166,7 +148,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 // Tone mapping and Lens share the last row, half-width each.
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RecessedPanel(modifier = Modifier.weight(1f), label = "Tone mapping") {
-                        KeyGrid(AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, columns = AdvancedToneMappingColumns, spacing = AdvancedRowGap) { command, keyModifier ->
+                        KeyGrid(AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, columns = AdvancedToneMappingColumns) { command, keyModifier ->
                             TextKey(
                                 command.label,
                                 { viewModel.sendSetting(command) },
@@ -234,7 +216,7 @@ private fun SettingPanel(
     labelSize: TextUnit,
 ) {
     RecessedPanel(label = title) {
-        KeyGrid(options, columns = columns, spacing = AdvancedRowGap) { command, keyModifier ->
+        KeyGrid(options, columns = columns) { command, keyModifier ->
             TextKey(
                 command.label,
                 { viewModel.sendSetting(command) },
@@ -255,7 +237,7 @@ private fun SettingPanel(
 @Composable
 private fun LensPanel(viewModel: ConnectionViewModel, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
     RecessedPanel(modifier = modifier, label = "Lens") {
-        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) AdvancedRowGap else 10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) KeyGridSpacing else 10.dp)) {
             LensKey(KeyIcons.LensShift, if (compact) "Shift" else "Lens Shift", AwolCommands.LENS_SHIFT_MENU, viewModel, keyHeight, Modifier.weight(1f), accessibleLabel = "Lens Shift", compact = compact)
             LensKey(KeyIcons.Zoom, "Zoom", AwolCommands.ZOOM_MENU, viewModel, keyHeight, Modifier.weight(1f), compact = compact)
             LensKey(KeyIcons.Focus, "Focus", AwolCommands.FOCUS_MENU, viewModel, keyHeight, Modifier.weight(1f), compact = compact)

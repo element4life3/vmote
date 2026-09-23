@@ -20,11 +20,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mkonieczki.valerionremote.ui.MinTouchTarget
 import com.mkonieczki.valerionremote.ui.theme.InkContainerHigh
 import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
 import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
+
+private val LevelStepperKeySize = 44.dp
+
+/**
+ * [LevelStepper]'s laid-out height: its −/+ keys are drawn 44dp but, like every RubberKey, padded
+ * to the 48dp touch target, so the row takes 48dp.
+ */
+val LevelStepperHeight: Dp = maxOf(LevelStepperKeySize, MinTouchTarget.dp)
 
 /**
  * − [level bar] N +. [level] null means unknown: both keys are disabled rather than stepping
@@ -45,7 +55,7 @@ fun LevelStepper(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        RubberKey(onClick = { onStep(-1) }, modifier = Modifier.size(44.dp), shape = keyShape, enabled = level != null) {
+        RubberKey(onClick = { onStep(-1) }, modifier = Modifier.size(LevelStepperKeySize), shape = keyShape, enabled = level != null) {
             Icon(KeyIcons.Minus, contentDescription = decreaseDescription, modifier = Modifier.size(20.dp))
         }
         Row(modifier = Modifier.weight(1f).height(16.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -70,7 +80,7 @@ fun LevelStepper(
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 28.dp),
         )
-        RubberKey(onClick = { onStep(+1) }, modifier = Modifier.size(44.dp), shape = keyShape, enabled = level != null) {
+        RubberKey(onClick = { onStep(+1) }, modifier = Modifier.size(LevelStepperKeySize), shape = keyShape, enabled = level != null) {
             Icon(KeyIcons.Plus, contentDescription = increaseDescription, modifier = Modifier.size(20.dp))
         }
     }

@@ -8,31 +8,69 @@ package com.mkonieczki.valerionremote.ui
 // and AdaptiveSizingTest.
 
 /**
- * Scale factor for the compact Remote layout: shrinks (but never grows past 1x) so the whole
- * layout — [remoteFullHeight], the content height at 1x including its own spacing and padding —
- * fits [availableHeight] without needing to scroll. Never shrinks past 0.75x; the Remote's
- * target devices (the Fold's cover screen and ordinary phones) never need it to.
+ * The smallest a key's layout slot gets: RubberKey pads every key out to Material's 48dp minimum
+ * touch target (minimumInteractiveComponentSize), so drawing one smaller saves no space on screen.
  */
-fun remoteScale(availableHeight: Float, remoteFullHeight: Float): Float =
-    (availableHeight / remoteFullHeight).coerceIn(0.75f, 1f)
+const val MinTouchTarget = 48f
+
+private const val RemoteMinScale = 0.75f
+private const val OptionKeyMinHeight = MinTouchTarget
+private const val OptionKeyMaxHeight = 52f
+private const val OptionKeyMinLabelSize = 13f
+private const val OptionKeyMaxLabelSize = 16f
+
+/** One element of a layout that scales as a whole: [full] tall at 1x, but never shorter than [min]. */
+data class ScaledHeight(val full: Float, val min: Float = 0f) {
+    fun at(scale: Float): Float = maxOf(full * scale, min)
+}
+
+/** Height of a vertical stack at [scale]: [fixedHeight] (padding, gaps — doesn't scale) plus every part. */
+fun stackHeight(scale: Float, fixedHeight: Float, parts: List<ScaledHeight>): Float =
+    fixedHeight + parts.sumOf { it.at(scale).toDouble() }.toFloat()
+
+/**
+ * Scale factor for the compact Remote layout: the largest scale in 0.75..1 at which
+ * [stackHeight] fits [availableHeight], so a tall screen gets full-size keys and a short one
+ * shrinks them. Parts held at their floor (keys that can't go below the 48dp touch target) stop
+ * shrinking, and the others shrink further to make up for it. Never below 0.75x: if even that
+ * doesn't fit, the tab scrolls.
+ */
+fun remoteScale(availableHeight: Float, fixedHeight: Float, parts: List<ScaledHeight>): Float {
+    fun fits(scale: Float) = stackHeight(scale, fixedHeight, parts) <= availableHeight
+    if (fits(1f)) return 1f
+    if (!fits(RemoteMinScale)) return RemoteMinScale
+    // stackHeight only grows with scale, so bisect for the largest scale that still fits.
+    var low = RemoteMinScale
+    var high = 1f
+    repeat(24) {
+        val mid = (low + high) / 2
+        if (fits(mid)) low = mid else high = mid
+    }
+    return low
+}
 
 /**
  * Option-key height for a compact Picture/Advanced tab: as tall as fits [keyRows] rows of keys
  * plus [fixedHeight] of surrounding chrome (panel padding, labels, gaps, outer padding) into
- * [availableHeight]. Clamped to 40–52dp; below 40dp the keys stop shrinking and the tab scrolls
- * the rest of the way instead.
+ * [availableHeight]. Clamped to 48–52dp: below the 48dp touch target a row takes 48dp of layout
+ * anyway, so the keys stop shrinking there and the tab scrolls the rest of the way instead.
  */
 fun optionKeyHeight(availableHeight: Float, fixedHeight: Float, keyRows: Int): Float =
-    ((availableHeight - fixedHeight) / keyRows).coerceIn(40f, 52f)
+    ((availableHeight - fixedHeight) / keyRows).coerceIn(OptionKeyMinHeight, OptionKeyMaxHeight)
+
+/** Content height of a compact option tab: its fixed chrome plus [keyRows] rows of [keyHeight] keys. */
+fun optionContentHeight(fixedHeight: Float, keyRows: Int, keyHeight: Float): Float =
+    fixedHeight + keyRows * keyHeight
 
 /**
- * Option-key label size for [keyHeight]: 13sp at the 40dp floor, growing linearly to 16sp at the
+ * Option-key label size for [keyHeight]: 13sp at the 48dp floor, growing linearly to 16sp at the
  * 52dp ceiling (and clamped to that range for any height outside it, so callers don't need to
- * pre-clamp).
+ * pre-clamp). The whole 3sp range sits in the 4dp the key can actually grow by, so the label
+ * scales with the key rather than staying at 13sp on every phone but the largest.
  */
 fun optionKeyLabelSize(keyHeight: Float): Float {
-    val t = ((keyHeight - 40f) / (52f - 40f)).coerceIn(0f, 1f)
-    return 13f + t * 3f
+    val t = ((keyHeight - OptionKeyMinHeight) / (OptionKeyMaxHeight - OptionKeyMinHeight)).coerceIn(0f, 1f)
+    return OptionKeyMinLabelSize + t * (OptionKeyMaxLabelSize - OptionKeyMinLabelSize)
 }
 
 /**

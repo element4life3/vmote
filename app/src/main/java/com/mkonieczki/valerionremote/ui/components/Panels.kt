@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import com.mkonieczki.valerionremote.ui.packRows
 import com.mkonieczki.valerionremote.ui.theme.Apricot
 import com.mkonieczki.valerionremote.ui.theme.Ink
 import com.mkonieczki.valerionremote.ui.theme.InkContainer
@@ -37,10 +39,32 @@ import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 import com.mkonieczki.valerionremote.ui.theme.RecessWell
 
+// Panel layout constants, defined once: the panels below use them, and the compact tabs' sizing
+// math (PictureScreen.kt, AdvancedScreen.kt) adds them up to know how much height isn't keys.
+
+/** [RecessedPanel]'s inner padding, on every edge. */
+val PanelPadding = 8.dp
+
+/** [RecessedPanel]'s gap between its children: between the label and the content, and between content items. */
+val PanelContentGap = 8.dp
+
+/**
+ * [PanelLabel]'s row height: labelSmall's 16sp line height at the default font scale. It's a
+ * minimum, so a larger system font grows the label (and the tab scrolls sooner) rather than
+ * clipping it.
+ */
+val PanelLabelHeight = 16.dp
+
+/** [KeyGrid]'s default gap between keys, both between rows and within a row. */
+val KeyGridSpacing = 8.dp
+
+/** Everything a labelled [RecessedPanel] adds around its content: padding top and bottom, the label, and the gap under it. */
+val LabelledPanelChrome: Dp = PanelPadding * 2 + PanelLabelHeight + PanelContentGap
+
 @Composable
 fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = PanelLabelHeight).padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -77,8 +101,8 @@ fun RecessedPanel(
             .clip(shape)
             .background(RecessWell)
             .border(edge, shape)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(PanelPadding),
+        verticalArrangement = Arrangement.spacedBy(PanelContentGap),
     ) {
         if (label != null) PanelLabel(label, tag = tag)
         content()
@@ -95,12 +119,12 @@ fun <T> KeyGrid(
     columns: Int,
     modifier: Modifier = Modifier,
     span: (T) -> Int = { 1 },
-    spacing: Dp = 8.dp,
+    spacing: Dp = KeyGridSpacing,
     key: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     // packRows is the same pure algorithm the compact tabs use to count key rows for
     // optionKeyHeight, so the two can't drift apart (see AdaptiveSizing.kt).
-    val rows = com.mkonieczki.valerionremote.ui.packRows(items.map(span), columns).map { indices -> indices.map { items[it] } }
+    val rows = packRows(items.map(span), columns).map { indices -> indices.map { items[it] } }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
         rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
