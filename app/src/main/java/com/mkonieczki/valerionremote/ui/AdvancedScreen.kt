@@ -1,107 +1,111 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
+import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
+import com.mkonieczki.valerionremote.net.isActive
+import com.mkonieczki.valerionremote.net.steppedLuminance
+import com.mkonieczki.valerionremote.ui.components.KeyGrid
+import com.mkonieczki.valerionremote.ui.components.LevelStepper
+import com.mkonieczki.valerionremote.ui.components.RecessedPanel
+import com.mkonieczki.valerionremote.ui.components.TextKey
+
+private val AdvancedQueries = listOf(
+    AwolCommands.LASER_LUMINANCE_QUERY,
+    AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
+    AwolCommands.MOTION_ENHANCEMENT_QUERY,
+    AwolCommands.GAMMA_QUERY,
+    AwolCommands.DYNAMIC_TONE_MAPPING_QUERY,
+    AwolCommands.COLOR_TEMPERATURE_QUERY,
+)
 
 @Composable
 fun AdvancedScreen(viewModel: ConnectionViewModel) {
-    var luminance by remember { mutableFloatStateOf(5f) }
+    PollWhileVisible(viewModel, AdvancedQueries)
+    val readings by viewModel.statusValues.collectAsState()
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= WideLayoutMinWidth) {
-            WideAdvancedLayout(viewModel, luminance, onLuminanceChange = { luminance = it })
-        } else {
-            CompactAdvancedLayout(viewModel, luminance, onLuminanceChange = { luminance = it })
+        val wide = maxWidth >= WideLayoutMinWidth
+        val keyHeight = if (wide) 46.dp else 34.dp
+        val setting: @Composable (String, List<AwolCommand>, Int) -> Unit = { title, options, columns ->
+            SettingPanel(viewModel, title, options, columns, readings, keyHeight)
         }
-    }
-}
-
-@Composable
-private fun CompactAdvancedLayout(
-    viewModel: ConnectionViewModel,
-    luminance: Float,
-    onLuminanceChange: (Float) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        LuminanceSlider(viewModel, luminance, onLuminanceChange)
-
-        ChipGroup("Enhanced Black Level", AwolCommands.ENHANCED_BLACK_LEVELS, viewModel)
-        ChipGroup("Motion Enhancement", AwolCommands.MOTION_ENHANCEMENTS, viewModel)
-        ChipGroup("Gamma", AwolCommands.GAMMA_OPTIONS, viewModel)
-        ChipGroup("Dynamic Tone Mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, viewModel)
-        ChipGroup("Color Temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, viewModel)
-    }
-}
-
-// The slider stays full width at the top (it benefits from the extra width); the five chip
-// groups split into two columns below. Column children are Text + FlowRow only, no height
-// weights, so this is safe under the shared verticalScroll.
-@Composable
-private fun WideAdvancedLayout(
-    viewModel: ConnectionViewModel,
-    luminance: Float,
-    onLuminanceChange: (Float) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        LuminanceSlider(viewModel, luminance, onLuminanceChange)
-
-        Row(
-            modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                // Folded, there are six stacked panels to spread across tall screens like the
+                // Fold's cover screen (still scrolls normally when taller than that); unfolded,
+                // the two-column block stays top-aligned instead of floating in the middle of
+                // the inner screen.
+                .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
+                .padding(if (wide) 20.dp else 16.dp),
+            verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                ChipGroup("Enhanced Black Level", AwolCommands.ENHANCED_BLACK_LEVELS, viewModel)
-                ChipGroup("Motion Enhancement", AwolCommands.MOTION_ENHANCEMENTS, viewModel)
-                ChipGroup("Gamma", AwolCommands.GAMMA_OPTIONS, viewModel)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                ChipGroup("Dynamic Tone Mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, viewModel)
-                ChipGroup("Color Temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, viewModel)
+            LuminancePanel(viewModel, readings["LASL"])
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, 2)
+                        setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, 2)
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        setting("Gamma", AwolCommands.GAMMA_OPTIONS, 2)
+                        setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, 3)
+                        setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, 2)
+                    }
+                }
+            } else {
+                setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, 4)
+                setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, 3)
+                setting("Gamma", AwolCommands.GAMMA_OPTIONS, 4)
+                setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, 3)
+                setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, 4)
             }
         }
     }
 }
 
+// −/+ send one step from the projector's own reading, so the level can't drift from a guess.
+// Until a reading arrives both keys are disabled (the old slider started at a made-up 5).
 @Composable
-private fun LuminanceSlider(
-    viewModel: ConnectionViewModel,
-    luminance: Float,
-    onLuminanceChange: (Float) -> Unit,
-) {
-    Text("Laser Luminance: ${luminance.toInt()}", style = MaterialTheme.typography.labelLarge)
-    Slider(
-        value = luminance,
-        onValueChange = onLuminanceChange,
-        onValueChangeFinished = { viewModel.sendCommand(AwolCommands.laserLuminance(luminance.toInt())) },
-        valueRange = 0f..10f,
-        steps = 9,
-    )
+private fun LuminancePanel(viewModel: ConnectionViewModel, reading: String?) {
+    RecessedPanel(label = "Laser luminance") {
+        LevelStepper(
+            level = reading?.toIntOrNull(),
+            max = LASER_LUMINANCE_MAX,
+            onStep = { delta ->
+                steppedLuminance(reading, delta)?.let { viewModel.sendSetting(AwolCommands.laserLuminance(it)) }
+            },
+            decreaseDescription = "Laser luminance down",
+            increaseDescription = "Laser luminance up",
+        )
+    }
 }
 
 @Composable
-private fun ChipGroup(title: String, options: List<AwolCommand>, viewModel: ConnectionViewModel) {
-    Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { command ->
-            FilterChip(selected = false, onClick = { viewModel.sendCommand(command) }, label = { Text(command.label) })
+private fun SettingPanel(
+    viewModel: ConnectionViewModel,
+    title: String,
+    options: List<AwolCommand>,
+    columns: Int,
+    readings: Map<String, String>,
+    keyHeight: Dp,
+) {
+    RecessedPanel(label = title) {
+        KeyGrid(options, columns = columns) { command, keyModifier ->
+            TextKey(command.label, { viewModel.sendSetting(command) }, keyModifier, active = isActive(command, readings), height = keyHeight)
         }
     }
 }
