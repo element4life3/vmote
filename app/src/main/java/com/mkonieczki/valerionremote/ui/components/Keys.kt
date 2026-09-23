@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -53,6 +54,34 @@ import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
 
 enum class KeyTone { Rubber, Ok, Power }
 
+/** Press state for a key-like surface: the interaction source backing it, and whether it's pressed. */
+internal class KeyPress(val interaction: MutableInteractionSource, val pressed: Boolean)
+
+/** Remembers a [MutableInteractionSource] and tracks whether it is currently pressed. */
+@Composable
+internal fun rememberKeyPress(): KeyPress {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    return KeyPress(interaction, pressed)
+}
+
+/** A clickable that ticks the haptics on click; the interaction/haptic/clickable wiring shared by every key-like surface. */
+internal fun Modifier.keyClickable(
+    press: KeyPress,
+    haptics: HapticFeedback,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+): Modifier = clickable(
+    interactionSource = press.interaction,
+    indication = null,
+    enabled = enabled,
+    role = Role.Button,
+    onClick = {
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onClick()
+    },
+)
+
 /**
  * A raised soft-touch key: sinks ~2dp and loses its shadow while pressed, ticks the haptics, and
  * when [active] (the projector's current setting) shows an orange label and ring.
@@ -67,8 +96,8 @@ fun RubberKey(
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val press = rememberKeyPress()
+    val pressed = press.pressed
     val haptics = LocalHapticFeedback.current
     val (top, bottom) = when (tone) {
         KeyTone.Rubber -> KeyTop to KeyBottom
@@ -105,16 +134,7 @@ fun RubberKey(
                 drawContent()
                 if (pressed) drawRect(Color.Black.copy(alpha = 0.18f))
             }
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    onClick()
-                },
-            )
+            .keyClickable(press, haptics, enabled = enabled, onClick = onClick)
             .semantics { selected = active },
         contentAlignment = Alignment.Center,
     ) {
