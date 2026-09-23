@@ -1,14 +1,18 @@
 package com.mkonieczki.valerionremote.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.theme.Apricot
+import com.mkonieczki.valerionremote.ui.theme.Ink
 import com.mkonieczki.valerionremote.ui.theme.InkContainer
 import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
@@ -93,17 +98,9 @@ fun <T> KeyGrid(
     spacing: Dp = 8.dp,
     key: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
-    val rows = mutableListOf<MutableList<T>>()
-    var used = columns
-    items.forEach { item ->
-        val width = span(item).coerceIn(1, columns)
-        if (used + width > columns) {
-            rows += mutableListOf<T>()
-            used = 0
-        }
-        rows.last() += item
-        used += width
-    }
+    // packRows is the same pure algorithm the compact tabs use to count key rows for
+    // optionKeyHeight, so the two can't drift apart (see AdaptiveSizing.kt).
+    val rows = com.mkonieczki.valerionremote.ui.packRows(items.map(span), columns).map { indices -> indices.map { items[it] } }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
         rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
@@ -113,6 +110,24 @@ fun <T> KeyGrid(
             }
         }
     }
+}
+
+/**
+ * A soft fade along the bottom edge of a scrollable tab, shown only while [scrollState] can
+ * still scroll forward — a hint that there's more below, that disappears once everything has
+ * been scrolled into view (so it never lingers over content that already fits). Place last, as a
+ * sibling of the scrollable content, inside the same [Box]/`BoxWithConstraints`.
+ */
+@Composable
+fun BoxScope.BottomScrollFade(scrollState: ScrollState, height: Dp = 28.dp) {
+    if (!scrollState.canScrollForward) return
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(height)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Ink))),
+    )
 }
 
 data class DisplayItem(val label: String, val value: String, val weight: Float = 1f)

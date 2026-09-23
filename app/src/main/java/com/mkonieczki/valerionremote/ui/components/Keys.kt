@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.theme.KeyBottom
@@ -153,11 +154,12 @@ fun TextKey(
     modifier: Modifier = Modifier,
     active: Boolean? = null,
     height: Dp = 36.dp,
+    fontSize: TextUnit = 13.sp,
 ) {
     RubberKey(onClick = onClick, modifier = modifier.height(height), active = active) {
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

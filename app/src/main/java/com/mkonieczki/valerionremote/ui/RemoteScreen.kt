@@ -48,13 +48,51 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
             WideRemoteLayout(viewModel, readings, minHeight = maxHeight)
         } else {
             PollWhileVisible(viewModel, FoldedRemoteQueries)
-            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight)
+            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight, maxWidth = maxWidth)
         }
     }
 }
 
+// "Full" (1x) sizes for the compact Remote, per design.md: Power/Standby 68dp, input keys 52dp,
+// D-pad 250dp (capped to 72% of the content width), round nav keys 62dp, rockers 76x160dp. The
+// whole layout then scales down together (never below 0.75x) to whatever fits the available
+// height, via remoteScale — so a tall screen (the Fold's cover, most phones) gets full-size keys,
+// and only a short one (360x640) shrinks them, without ever needing to scroll.
+private val RemoteHorizontalPadding = 18.dp
+private val RemoteVerticalPadding = 12.dp
+private val RemoteFullPowerSize = 68.dp
+private val RemoteFullInputHeight = 52.dp
+private val RemoteFullDPadDiameter = 250.dp
+private const val RemoteFullDPadWidthFraction = 0.72f
+private val RemoteFullNavKeySize = 62.dp
+private val RemoteFullRockerWidth = 76.dp
+private val RemoteFullRockerHeight = 160.dp
+// Nominal gap between the five stacked groups (header, inputs, D-pad, nav keys, rockers) used
+// only to size remoteFullHeight; the layout itself still spreads real leftover space with
+// Arrangement.SpaceEvenly, same as before.
+private val RemoteGroupSpacing = 14.dp
+
+/** The D-pad's full-size (1x) diameter for a compact content width: 250dp, or 72% of the width if that's less. */
+private fun remoteFullDPadDiameter(contentWidth: Dp): Dp =
+    minOf(RemoteFullDPadDiameter, contentWidth * RemoteFullDPadWidthFraction)
+
+/** The compact layout's content height at 1x, including its own padding and inter-group spacing — see remoteScale. */
+private fun remoteFullHeight(contentWidth: Dp): Dp =
+    RemoteVerticalPadding * 2 +
+        RemoteFullPowerSize + RemoteGroupSpacing +
+        RemoteFullInputHeight + RemoteGroupSpacing +
+        remoteFullDPadDiameter(contentWidth) + RemoteGroupSpacing +
+        RemoteFullNavKeySize + RemoteGroupSpacing +
+        RemoteFullRockerHeight
+
 @Composable
-private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp) {
+private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp) {
+    val contentWidth = maxWidth - RemoteHorizontalPadding * 2
+    val fullDiameter = remoteFullDPadDiameter(contentWidth)
+    val scale = remoteScale(
+        availableHeight = minHeight.value,
+        remoteFullHeight = remoteFullHeight(contentWidth).value,
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -63,12 +101,12 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
             // cover screen, so the groups spread out instead of leaving a dead band at the
             // bottom; still scrolls normally when the content is taller than this.
             .heightIn(min = minHeight)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = RemoteHorizontalPadding, vertical = RemoteVerticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PowerKey(viewModel)
+            PowerKey(viewModel, size = RemoteFullPowerSize * scale)
             Text(
                 "VALERION",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
@@ -76,14 +114,14 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            StandbyKey(viewModel)
+            StandbyKey(viewModel, size = RemoteFullPowerSize * scale)
         }
-        InputRow(viewModel, readings, height = 36.dp)
-        NavigationPad(viewModel, diameter = 188.dp)
-        NavKeys(viewModel, size = 48.dp)
+        InputRow(viewModel, readings, height = RemoteFullInputHeight * scale)
+        NavigationPad(viewModel, diameter = fullDiameter * scale)
+        NavKeys(viewModel, size = RemoteFullNavKeySize * scale)
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            VolumeRocker(viewModel, height = 108.dp)
-            SoundRocker(viewModel, height = 108.dp)
+            VolumeRocker(viewModel, width = RemoteFullRockerWidth * scale, height = RemoteFullRockerHeight * scale)
+            SoundRocker(viewModel, width = RemoteFullRockerWidth * scale, height = RemoteFullRockerHeight * scale)
         }
     }
 }
@@ -154,13 +192,13 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
 }
 
 @Composable
-private fun PowerKey(viewModel: ConnectionViewModel) {
-    RoundIconKey(KeyIcons.Power, "Power on", { viewModel.powerOn() }, size = 56.dp, tone = KeyTone.Power)
+private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
+    RoundIconKey(KeyIcons.Power, "Power on", { viewModel.powerOn() }, size = size, tone = KeyTone.Power)
 }
 
 @Composable
-private fun StandbyKey(viewModel: ConnectionViewModel) {
-    RoundIconKey(KeyIcons.Standby, "Standby", { viewModel.sendCommand(AwolCommands.POWER_STANDBY) }, size = 56.dp)
+private fun StandbyKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
+    RoundIconKey(KeyIcons.Standby, "Standby", { viewModel.sendCommand(AwolCommands.POWER_STANDBY) }, size = size)
 }
 
 @Composable
@@ -207,13 +245,14 @@ private fun NavKeys(viewModel: ConnectionViewModel, size: Dp, modifier: Modifier
 }
 
 @Composable
-private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp) {
+private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp = 56.dp) {
     Rocker(
         label = "VOL",
         topIcon = KeyIcons.Plus, topDescription = "Volume up",
         onTop = { viewModel.sendCommand(AwolCommands.VOLUME_UP) },
         bottomIcon = KeyIcons.Minus, bottomDescription = "Volume down",
         onBottom = { viewModel.sendCommand(AwolCommands.VOLUME_DOWN) },
+        width = width,
         height = height,
     )
 }
@@ -221,13 +260,14 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp) {
 // Mute and Unmute stay separate (top and bottom of the rocker) rather than one toggle: nothing
 // reads the projector's mute state, so a toggle would have to guess.
 @Composable
-private fun SoundRocker(viewModel: ConnectionViewModel, height: Dp) {
+private fun SoundRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp = 56.dp) {
     Rocker(
         label = "SOUND",
         topIcon = KeyIcons.Mute, topDescription = "Mute",
         onTop = { viewModel.sendCommand(AwolCommands.MUTE_ON) },
         bottomIcon = KeyIcons.Unmute, bottomDescription = "Unmute",
         onBottom = { viewModel.sendCommand(AwolCommands.MUTE_OFF) },
+        width = width,
         height = height,
     )
 }
