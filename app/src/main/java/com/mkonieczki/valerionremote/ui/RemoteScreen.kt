@@ -45,23 +45,27 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth >= WideLayoutMinWidth) {
             PollWhileVisible(viewModel, UnfoldedRemoteQueries)
-            WideRemoteLayout(viewModel, readings)
+            WideRemoteLayout(viewModel, readings, minHeight = maxHeight)
         } else {
             PollWhileVisible(viewModel, FoldedRemoteQueries)
-            CompactRemoteLayout(viewModel, readings)
+            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight)
         }
     }
 }
 
 @Composable
-private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>) {
+private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            // Stretches the content (not just the viewport) to fill tall screens like the Fold's
+            // cover screen, so the groups spread out instead of leaving a dead band at the
+            // bottom; still scrolls normally when the content is taller than this.
+            .heightIn(min = minHeight)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PowerKey(viewModel)
@@ -88,13 +92,17 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
 // power + inputs, the pad between the two rockers, the round keys, then the picture-mode and
 // black-level panels that use the rest of the inner screen.
 @Composable
-private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>) {
+private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            // Stretches the content (not just the viewport) to fill tall screens like the Fold's
+            // inner screen, so the groups spread out instead of leaving a dead band at the
+            // bottom; still scrolls normally when the content is taller than this.
+            .heightIn(min = minHeight)
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         DisplayCells(
             listOf(
