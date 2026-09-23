@@ -22,6 +22,7 @@ import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.LevelStepper
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
+import kotlinx.coroutines.delay
 
 private val AdvancedQueries = listOf(
     AwolCommands.LASER_LUMINANCE_QUERY,
@@ -81,6 +82,9 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
     }
 }
 
+// How long a sent luminance level is stepped from before falling back to the reading.
+private const val PENDING_LEVEL_MS = 2_000L
+
 // −/+ send one step from the projector's own reading (or from the level just sent, until that is
 // read back), so the level can't drift from a guess.
 // Until a reading arrives both keys are disabled (the old slider started at a made-up 5).
@@ -90,6 +94,14 @@ private fun LuminancePanel(viewModel: ConnectionViewModel, reading: String?) {
     // step twice from it, not twice to reading+1. The bar keeps showing the reading.
     var pending by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(reading) { pending = null }
+    // A refused set leaves the reading unchanged, so also let go after a while: otherwise the
+    // next press would step from a level the projector never took.
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            delay(PENDING_LEVEL_MS)
+            pending = null
+        }
+    }
     RecessedPanel(label = "Laser luminance") {
         LevelStepper(
             level = reading?.toIntOrNull(),
