@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -9,35 +10,52 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
+import com.mkonieczki.valerionremote.ui.components.*
+import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 import kotlinx.coroutines.delay
 
-// refreshStatus()'s replies arrive asynchronously on the connection's responses flow, with no
-// "done" signal, so there's nothing to await; show the pull-to-refresh indicator for a fixed duration
-// instead of leaving it permanently off.
+// Pull-to-refresh runs one poll round; its replies arrive asynchronously with no "done" signal,
+// so the indicator shows for a fixed time.
 private const val REFRESH_INDICATOR_MS = 800L
 
 private val STATUS_LABELS = linkedMapOf(
     "POWR" to "Power",
     "INPT" to "Input",
     "SINF" to "Signal",
+    "PICT" to "Picture mode",
+    "LASL" to "Laser",
     "FANS" to "Fan speed",
     "TEMP" to "Temperature",
     "LEDS" to "LED status",
 )
 
+private val StatusQueries = listOf(
+    AwolCommands.POWER_QUERY,
+    AwolCommands.INPUT_QUERY,
+    AwolCommands.SIGNAL_INFO_QUERY,
+    AwolCommands.PICTURE_MODE_QUERY,
+    AwolCommands.LASER_LUMINANCE_QUERY,
+    AwolCommands.FAN_SPEED_QUERY,
+    AwolCommands.TEMPERATURE_QUERY,
+    AwolCommands.LED_STATUS_QUERY,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
+    PollWhileVisible(viewModel, StatusQueries)
     val statusValues by viewModel.statusValues.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
-
-    PollWhileVisibleCompat(viewModel)
 
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
@@ -55,12 +73,12 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
         modifier = Modifier.fillMaxSize()
     ) {
         // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints
-        // must sit outside the scrollable content (here, outside both layouts' Row/Column).
+        // must sit outside the scrollable content.
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             if (maxWidth >= WideLayoutMinWidth) {
                 WideLensStatusLayout(viewModel, connectedIpAddress, statusValues)
             } else {
-                CompactLensStatusLayout(viewModel, connectedIpAddress, statusValues)
+                CompactLensStatusLayout(viewModel, connectedIpAddress, statusValues, maxHeight)
             }
         }
     }
@@ -71,32 +89,26 @@ private fun CompactLensStatusLayout(
     viewModel: ConnectionViewModel,
     connectedIpAddress: String,
     statusValues: Map<String, String>,
+    minHeight: Dp,
 ) {
-    // Scrollable like the other three screens: the lens buttons, the explanatory line and
-    // the six-row status card together overflow a short screen in landscape or at large
-    // accessibility font sizes, and without this there is no way to reach the rest.
+    // Scrollable: at large font sizes or in landscape the panels overflow a short screen.
+    // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp)
             .verticalScroll(rememberScrollState())
+            .heightIn(min = minHeight)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         ConnectionCard(viewModel, connectedIpAddress, statusValues)
-
-        LensHeading()
-        LensButtons(viewModel)
-        LensExplanation(modifier = Modifier.padding(top = 8.dp))
-
-        StatusHeading()
-        StatusCard(statusValues)
+        LensSection(viewModel, keyHeight = 68.dp)
+        PanelLabel("Status")
+        StatusDisplay(statusValues, rowPadding = 6.dp)
     }
 }
 
-// Two columns instead of one long stack: connection + lens controls on the left, the status
-// card on the right, so both are visible without scrolling past one to see the other. The
-// verticalScroll here applies to the Row as a whole (both columns scroll together); weight(1f)
-// on the two Columns is width-axis only, and neither column's own children use height weights,
-// so this is safe under the unbounded height the scroll modifier imposes.
+// Connection and lens on the left, the readout on the right; both columns scroll together.
 @Composable
 private fun WideLensStatusLayout(
     viewModel: ConnectionViewModel,
@@ -106,22 +118,27 @@ private fun WideLensStatusLayout(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ConnectionCard(viewModel, connectedIpAddress, statusValues)
-
-            LensHeading()
-            LensButtons(viewModel)
-            LensExplanation(modifier = Modifier.padding(top = 8.dp))
+            LensSection(viewModel, keyHeight = 104.dp)
         }
-        Column(modifier = Modifier.weight(1f)) {
-            StatusHeading()
-            StatusCard(statusValues)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PanelLabel("Status")
+            StatusDisplay(statusValues, rowPadding = 14.dp)
         }
     }
+}
+
+@Composable
+private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp) {
+    DisplayRows(
+        STATUS_LABELS.map { (code, label) -> DisplayItem(label, statusValues.shown(code)) },
+        rowPadding = rowPadding,
+    )
 }
 
 // "Connected" only means an address was recorded (ProjectorConnection opens its session
@@ -136,35 +153,29 @@ private fun ConnectionCard(
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
     var editingMac by rememberSaveable { mutableStateOf(false) }
 
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
-            if (statusValues.isEmpty()) {
-                Text(
-                    "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            TextButton(
-                onClick = { viewModel.disconnect() },
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Text("Disconnect")
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text("Wake from standby", style = MaterialTheme.typography.labelLarge)
+    RecessedPanel(modifier = modifier, label = "Connection") {
+        Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
+        if (statusValues.isEmpty()) {
             Text(
-                wakeMacAddress?.let { "MAC address $it" }
-                    ?: "Add the projector's MAC address so Power On can wake it from standby.",
+                "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
+                color = OnInkVariant,
             )
-            TextButton(onClick = { editingMac = true }, modifier = Modifier.padding(top = 4.dp)) {
-                Text(if (wakeMacAddress == null) "Set MAC address" else "Change")
-            }
+        }
+        Text(
+            wakeMacAddress?.let { "Wake from standby: MAC $it" }
+                ?: "Add the projector's MAC address so Power On can wake it from standby.",
+            style = MaterialTheme.typography.bodySmall,
+            color = OnInkVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextKey("Disconnect", { viewModel.disconnect() }, Modifier.weight(1f), height = 40.dp)
+            TextKey(
+                if (wakeMacAddress == null) "Set MAC address" else "Change MAC",
+                { editingMac = true },
+                Modifier.weight(1f),
+                height = 40.dp,
+            )
         }
     }
 
@@ -236,40 +247,36 @@ private fun WakeMacDialog(
 }
 
 @Composable
-private fun LensHeading(modifier: Modifier = Modifier) {
-    Text(
-        "Lens",
-        style = MaterialTheme.typography.labelLarge,
-        modifier = modifier.padding(top = 24.dp, bottom = 8.dp)
-    )
+private fun LensSection(viewModel: ConnectionViewModel, keyHeight: Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PanelLabel("Lens")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LensKey(KeyIcons.LensShift, "Lens Shift", AwolCommands.LENS_SHIFT_MENU, viewModel, keyHeight, Modifier.weight(1f))
+            LensKey(KeyIcons.Zoom, "Zoom", AwolCommands.ZOOM_MENU, viewModel, keyHeight, Modifier.weight(1f))
+            LensKey(KeyIcons.Focus, "Focus", AwolCommands.FOCUS_MENU, viewModel, keyHeight, Modifier.weight(1f))
+        }
+        LensExplanation()
+    }
 }
 
 @Composable
-private fun LensButtons(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
-    // Three equal buttons get ~100dp each on the cover screen; Button's default 24dp side
-    // padding left "Lens Shift" too little room and wrapped it onto two lines.
-    val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = { viewModel.sendCommand(AwolCommands.LENS_SHIFT_MENU) },
-            modifier = Modifier.weight(1f),
-            contentPadding = padding
-        ) {
-            Text("Lens Shift")
-        }
-        OutlinedButton(
-            onClick = { viewModel.sendCommand(AwolCommands.ZOOM_MENU) },
-            modifier = Modifier.weight(1f),
-            contentPadding = padding
-        ) {
-            Text("Zoom")
-        }
-        OutlinedButton(
-            onClick = { viewModel.sendCommand(AwolCommands.FOCUS_MENU) },
-            modifier = Modifier.weight(1f),
-            contentPadding = padding
-        ) {
-            Text("Focus")
+private fun LensKey(
+    icon: ImageVector,
+    label: String,
+    command: AwolCommand,
+    viewModel: ConnectionViewModel,
+    height: Dp,
+    modifier: Modifier,
+) {
+    RubberKey(
+        onClick = { viewModel.sendCommand(command) },
+        modifier = modifier.height(height),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // The label below already names the key for TalkBack.
+            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }
@@ -279,46 +286,7 @@ private fun LensExplanation(modifier: Modifier = Modifier) {
     Text(
         "Opens the projector's on-screen menu — adjust with the D-pad on the Remote tab.",
         style = MaterialTheme.typography.bodySmall,
+        color = OnInkVariant,
         modifier = modifier
     )
-}
-
-@Composable
-private fun StatusHeading(modifier: Modifier = Modifier) {
-    Text("Status", style = MaterialTheme.typography.labelLarge, modifier = modifier.padding(top = 24.dp, bottom = 8.dp))
-}
-
-@Composable
-private fun StatusCard(statusValues: Map<String, String>, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            STATUS_LABELS.forEach { (code, label) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(label, style = MaterialTheme.typography.bodyMedium)
-                    Text(statusValues.shown(code), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
-// Temporary until Task 8: poll the Status tab's readings while it is shown.
-@Composable
-private fun PollWhileVisibleCompat(viewModel: ConnectionViewModel) {
-    DisposableEffect(Unit) {
-        val job = viewModel.startPolling(
-            listOf(
-                AwolCommands.POWER_QUERY,
-                AwolCommands.INPUT_QUERY,
-                AwolCommands.SIGNAL_INFO_QUERY,
-                AwolCommands.FAN_SPEED_QUERY,
-                AwolCommands.TEMPERATURE_QUERY,
-                AwolCommands.LED_STATUS_QUERY,
-            )
-        )
-        onDispose { viewModel.stopPolling(job) }
-    }
 }
