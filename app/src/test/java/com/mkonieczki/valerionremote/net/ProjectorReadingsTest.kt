@@ -191,4 +191,42 @@ class ProjectorReadingsTest {
         assertEquals(SentKind.SETTING, router.reply("PICT"))
         assertNull(router.reply("PICT"))
     }
+
+    @Test
+    fun `a background query's error is forgotten silently`() {
+        val error = AwolResponse.Error("%3", "LASL", "ERR3", "Command not available")
+        assertEquals(ReplyEffect.Forget("LASL"), replyEffect(error, SentKind.QUERY))
+    }
+
+    @Test
+    fun `a setting's error is shown`() {
+        val error = AwolResponse.Error("%3", "LASL", "ERR2", "Invalid parameter")
+        assertEquals(ReplyEffect.ShowError("LASL: Invalid parameter"), replyEffect(error, SentKind.SETTING))
+    }
+
+    @Test
+    fun `an error nothing was waiting for is shown`() {
+        val error = AwolResponse.Error("%1", "POWR", "ERR4", "Device malfunction")
+        assertEquals(ReplyEffect.ShowError("POWR: Device malfunction"), replyEffect(error, null))
+    }
+
+    @Test
+    fun `an OK acknowledgement is not a reading`() {
+        val ok = AwolResponse.Success("%3", "PICT", "OK")
+        assertEquals(ReplyEffect.Ignore, replyEffect(ok, SentKind.SETTING))
+        assertEquals(ReplyEffect.Ignore, replyEffect(ok, null))
+    }
+
+    @Test
+    fun `a value is stored whatever it answered`() {
+        val value = AwolResponse.Success("%3", "PICT", "Vivid")
+        assertEquals(ReplyEffect.Store("PICT", "Vivid"), replyEffect(value, SentKind.QUERY))
+        assertEquals(ReplyEffect.Store("PICT", "Vivid"), replyEffect(value, SentKind.SETTING))
+        assertEquals(ReplyEffect.Store("PICT", "Vivid"), replyEffect(value, null))
+    }
+
+    @Test
+    fun `an unrecognized line is ignored`() {
+        assertEquals(ReplyEffect.Ignore, replyEffect(AwolResponse.Unrecognized("garbage"), null))
+    }
 }

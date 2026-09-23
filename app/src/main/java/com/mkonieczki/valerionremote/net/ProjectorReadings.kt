@@ -126,3 +126,36 @@ class ReplyRouter(private val now: () -> Long = { System.nanoTime() / 1_000_000 
     @Synchronized
     fun clear() = outstanding.clear()
 }
+
+/** What the app does with one reply from the projector. */
+sealed interface ReplyEffect {
+    /** A reading of [command]'s current value. */
+    data class Store(val command: String, val value: String) : ReplyEffect
+
+    /** A background query's error: the reading is unknown now, and that's all. Silent. */
+    data class Forget(val command: String) : ReplyEffect
+
+    /** An error the user should see: their command failed, or nothing was expecting it. */
+    data class ShowError(val message: String) : ReplyEffect
+
+    /** "OK" acknowledgements and lines that didn't parse. */
+    data object Ignore : ReplyEffect
+}
+
+/**
+ * What to do with [response], given which send it [answered] (see [ReplyRouter.reply]). A
+ * background query's error (e.g. ERR3 for a setting that isn't available right now) just means
+ * "unknown" and stays silent; a set command's error, or one nothing was expecting, is shown.
+ */
+fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when (response) {
+    is AwolResponse.Error ->
+        if (answered == SentKind.QUERY) {
+            ReplyEffect.Forget(response.command)
+        } else {
+            ReplyEffect.ShowError("${response.command}: ${response.message}")
+        }
+    // "OK" acknowledges a set command; it isn't a reading of anything.
+    is AwolResponse.Success ->
+        if (response.value == "OK") ReplyEffect.Ignore else ReplyEffect.Store(response.command, response.value)
+    is AwolResponse.Unrecognized -> ReplyEffect.Ignore
+}

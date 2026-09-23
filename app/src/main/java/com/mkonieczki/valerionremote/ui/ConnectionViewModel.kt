@@ -13,12 +13,14 @@ import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.Reading
 import com.mkonieczki.valerionremote.net.Recovery
+import com.mkonieczki.valerionremote.net.ReplyEffect
 import com.mkonieczki.valerionremote.net.ReplyRouter
 import com.mkonieczki.valerionremote.net.SentKind
 import com.mkonieczki.valerionremote.net.commandName
 import com.mkonieczki.valerionremote.net.pruneStale
 import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
+import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.retryOnIoError
@@ -90,27 +92,22 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     init {
         viewModelScope.launch {
             connection.responses.collect { response ->
-                when (response) {
-                    is AwolResponse.Error ->
-                        // Replies come back in send order on the one session, so this is routed
-                        // to the oldest outstanding send of that name: a background query's error
-                        // (e.g. ERR3 for a setting that isn't available right now) just means
-                        // "unknown" and stays silent; a set command's error, or one nothing was
-                        // expecting, is shown.
-                        if (replyRouter.reply(response.command) == SentKind.QUERY) {
-                            _readings.update { it - response.command }
-                        } else {
-                            _errorEvents.tryEmit("${response.command}: ${response.message}")
-                        }
-                    is AwolResponse.Success -> {
-                        replyRouter.reply(response.command)
-                        // "OK" acknowledges a set command; it isn't a reading of anything.
-                        if (response.value != "OK") {
-                            val reading = Reading(response.value, SystemClock.elapsedRealtime())
-                            _readings.update { it + (response.command to reading) }
-                        }
+                // Replies come back in send order on the one session, so each is routed to the
+                // oldest outstanding send of its name; replyEffect decides what that means.
+                val command = when (response) {
+                    is AwolResponse.Success -> response.command
+                    is AwolResponse.Error -> response.command
+                    is AwolResponse.Unrecognized -> null
+                }
+                val answered = command?.let { replyRouter.reply(it) }
+                when (val effect = replyEffect(response, answered)) {
+                    is ReplyEffect.Store -> {
+                        val reading = Reading(effect.value, SystemClock.elapsedRealtime())
+                        _readings.update { it + (effect.command to reading) }
                     }
-                    is AwolResponse.Unrecognized -> Unit
+                    is ReplyEffect.Forget -> _readings.update { it - effect.command }
+                    is ReplyEffect.ShowError -> _errorEvents.tryEmit(effect.message)
+                    ReplyEffect.Ignore -> Unit
                 }
             }
         }
