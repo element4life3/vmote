@@ -99,39 +99,46 @@ internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float): Float =
 @Composable
 private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp) {
     val scale = remoteCompactScale(availableHeight = minHeight.value, maxWidth = maxWidth.value)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            // Stretches the content (not just the viewport) to fill tall screens like the Fold's
-            // cover screen, so the groups spread out instead of leaving a dead band at the
-            // bottom; still scrolls normally when the content is taller than this.
-            .heightIn(min = minHeight)
-            .padding(horizontal = RemoteHorizontalPadding, vertical = RemoteVerticalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        val powerSize = RemotePowerSize.at(scale).dp
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PowerKey(viewModel, size = powerSize)
-            Text(
-                "VALERION",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
-                color = OnInkVariant,
-                modifier = Modifier.weight(1f),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            StandbyKey(viewModel, size = powerSize)
+    val scrollState = rememberScrollState()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                // Stretches the content (not just the viewport) to fill tall screens like the Fold's
+                // cover screen, so the groups spread out instead of leaving a dead band at the
+                // bottom; still scrolls normally when the content is taller than this.
+                .heightIn(min = minHeight)
+                .padding(horizontal = RemoteHorizontalPadding, vertical = RemoteVerticalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            val powerSize = RemotePowerSize.at(scale).dp
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PowerKey(viewModel, size = powerSize)
+                Text(
+                    "VALERION",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
+                    color = OnInkVariant,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                StandbyKey(viewModel, size = powerSize)
+            }
+            InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
+            NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
+            NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing)) {
+                val rockerWidth = (RemoteFullRockerWidth * scale).dp
+                val rockerHeight = RemoteRockerHeight.at(scale).dp
+                VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
+                SoundRocker(viewModel, width = rockerWidth, height = rockerHeight)
+            }
         }
-        InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
-        NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
-        NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing)) {
-            val rockerWidth = (RemoteFullRockerWidth * scale).dp
-            val rockerHeight = RemoteRockerHeight.at(scale).dp
-            VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
-            SoundRocker(viewModel, width = rockerWidth, height = rockerHeight)
-        }
+        // A hint that there's more below on short screens where the compact layout still has to
+        // scroll a little even at its minimum scale (e.g. 360x600). Wide never scrolls (its own
+        // Column doesn't call this), so it never shows one.
+        BottomScrollFade(scrollState)
     }
 }
 

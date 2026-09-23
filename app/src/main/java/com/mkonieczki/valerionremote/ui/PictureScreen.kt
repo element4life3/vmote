@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.isActive
@@ -33,10 +34,13 @@ private const val PictureGroupCount = 4
 
 private fun pictureCompactColumns(group: PictureGroup): Int = if (group.modes.size == 4) 4 else 3
 
+/** The span rule every mode grid (compact and wide) uses: "Energy Saving" fills the row, everything else takes one column. */
+private fun pictureModeSpan(command: AwolCommand, columns: Int): Int = if (command.label == "Energy Saving") columns else 1
+
 /** How many key rows the compact grids render in total, from the same packing KeyGrid uses. */
 internal val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
     val columns = pictureCompactColumns(group)
-    val spans = group.modes.energySavingLast().map { if (it.label == "Energy Saving") columns else 1 }
+    val spans = group.modes.energySavingLast().map { pictureModeSpan(it, columns) }
     packRows(spans, columns).size
 }
 
@@ -117,11 +121,10 @@ private fun ModeGroupPanel(
     compactKeyHeight: Dp,
     compactLabelSize: TextUnit,
 ) {
-    val fourModes = group.modes.size == 4
-    val columns = when {
-        wide && fourModes -> 2
-        fourModes -> 4
-        else -> 3
+    val columns = if (wide) {
+        if (group.modes.size == 4) 2 else 3
+    } else {
+        pictureCompactColumns(group)
     }
     RecessedPanel(
         label = group.label,
@@ -131,7 +134,7 @@ private fun ModeGroupPanel(
         KeyGrid(
             group.modes.energySavingLast(),
             columns = columns,
-            span = { if (it.label == "Energy Saving") columns else 1 },
+            span = { pictureModeSpan(it, columns) },
             spacing = if (wide) 10.dp else KeyGridSpacing,
         ) { command, keyModifier ->
             TextKey(

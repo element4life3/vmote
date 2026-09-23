@@ -56,6 +56,16 @@ private const val AdvancedColorTempColumns = 4
 private const val AdvancedToneMappingColumns = 3
 private const val AdvancedLensColumns = 3
 
+/** One Lens key: icon, its compact short label, its full name (also what TalkBack always gets), and the menu it opens. */
+private data class LensKeySpec(val icon: ImageVector, val shortLabel: String, val fullLabel: String, val command: AwolCommand)
+
+// Defined once so LensPanel's keys and advancedGroupKeyRows' row count can't drift apart.
+private val LensKeys = listOf(
+    LensKeySpec(KeyIcons.LensShift, shortLabel = "Shift", fullLabel = "Lens Shift", command = AwolCommands.LENS_SHIFT_MENU),
+    LensKeySpec(KeyIcons.Zoom, shortLabel = "Zoom", fullLabel = "Zoom", command = AwolCommands.ZOOM_MENU),
+    LensKeySpec(KeyIcons.Focus, shortLabel = "Focus", fullLabel = "Focus", command = AwolCommands.FOCUS_MENU),
+)
+
 // Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
 // six stacked groups' chrome (five settings panels plus the fixed luminance panel) comes from
 // Panels.kt's shared constants and LevelStepper's own height, and the row count from the same
@@ -74,7 +84,7 @@ private fun advancedGroupKeyRows(): Int {
     val gammaRows = packRows(AwolCommands.GAMMA_OPTIONS.map { 1 }, AdvancedGammaColumns).size
     val colorTempRows = packRows(AwolCommands.COLOR_TEMPERATURE_OPTIONS.map { 1 }, AdvancedColorTempColumns).size
     val toneMappingRows = packRows(AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS.map { 1 }, AdvancedToneMappingColumns).size
-    val lensRows = packRows(List(3) { 1 }, AdvancedLensColumns).size
+    val lensRows = packRows(LensKeys.map { 1 }, AdvancedLensColumns).size
     // Tone mapping and Lens sit side by side in one shared row of the vertical stack, so they
     // count once (the taller of the two), not twice.
     return eblRows + motionRows + gammaRows + colorTempRows + maxOf(toneMappingRows, lensRows)
@@ -238,9 +248,18 @@ private fun SettingPanel(
 private fun LensPanel(viewModel: ConnectionViewModel, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
     RecessedPanel(modifier = modifier, label = "Lens") {
         Row(horizontalArrangement = Arrangement.spacedBy(if (compact) KeyGridSpacing else 10.dp)) {
-            LensKey(KeyIcons.LensShift, if (compact) "Shift" else "Lens Shift", AwolCommands.LENS_SHIFT_MENU, viewModel, keyHeight, Modifier.weight(1f), accessibleLabel = "Lens Shift", compact = compact)
-            LensKey(KeyIcons.Zoom, "Zoom", AwolCommands.ZOOM_MENU, viewModel, keyHeight, Modifier.weight(1f), compact = compact)
-            LensKey(KeyIcons.Focus, "Focus", AwolCommands.FOCUS_MENU, viewModel, keyHeight, Modifier.weight(1f), compact = compact)
+            LensKeys.forEach { spec ->
+                LensKey(
+                    spec.icon,
+                    if (compact) spec.shortLabel else spec.fullLabel,
+                    spec.command,
+                    viewModel,
+                    keyHeight,
+                    Modifier.weight(1f),
+                    accessibleLabel = spec.fullLabel,
+                    compact = compact,
+                )
+            }
         }
     }
 }

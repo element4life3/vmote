@@ -130,8 +130,8 @@ fun RubberKey(
     val glow = if (lit || tone == KeyTone.Power) LampOrange else Color.Black
 
     Box(
-        // Keys can be drawn shorter than 48dp (e.g. 34dp mode keys), but the touch target never
-        // is: this pads the tappable area out to 48dp around the drawn key.
+        // Keys can be drawn shorter than 48dp (e.g. TextKey's default 36dp), but the touch target
+        // never is: this pads the tappable area out to 48dp around the drawn key.
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .then(modifier)
