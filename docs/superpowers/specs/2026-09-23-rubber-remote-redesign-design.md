@@ -133,8 +133,9 @@ If the picture mode is unknown, the fallback is the signal-info HDR field: `4` (
 2026-09-23) means Dolby Vision. Anything else shows the group last shown in this session
 (SDR at first), with no key lit.
 
-**Must be verified on the projector before the implementation relies on it:** during
-Dolby Vision playback the projector should report a `Dolby Vision …` name. Once, shortly
+**Verified on the projector (2026-09-23):** during Dolby Vision playback it reports
+`Dolby Vision Bright` (signal `3840×2160 · 25 Hz`), so the name-first order holds. Originally
+flagged: during Dolby Vision playback the projector should report a `Dolby Vision …` name. Once, shortly
 after Dolby Vision content was confirmed playing, it reported plain `Theater`, possibly
 because the content had changed by then. If the projector does report SDR names during
 Dolby Vision playback, the signal-info HDR field becomes the primary source.
