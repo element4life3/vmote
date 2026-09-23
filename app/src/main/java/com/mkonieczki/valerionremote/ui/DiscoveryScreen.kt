@@ -19,7 +19,11 @@ import com.mkonieczki.valerionremote.ui.theme.GlowCenter
 import com.mkonieczki.valerionremote.ui.theme.Ink
 
 @Composable
-fun DiscoveryScreen(viewModel: ConnectionViewModel, uiState: ConnectionUiState) {
+fun DiscoveryScreen(
+    viewModel: ConnectionViewModel,
+    uiState: ConnectionUiState,
+    snackbarHostState: SnackbarHostState
+) {
     var showManualEntry by rememberSaveable { mutableStateOf(false) }
     val searching = uiState is ConnectionUiState.Searching
     val onSearch: (() -> Unit)? = if (searching) null else viewModel::search
@@ -56,6 +60,9 @@ fun DiscoveryScreen(viewModel: ConnectionViewModel, uiState: ConnectionUiState) 
             } else {
                 CompactDiscovery(uiState, onSearch, viewModel::connectTo, actions)
             }
+            // Laid out under the content rather than floating over it: an error covering
+            // "Know the IP address?" would hide the one fallback when discovery misbehaves.
+            SnackbarHost(hostState = snackbarHostState)
         }
     }
 

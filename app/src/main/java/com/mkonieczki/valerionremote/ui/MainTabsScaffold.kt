@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
@@ -13,17 +15,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 enum class AppTab(val label: String) {
     Remote("Remote"),
     Picture("Picture"),
     Advanced("Advanced"),
-    LensStatus("Lens & Status"),
+    // Short: the label has to fit the navigation rail's width on the unfolded screen, where
+    // "Lens & Status" was clipped at the left edge.
+    LensStatus("Status"),
 }
 
 @Composable
-fun MainTabsScaffold(viewModel: ConnectionViewModel, connectedIpAddress: String) {
+fun MainTabsScaffold(
+    viewModel: ConnectionViewModel,
+    connectedIpAddress: String,
+    snackbarHostState: SnackbarHostState
+) {
     // rememberSaveable, not remember: folding or unfolding the device is a configuration
     // change that recreates the activity, and plain remember would drop the user back to
     // the Remote tab on every fold — during the exact interaction this app is built for.
@@ -67,6 +76,9 @@ fun MainTabsScaffold(viewModel: ConnectionViewModel, connectedIpAddress: String)
                 AppTab.Advanced -> AdvancedScreen(viewModel)
                 AppTab.LensStatus -> LensStatusScreen(viewModel, connectedIpAddress)
             }
+            // Inside the scaffold's content, so errors sit above the navigation bar/rail
+            // instead of covering it.
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
