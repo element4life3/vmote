@@ -85,6 +85,9 @@ internal fun Modifier.keyClickable(
 /**
  * A raised soft-touch key: sinks ~2dp and loses its shadow while pressed, ticks the haptics, and
  * when [active] (the projector's current setting) shows an orange label and ring.
+ *
+ * [active] is null for a key that isn't a setting (Power, OK, Return, ...): it then carries no
+ * selected state, so TalkBack doesn't announce "not selected" on every plain button.
  */
 @Composable
 fun RubberKey(
@@ -92,13 +95,14 @@ fun RubberKey(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(10.dp),
     tone: KeyTone = KeyTone.Rubber,
-    active: Boolean = false,
+    active: Boolean? = null,
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val press = rememberKeyPress()
     val pressed = press.pressed
     val haptics = LocalHapticFeedback.current
+    val lit = active == true
     val (top, bottom) = when (tone) {
         KeyTone.Rubber -> KeyTop to KeyBottom
         KeyTone.Ok -> KeyOkTop to KeyOkBottom
@@ -107,17 +111,17 @@ fun RubberKey(
     val contentColor = when {
         !enabled -> OnInkVariant.copy(alpha = 0.4f)
         tone == KeyTone.Power -> OnLampOrange
-        active -> LampOrange
+        lit -> LampOrange
         else -> OnInk
     }
-    val edge = if (active) {
+    val edge = if (lit) {
         BorderStroke(1.5.dp, LampOrange)
     } else {
         // The soft highlight along the key's top edge.
         val highlight = if (tone == KeyTone.Power) 0.35f else 0.07f
         BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = highlight), Color.Transparent)))
     }
-    val glow = if (active || tone == KeyTone.Power) LampOrange else Color.Black
+    val glow = if (lit || tone == KeyTone.Power) LampOrange else Color.Black
 
     Box(
         // Keys can be drawn shorter than 48dp (e.g. 34dp mode keys), but the touch target never
@@ -135,7 +139,7 @@ fun RubberKey(
                 if (pressed) drawRect(Color.Black.copy(alpha = 0.18f))
             }
             .keyClickable(press, haptics, enabled = enabled, onClick = onClick)
-            .semantics { selected = active },
+            .then(if (active != null) Modifier.semantics { selected = active } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
@@ -147,7 +151,7 @@ fun TextKey(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
+    active: Boolean? = null,
     height: Dp = 36.dp,
 ) {
     RubberKey(onClick = onClick, modifier = modifier.height(height), active = active) {
