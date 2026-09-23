@@ -33,12 +33,22 @@ fun formatTemperatures(raw: String): String? {
     return if (reporting.isEmpty()) null else reporting.joinToString(", ") { "$it °C" }
 }
 
-/** e.g. "3840*2160p@60Hz 1 10 2 1 1" -> "3840*2160p@60Hz"; "No signal" when nothing is playing. */
+// "3840*2160p@60Hz": width, height, p/i, refresh rate (sometimes fractional, e.g. 23.976).
+private val VIDEO_FORMAT = Regex("""^(\d+)\*(\d+)([pi])@(\d+(?:\.\d+)?)Hz$""")
+
+/**
+ * e.g. "3840*2160p@60Hz 1 10 2 1 1" -> "3840×2160 · 60 Hz" (interlaced keeps its "i":
+ * "1920×1080i · 50 Hz"); "No signal" when nothing is playing.
+ */
 fun formatSignalInfo(raw: String): String? {
     val videoFormat = raw.trim().substringBefore(" ")
     // "255" is the sheet's "no information"; the projector sends 0*0p@0Hz on its own home screen.
     val noSignal = videoFormat.isEmpty() ||
         videoFormat == "255" ||
         videoFormat.startsWith("0*0p")
-    return if (noSignal) "No signal" else videoFormat
+    if (noSignal) return "No signal"
+    val match = VIDEO_FORMAT.matchEntire(videoFormat) ?: return videoFormat
+    val (width, height, scan, rate) = match.destructured
+    val interlaced = if (scan == "i") "i" else ""
+    return "$width×$height$interlaced · $rate Hz"
 }

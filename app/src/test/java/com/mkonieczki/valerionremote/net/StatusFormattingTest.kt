@@ -34,8 +34,25 @@ class StatusFormattingTest {
     }
 
     @Test
-    fun `signal info shows the video format`() {
-        assertEquals("3840*2160p@60Hz", formatSignalInfo("3840*2160p@60Hz 1 10 2 1 1"))
+    fun `signal info shows resolution and refresh rate`() {
+        assertEquals("3840×2160 · 60 Hz", formatSignalInfo("3840*2160p@60Hz 1 10 2 1 1"))
+        // Captured 2026-09-23 while Dolby Vision + Atmos played from a built-in app.
+        assertEquals("3840×2160 · 25 Hz", formatSignalInfo("3840*2160p@25Hz 3 2 0 4 0"))
+    }
+
+    @Test
+    fun `interlaced signals keep their i`() {
+        assertEquals("1920×1080i · 50 Hz", formatSignalInfo("1920*1080i@50Hz 1 8 0 0 0"))
+    }
+
+    @Test
+    fun `fractional refresh rates are kept`() {
+        assertEquals("1920×1080 · 23.976 Hz", formatSignalInfo("1920*1080p@23.976Hz"))
+    }
+
+    @Test
+    fun `an unexpected video format is shown as sent`() {
+        assertEquals("weird", formatSignalInfo("weird 1 2 3 4 5"))
     }
 
     @Test
