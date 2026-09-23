@@ -40,3 +40,14 @@ val OnErrorContainer = Color(0xFFFFDAD6)
 val CoreInner = Color(0xFF3A2616)
 val CoreOuter = Color(0xFF1A130E)
 val CoreRim = Color(0xFF4A321F)
+
+// Soft-touch rubber keys (docs/superpowers/specs/2026-09-23-rubber-remote-redesign-design.md).
+val KeyTop = Color(0xFF2A221C)
+val KeyBottom = Color(0xFF1A1510)
+val KeyOkTop = Color(0xFF2E251E)
+val KeyOkBottom = Color(0xFF1B1611)
+val PowerKeyTop = Color(0xFFF59A55)
+val PowerKeyBottom = Color(0xFFD9702A)
+val DPadEdge = Color(0xFF15110D)
+// The near-black inset well that groups keys, and the dark cells of the luminance bar.
+val RecessWell = Color(0xFF0A0A0C)

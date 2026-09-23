@@ -1,0 +1,161 @@
+package com.mkonieczki.valerionremote.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.ui.theme.Apricot
+import com.mkonieczki.valerionremote.ui.theme.InkContainer
+import com.mkonieczki.valerionremote.ui.theme.LampOrange
+import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
+import com.mkonieczki.valerionremote.ui.theme.RecessWell
+
+@Composable
+fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+            color = OnInkVariant,
+        )
+        if (tag != null) {
+            Text(tag, style = MaterialTheme.typography.labelSmall, color = LampOrange)
+        }
+    }
+}
+
+/** The inset well that groups keys like a cluster on a real remote. [highlighted] outlines it in orange. */
+@Composable
+fun RecessedPanel(
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    tag: String? = null,
+    highlighted: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val edge = if (highlighted) {
+        BorderStroke(1.dp, LampOrange.copy(alpha = 0.45f))
+    } else {
+        // Dark along the top, a faint catch-light along the bottom: reads as sunk into the body.
+        BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.Black, Color.White.copy(alpha = 0.04f))))
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(RecessWell)
+            .border(edge, shape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (label != null) PanelLabel(label, tag = tag)
+        content()
+    }
+}
+
+/**
+ * Keys in a fixed number of equal columns; an item spanning several columns (e.g. "Energy
+ * Saving" across a whole row) starts a new row when it doesn't fit. A short last row is padded.
+ */
+@Composable
+fun <T> KeyGrid(
+    items: List<T>,
+    columns: Int,
+    modifier: Modifier = Modifier,
+    span: (T) -> Int = { 1 },
+    spacing: Dp = 8.dp,
+    key: @Composable (item: T, modifier: Modifier) -> Unit,
+) {
+    val rows = mutableListOf<MutableList<T>>()
+    var used = columns
+    items.forEach { item ->
+        val width = span(item).coerceIn(1, columns)
+        if (used + width > columns) {
+            rows += mutableListOf<T>()
+            used = 0
+        }
+        rows.last() += item
+        used += width
+    }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+        rows.forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                row.forEach { item -> key(item, Modifier.weight(span(item).coerceIn(1, columns).toFloat())) }
+                val filled = row.sumOf { span(it).coerceIn(1, columns) }
+                if (filled < columns) Spacer(modifier = Modifier.weight((columns - filled).toFloat()))
+            }
+        }
+    }
+}
+
+data class DisplayItem(val label: String, val value: String, val weight: Float = 1f)
+
+private val displayValueStyle = TextStyle(
+    color = Apricot,
+    fontSize = 14.sp,
+    fontFeatureSettings = "tnum",
+    shadow = Shadow(color = LampOrange.copy(alpha = 0.35f), blurRadius = 8f),
+)
+
+/** The Remote's "LCD": one row of small label-over-value cells. */
+@Composable
+fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
+    RecessedPanel(modifier = modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { item ->
+                Column(modifier = Modifier.weight(item.weight)) {
+                    Text(
+                        item.label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = OnInkVariant,
+                    )
+                    Text(item.value, style = displayValueStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** The Status readout: label on the left, glowing value on the right, one row each. */
+@Composable
+fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadding: Dp = 8.dp) {
+    RecessedPanel(modifier = modifier) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(color = InkContainer)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = rowPadding),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(item.label, style = MaterialTheme.typography.bodyMedium, color = OnInkVariant)
+                Text(item.value, style = displayValueStyle)
+            }
+        }
+    }
+}

@@ -43,6 +43,9 @@ dependencies {
     // itself depends on core-ktx 1.18.0, confirming it is a supported combination.
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    // LifecycleResumeEffect for PollWhileVisible. Already on the classpath transitively at this
+    // exact version; declared so the code doesn't depend on another library's internals.
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.ui:ui")

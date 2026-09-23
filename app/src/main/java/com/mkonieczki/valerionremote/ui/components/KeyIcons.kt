@@ -1,0 +1,56 @@
+package com.mkonieczki.valerionremote.ui.components
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+// Line icons for the keys, from the same 24×24 SVG path data as the approved mockups. Drawn
+// white; Icon() tints them with the key's content colour. SVG <circle>s are written as two arcs.
+private fun strokeIcon(name: String, vararg paths: String): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        paths.forEach { d ->
+            addPath(
+                pathData = PathParser().parsePathString(d).toNodes(),
+                fill = null,
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+object KeyIcons {
+    val Power = strokeIcon("Power", "M12 3v8", "M6.3 6.8a8 8 0 1 0 11.4 0")
+    val Standby = strokeIcon("Standby", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")
+    val Up = strokeIcon("Up", "M6 15l6-6 6 6")
+    val Down = strokeIcon("Down", "M6 9l6 6 6-6")
+    val Left = strokeIcon("Left", "M15 6l-6 6 6 6")
+    val Right = strokeIcon("Right", "M9 6l6 6-6 6")
+    val Return = strokeIcon("Return", "M9 14L4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-4")
+    val Home = strokeIcon("Home", "M4 11l8-7 8 7", "M6 10v10h12V10")
+    val Menu = strokeIcon("Menu", "M5 7h14M5 12h14M5 17h14")
+    val Settings = strokeIcon(
+        "Settings",
+        "M4 7h10M18 7h2M4 17h4M12 17h8",
+        "M14 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+        "M8 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+    )
+    val Plus = strokeIcon("Plus", "M12 6v12M6 12h12")
+    val Minus = strokeIcon("Minus", "M6 12h12")
+    val Mute = strokeIcon("Mute", "M4 9v6h4l5 4V5L8 9z", "M17 9l4 6M21 9l-4 6")
+    val Unmute = strokeIcon("Unmute", "M4 9v6h4l5 4V5L8 9z", "M17 8.5a5 5 0 0 1 0 7")
+    val LensShift = strokeIcon("LensShift", "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3")
+    val Zoom = strokeIcon("Zoom", "M5 11a6 6 0 1 0 12 0a6 6 0 1 0 -12 0", "M20 20l-4.5-4.5M8.5 11h5M11 8.5v5")
+    val Focus = strokeIcon("Focus", "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
+}

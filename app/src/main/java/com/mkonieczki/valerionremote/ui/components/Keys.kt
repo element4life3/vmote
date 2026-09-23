@@ -1,0 +1,155 @@
+package com.mkonieczki.valerionremote.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.ui.theme.KeyBottom
+import com.mkonieczki.valerionremote.ui.theme.KeyOkBottom
+import com.mkonieczki.valerionremote.ui.theme.KeyOkTop
+import com.mkonieczki.valerionremote.ui.theme.KeyTop
+import com.mkonieczki.valerionremote.ui.theme.LampOrange
+import com.mkonieczki.valerionremote.ui.theme.OnInk
+import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
+import com.mkonieczki.valerionremote.ui.theme.OnLampOrange
+import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
+import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
+
+enum class KeyTone { Rubber, Ok, Power }
+
+/**
+ * A raised soft-touch key: sinks ~2dp and loses its shadow while pressed, ticks the haptics, and
+ * when [active] (the projector's current setting) shows an orange label and ring.
+ */
+@Composable
+fun RubberKey(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(10.dp),
+    tone: KeyTone = KeyTone.Rubber,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
+    val (top, bottom) = when (tone) {
+        KeyTone.Rubber -> KeyTop to KeyBottom
+        KeyTone.Ok -> KeyOkTop to KeyOkBottom
+        KeyTone.Power -> PowerKeyTop to PowerKeyBottom
+    }
+    val contentColor = when {
+        !enabled -> OnInkVariant.copy(alpha = 0.4f)
+        tone == KeyTone.Power -> OnLampOrange
+        active -> LampOrange
+        else -> OnInk
+    }
+    val edge = if (active) {
+        BorderStroke(1.5.dp, LampOrange)
+    } else {
+        // The soft highlight along the key's top edge.
+        val highlight = if (tone == KeyTone.Power) 0.35f else 0.07f
+        BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = highlight), Color.Transparent)))
+    }
+    val glow = if (active || tone == KeyTone.Power) LampOrange else Color.Black
+
+    Box(
+        // Keys can be drawn shorter than 48dp (e.g. 34dp mode keys), but the touch target never
+        // is: this pads the tappable area out to 48dp around the drawn key.
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .then(modifier)
+            .offset(y = if (pressed) 2.dp else 0.dp)
+            .shadow(elevation = if (pressed) 1.dp else 6.dp, shape = shape, ambientColor = glow, spotColor = glow)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .border(edge, shape)
+            .drawWithContent {
+                drawContent()
+                if (pressed) drawRect(Color.Black.copy(alpha = 0.18f))
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onClick()
+                },
+            )
+            .semantics { selected = active },
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+    }
+}
+
+@Composable
+fun TextKey(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    height: Dp = 36.dp,
+) {
+    RubberKey(onClick = onClick, modifier = modifier.height(height), active = active) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun RoundIconKey(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    tone: KeyTone = KeyTone.Rubber,
+) {
+    RubberKey(onClick = onClick, modifier = modifier.size(size), shape = CircleShape, tone = tone) {
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(size * 0.42f))
+    }
+}
