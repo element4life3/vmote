@@ -225,6 +225,20 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    // sendOrRecover for a user's command, registered with the router like sendCommand's.
+    private suspend fun sendOrRecoverSetting(command: AwolCommand): Boolean {
+        val name = command.commandName
+        replyRouter.sent(name, SentKind.SETTING)
+        val sent = try {
+            sendOrRecover(command)
+        } catch (e: IOException) {
+            replyRouter.unsent(name, SentKind.SETTING)
+            throw e
+        }
+        if (!sent) replyRouter.unsent(name, SentKind.SETTING)
+        return sent
+    }
+
     private suspend fun trySend(command: AwolCommand): Boolean = try {
         connection.send(command)
         true
@@ -267,7 +281,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val mac = _wakeMacAddress.value
             if (mac == null) {
-                if (!sendOrRecover(AwolCommands.POWER_ON)) {
+                if (!sendOrRecoverSetting(AwolCommands.POWER_ON)) {
                     _errorEvents.tryEmit(
                         "Can't reach the projector. If it's in standby, add its MAC address under " +
                             "Lens & Status so Power On can wake it."
@@ -281,16 +295,25 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 _errorEvents.tryEmit("Couldn't send the wake-up signal — check Wi-Fi")
                 return@launch
             }
+            val name = AwolCommands.POWER_ON.commandName
             try {
                 retryOnIoError(windowMs = 15_000, intervalMs = 1_000) {
-                    connection.send(AwolCommands.POWER_ON)
+                    // Registered per attempt, so the Status tab's POWR query can't be answered by
+                    // Power On's reply (or the other way round); a failed attempt reached nothing.
+                    replyRouter.sent(name, SentKind.SETTING)
+                    try {
+                        connection.send(AwolCommands.POWER_ON)
+                    } catch (e: IOException) {
+                        replyRouter.unsent(name, SentKind.SETTING)
+                        throw e
+                    }
                 }
             } catch (e: ProjectorPasswordRequiredException) {
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
             } catch (e: IOException) {
                 // It may have woken at a different address than the one we have saved; now that
                 // it's awake, a search can find it.
-                if (!sendOrRecover(AwolCommands.POWER_ON)) {
+                if (!sendOrRecoverSetting(AwolCommands.POWER_ON)) {
                     _errorEvents.tryEmit(
                         "The projector didn't wake up. Check its MAC address under Lens & Status."
                     )
