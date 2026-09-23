@@ -1,0 +1,33 @@
+package com.mkonieczki.valerionremote.ui
+
+import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
+import com.mkonieczki.valerionremote.net.formatFanSpeeds
+import com.mkonieczki.valerionremote.net.formatSignalInfo
+import com.mkonieczki.valerionremote.net.formatTemperatures
+
+/** How a reading is worded on screen, by command name ("INPT" "31" -> "HDMI 1"). */
+internal fun friendlyValue(code: String, raw: String): String = when (code) {
+    "POWR" -> when (raw) {
+        "0" -> "Standby"; "1" -> "On"; "2" -> "Off"; else -> raw
+    }
+    "INPT" -> when (raw) {
+        "30" -> "Home"; "31" -> "HDMI 1"; "32" -> "HDMI 2"; "33" -> "HDMI 3"; else -> raw
+    }
+    "LEDS" -> when (raw) {
+        "0" -> "Normal"; "1" -> "Overtemperature"; "2" -> "Open circuit"
+        "3" -> "Fan error"; "4" -> "Startup error"; "6" -> "Obstacle detection"
+        else -> raw
+    }
+    "SINF" -> formatSignalInfo(raw) ?: raw
+    "FANS" -> formatFanSpeeds(raw) ?: "—"
+    "TEMP" -> formatTemperatures(raw) ?: "—"
+    "LASL" -> "$raw / $LASER_LUMINANCE_MAX"
+    else -> raw
+}
+
+/** Picture modes with the full-row "Energy Saving" key moved last, so the grid stays even. */
+internal fun List<com.mkonieczki.valerionremote.net.AwolCommand>.energySavingLast() =
+    sortedBy { it.label == "Energy Saving" }
+
+/** The worded reading for [code], or "—" when there is no fresh one. */
+internal fun Map<String, String>.shown(code: String): String = this[code]?.let { friendlyValue(code, it) } ?: "—"

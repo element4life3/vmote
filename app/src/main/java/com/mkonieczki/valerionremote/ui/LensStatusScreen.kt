@@ -15,9 +15,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
-import com.mkonieczki.valerionremote.net.formatFanSpeeds
-import com.mkonieczki.valerionremote.net.formatSignalInfo
-import com.mkonieczki.valerionremote.net.formatTemperatures
 import kotlinx.coroutines.delay
 
 // refreshStatus()'s replies arrive asynchronously on the connection's responses flow, with no
@@ -33,24 +30,6 @@ private val STATUS_LABELS = linkedMapOf(
     "TEMP" to "Temperature",
     "LEDS" to "LED status",
 )
-
-private fun friendlyValue(code: String, raw: String): String = when (code) {
-    "POWR" -> when (raw) {
-        "0" -> "Standby"; "1" -> "On"; "2" -> "Off"; else -> raw
-    }
-    "INPT" -> when (raw) {
-        "30" -> "Home"; "31" -> "HDMI 1"; "32" -> "HDMI 2"; "33" -> "HDMI 3"; else -> raw
-    }
-    "LEDS" -> when (raw) {
-        "0" -> "Normal"; "1" -> "Overtemperature"; "2" -> "Open circuit"
-        "3" -> "Fan error"; "4" -> "Startup error"; "6" -> "Obstacle detection"
-        else -> raw
-    }
-    "SINF" -> formatSignalInfo(raw) ?: raw
-    "FANS" -> formatFanSpeeds(raw) ?: "—"
-    "TEMP" -> formatTemperatures(raw) ?: "—"
-    else -> raw
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -319,10 +298,7 @@ private fun StatusCard(statusValues: Map<String, String>, modifier: Modifier = M
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(label, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        statusValues[code]?.let { friendlyValue(code, it) } ?: "—",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text(statusValues.shown(code), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
