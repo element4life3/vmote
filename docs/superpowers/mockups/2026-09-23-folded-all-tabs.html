@@ -1,0 +1,193 @@
+<style>
+  .rm-wrap { display:flex; gap:26px; flex-wrap:wrap; justify-content:center; margin-top:18px; }
+  .rm-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .rm-col h3 { margin:0; font-size:14px; opacity:.8; }
+  .phone { width:300px; height:650px; border-radius:34px; background:#0D0D10; border:6px solid #1c1c20;
+    box-shadow:0 20px 50px rgba(0,0,0,.45); position:relative; overflow:hidden; color:#F3EFE9;
+    font-family:"Roboto",system-ui,sans-serif; display:flex; flex-direction:column; }
+  .status { height:26px; font-size:11px; padding:8px 22px 0; color:#B9B2A8; display:flex; justify-content:space-between; }
+  .screen { flex:1; display:flex; flex-direction:column; padding:8px 16px 12px; gap:10px; overflow:hidden; }
+  .screen.center { align-items:center; gap:16px; }
+  .nav { height:54px; background:#16120F; display:flex; justify-content:space-around; align-items:center; font-size:10px; color:#B9B2A8; }
+  .nav .on { color:#F08A3E; font-weight:600; }
+  .row { display:flex; align-items:center; justify-content:space-between; width:100%; }
+  .row.center { justify-content:center; gap:14px; }
+  .brand { font-size:10px; letter-spacing:.35em; color:#B9B2A8; opacity:.7; }
+  .lbl { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#B9B2A8; margin:2px 2px -2px; }
+
+  /* Soft-touch rubber key */
+  .key { border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+    color:#F3EFE9; font:inherit; padding:0 10px; transition:transform .06s, box-shadow .06s;
+    background:linear-gradient(180deg,#2a221c,#1a1510);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55), 0 1px 0 rgba(0,0,0,.8); }
+  .key:active { transform:translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 1px rgba(0,0,0,.6); }
+  .key svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .power { background:linear-gradient(180deg,#f59a55,#d9702a); color:#1C0F05;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(240,138,62,.35); }
+  .round { width:54px; height:54px; border-radius:50%; padding:0; }
+  .round.sm { width:48px; height:48px; }
+  .pill { height:32px; border-radius:10px; font-size:11.5px; font-weight:500; }
+  .grid { display:grid; gap:7px; }
+  .g2 { grid-template-columns:repeat(2,1fr); } .g3 { grid-template-columns:repeat(3,1fr); } .g4 { grid-template-columns:repeat(4,1fr); } .g4 .pill { padding:0 4px; min-width:0; }
+  /* a recessed panel groups keys like a cluster on a real remote */
+  .panel { border-radius:16px; padding:10px; background:#0a0a0c;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04); display:flex; flex-direction:column; gap:8px; }
+
+  .inputs { display:flex; width:100%; gap:6px; }
+  .inputs .key { flex:1; height:34px; font-size:9.5px; font-weight:600; letter-spacing:.05em; border-radius:10px; padding:0; }
+  .inputs .key.wide { flex:1.5; }
+  .dpad { width:188px; height:188px; border-radius:50%; position:relative; padding:0;
+    background:radial-gradient(circle at 50% 35%,#2a221c,#15110d 70%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 14px rgba(0,0,0,.6); }
+  .dpad .arrow { position:absolute; width:50px; height:50px; border-radius:50%; background:transparent; box-shadow:none; color:#F08A3E; padding:0; }
+  .dpad .arrow:active { transform:none; background:rgba(240,138,62,.12); box-shadow:none; }
+  .dpad .up { top:4px; left:69px; } .dpad .down { bottom:4px; left:69px; } .dpad .left { left:4px; top:69px; } .dpad .right { right:4px; top:69px; }
+  .dpad .ok { position:absolute; left:50%; top:50%; width:80px; height:80px; margin:-40px 0 0 -40px; border-radius:50%; font-weight:700; letter-spacing:.1em; padding:0;
+    background:linear-gradient(180deg,#2e251e,#1b1611); }
+  .rockers { display:flex; gap:18px; justify-content:center; }
+  .rocker { width:56px; height:104px; border-radius:28px; display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#2a221c,#1a1510); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55); }
+  .rocker .key { flex:1; width:100%; border-radius:0; background:transparent; box-shadow:none; padding:0; }
+  .rocker .key:active { background:rgba(0,0,0,.35); transform:none; }
+  .rocker .mid { font-size:9px; letter-spacing:.14em; text-align:center; color:#B9B2A8; }
+
+  /* Luminance: a stepped rocker with an LED ladder */
+  .lum { display:flex; align-items:center; gap:10px; }
+  .lum .key { width:40px; height:40px; border-radius:12px; padding:0; }
+  .ladder { flex:1; display:flex; gap:3px; height:14px; }
+  .ladder i { flex:1; border-radius:3px; background:#241C16; box-shadow: inset 0 1px 2px rgba(0,0,0,.7); }
+  .ladder i.lit { background:linear-gradient(180deg,#f59a55,#d9702a); box-shadow:0 0 6px rgba(240,138,62,.45); }
+  .lumval { font-size:22px; font-weight:600; color:#F08A3E; width:26px; text-align:center; }
+
+  /* Status as a recessed "display window" */
+  .display { border-radius:14px; padding:10px 12px; background:#0a0a0c; box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04); }
+  .display .r { display:flex; justify-content:space-between; font-size:11.5px; padding:5px 0; border-bottom:1px solid #1C1612; }
+  .display .r:last-child { border-bottom:none; }
+  .display .r span:first-child { color:#B9B2A8; }
+  .display .r span:last-child { color:#F3B88A; font-variant-numeric:tabular-nums; }
+  .conn { font-size:11.5px; line-height:1.4; }
+  .conn b { color:#F3EFE9; font-weight:600; } .conn .dim { color:#B9B2A8; }
+  .lens .key { flex-direction:column; height:62px; border-radius:14px; font-size:10.5px; gap:4px; }
+</style>
+
+<h2>Style A on every tab</h2>
+<p class="subtitle">How "soft-touch rubber" carries across the app. Options become rubber keys grouped in recessed panels, like clusters on a real remote. Status readings sit in a recessed "display window". Everything presses.</p>
+
+<div class="rm-wrap">
+
+<!-- REMOTE -->
+<div class="rm-col"><h3>Remote</h3>
+<div class="phone"><div class="status"><span>9:41</span><span>▲ ● 87</span></div>
+<div class="screen center">
+  <div class="row">
+    <button class="key round power"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+    <span class="brand">VALERION</span>
+    <button class="key round"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+  <div class="inputs"><button class="key wide">HOME SCREEN</button><button class="key">HDMI 1</button><button class="key">HDMI 2</button><button class="key">HDMI 3</button></div>
+  <div class="dpad">
+    <button class="key arrow up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="key arrow down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="key arrow left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="key arrow right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="key ok">OK</button>
+  </div>
+  <div class="row center">
+    <button class="key round sm"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+    <button class="key round sm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button>
+    <button class="key round sm"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    <button class="key round sm"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div class="rockers">
+    <div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><div class="mid">VOL</div><button class="key"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div>
+    <div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><div class="mid">SOUND</div><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg></button></div>
+  </div>
+</div>
+<div class="nav"><span class="on">Remote</span><span>Picture</span><span>Advanced</span><span>Status</span></div>
+</div></div>
+
+<!-- PICTURE -->
+<div class="rm-col"><h3>Picture</h3>
+<div class="phone"><div class="status"><span>9:41</span><span>▲ ● 87</span></div>
+<div class="screen">
+  <div class="lbl">SDR</div>
+  <div class="panel"><div class="grid g3">
+    <button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Sports</button>
+    <button class="key pill">Theater</button><button class="key pill">Filmmaker</button><button class="key pill">PC/Game</button>
+    <button class="key pill" style="grid-column:span 3">Energy Saving</button>
+  </div></div>
+  <div class="lbl">HDR</div>
+  <div class="panel"><div class="grid g3">
+    <button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Sports</button>
+    <button class="key pill">Theater</button><button class="key pill">IMAX</button><button class="key pill">Game</button>
+  </div></div>
+  <div class="lbl">HDR10+</div>
+  <div class="panel"><div class="grid g4">
+    <button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Game</button><button class="key pill">Theater</button>
+  </div></div>
+  <div class="lbl">Dolby Vision</div>
+  <div class="panel"><div class="grid g4">
+    <button class="key pill">Bright</button><button class="key pill">Dark</button><button class="key pill">Custom</button><button class="key pill">Game</button>
+  </div></div>
+</div>
+<div class="nav"><span>Remote</span><span class="on">Picture</span><span>Advanced</span><span>Status</span></div>
+</div></div>
+
+<!-- ADVANCED -->
+<div class="rm-col"><h3>Advanced</h3>
+<div class="phone"><div class="status"><span>9:41</span><span>▲ ● 87</span></div>
+<div class="screen">
+  <div class="lbl">Laser luminance</div>
+  <div class="panel"><div class="lum">
+    <button class="key"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <div class="ladder"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i></i><i></i><i></i></div>
+    <span class="lumval">7</span>
+    <button class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+  </div></div>
+  <div class="lbl">Enhanced black level</div>
+  <div class="panel"><div class="grid g4"><button class="key pill">Off</button><button class="key pill">Low</button><button class="key pill">Med</button><button class="key pill">High</button></div></div>
+  <div class="lbl">Motion enhancement</div>
+  <div class="panel"><div class="grid g3"><button class="key pill">Off</button><button class="key pill">Film</button><button class="key pill">Clear</button><button class="key pill">Standard</button><button class="key pill">Smooth</button><button class="key pill">Custom</button></div></div>
+  <div class="lbl">Gamma</div>
+  <div class="panel"><div class="grid g4"><button class="key pill">2.0</button><button class="key pill">2.2</button><button class="key pill">2.4</button><button class="key pill">BT.1886</button></div></div>
+  <div class="lbl">Dynamic tone mapping</div>
+  <div class="panel"><div class="grid g3"><button class="key pill">Off</button><button class="key pill">Low</button><button class="key pill">High</button></div></div>
+  <div class="lbl" style="opacity:.6">Color temperature ↓ (scrolls)</div>
+</div>
+<div class="nav"><span>Remote</span><span>Picture</span><span class="on">Advanced</span><span>Status</span></div>
+</div></div>
+
+<!-- STATUS -->
+<div class="rm-col"><h3>Status</h3>
+<div class="phone"><div class="status"><span>9:41</span><span>▲ ● 87</span></div>
+<div class="screen">
+  <div class="panel conn">
+    <div><b>Connected to 192.168.68.59</b></div>
+    <div class="row" style="margin-top:4px"><span class="dim">Wake from standby: MAC saved</span></div>
+    <div class="row" style="gap:8px"><button class="key pill" style="flex:1">Disconnect</button><button class="key pill" style="flex:1">Change MAC</button></div>
+  </div>
+  <div class="lbl">Lens</div>
+  <div class="row lens" style="gap:8px">
+    <button class="key" style="flex:1"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3"/></svg>Lens Shift</button>
+    <button class="key" style="flex:1"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>Zoom</button>
+    <button class="key" style="flex:1"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg>Focus</button>
+  </div>
+  <div class="lbl">Status</div>
+  <div class="display">
+    <div class="r"><span>Power</span><span>On</span></div>
+    <div class="r"><span>Input</span><span>Home</span></div>
+    <div class="r"><span>Signal</span><span>3840×2160 · 25 Hz</span></div>
+    <div class="r"><span>Fan speed</span><span>1530, 1470 rpm</span></div>
+    <div class="r"><span>Temperature</span><span>25 °C, 38 °C</span></div>
+    <div class="r"><span>LED status</span><span>Normal</span></div>
+  </div>
+</div>
+<div class="nav"><span>Remote</span><span>Picture</span><span>Advanced</span><span class="on">Status</span></div>
+</div></div>
+
+</div>
+
+<div class="options" style="margin-top:22px">
+  <div class="option" data-choice="all" onclick="toggleSelect(this)"><div class="letter">1</div><div class="content"><h3>Yes, all tabs like this</h3><p>Rubber keys everywhere, grouped in recessed panels.</p></div></div>
+  <div class="option" data-choice="remote-only" onclick="toggleSelect(this)"><div class="letter">2</div><div class="content"><h3>Remote tab only, for now</h3><p>The other tabs keep their current chips.</p></div></div>
+</div>

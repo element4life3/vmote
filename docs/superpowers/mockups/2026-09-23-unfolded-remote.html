@@ -1,0 +1,75 @@
+<style>
+  .uf-wrap { display:flex; gap:28px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+  .uf-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .uf-col h3 { margin:0; font-size:14px; opacity:.8; }
+  .fold { width:600px; height:640px; border-radius:26px; background:#0D0D10; border:6px solid #1c1c20; box-shadow:0 20px 50px rgba(0,0,0,.45);
+    overflow:hidden; color:#F3EFE9; font-family:"Roboto",system-ui,sans-serif; display:flex; position:relative; }
+  .fold::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.035); }
+  .rail { width:72px; background:#16120F; display:flex; flex-direction:column; align-items:center; gap:22px; padding-top:40px; font-size:10px; color:#B9B2A8; }
+  .rail span { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .rail i { width:40px; height:24px; border-radius:12px; display:block; }
+  .rail .on { color:#F08A3E; font-weight:600; } .rail .on i { background:#4A2A12; }
+  .main { flex:1; padding:34px 22px 18px; display:flex; flex-direction:column; gap:16px; overflow:hidden; }
+  .row { display:flex; align-items:center; gap:14px; }
+  .brand { font-size:10px; letter-spacing:.35em; color:#B9B2A8; opacity:.7; }
+  .lbl { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#B9B2A8; margin:0 2px -8px; }
+  .key { border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; color:#F3EFE9; font:inherit; padding:0 10px;
+    transition:transform .06s, box-shadow .06s; background:linear-gradient(180deg,#2a221c,#1a1510);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55), 0 1px 0 rgba(0,0,0,.8); }
+  .key:active { transform:translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 1px rgba(0,0,0,.6); }
+  .key svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .power { background:linear-gradient(180deg,#f59a55,#d9702a); color:#1C0F05; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(240,138,62,.35); }
+  .round { width:56px; height:56px; border-radius:50%; padding:0; }
+  .inputs { display:flex; gap:7px; flex:1; }
+  .inputs .key { flex:1; height:38px; font-size:10px; font-weight:600; letter-spacing:.05em; border-radius:10px; padding:0; }
+  .inputs .key.wide { flex:1.5; }
+  .dpad { width:230px; height:230px; border-radius:50%; position:relative; background:radial-gradient(circle at 50% 35%,#2a221c,#15110d 70%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 14px rgba(0,0,0,.6); flex:none; }
+  .dpad .arrow { position:absolute; width:60px; height:60px; border-radius:50%; background:transparent; box-shadow:none; color:#F08A3E; padding:0; }
+  .dpad .arrow:active { transform:none; background:rgba(240,138,62,.12); box-shadow:none; }
+  .dpad .up { top:6px; left:85px; } .dpad .down { bottom:6px; left:85px; } .dpad .left { left:6px; top:85px; } .dpad .right { right:6px; top:85px; }
+  .dpad .ok { position:absolute; left:50%; top:50%; width:98px; height:98px; margin:-49px 0 0 -49px; border-radius:50%; font-weight:700; letter-spacing:.1em; font-size:16px; padding:0;
+    background:linear-gradient(180deg,#2e251e,#1b1611); }
+  .rocker { width:60px; height:124px; border-radius:30px; display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#2a221c,#1a1510); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55); }
+  .rocker .key { flex:1; width:100%; border-radius:0; background:transparent; box-shadow:none; padding:0; }
+  .rocker .key:active { background:rgba(0,0,0,.35); transform:none; }
+  .rocker .mid { font-size:9px; letter-spacing:.14em; text-align:center; color:#B9B2A8; }
+  .three { display:flex; align-items:center; justify-content:center; gap:34px; margin-top:18px; }
+  .side { display:flex; gap:12px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,56px); gap:14px; }
+  .panel { border-radius:16px; padding:10px; background:#0a0a0c; box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04); }
+  .grid { display:grid; gap:7px; } .g3 { grid-template-columns:repeat(3,1fr); } .g4 { grid-template-columns:repeat(4,1fr); }
+  .pill { height:34px; border-radius:10px; font-size:11px; font-weight:500; padding:0 4px; min-width:0; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .cols > div { display:flex; flex-direction:column; gap:14px; }
+
+  .fold { width:600px; height:780px; zoom:.72; }
+  .main { justify-content:space-between; padding:22px 22px 20px; gap:14px; }
+  .three { margin:0; gap:30px; }
+  .lcd { border-radius:16px; padding:12px 16px; background:#0a0a0c; box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04);
+    display:grid; grid-template-columns:.8fr 1.4fr 1fr .8fr; gap:12px; }
+  .lcd div { display:flex; flex-direction:column; gap:3px; }
+  .lcd small { font-size:9px; letter-spacing:.14em; color:#B9B2A8; text-transform:uppercase; }
+  .lcd b { font-size:14px; color:#F3B88A; font-weight:500; font-variant-numeric:tabular-nums; text-shadow:0 0 8px rgba(240,138,62,.35); white-space:nowrap; }
+  .panel { display:flex; flex-direction:column; gap:8px; }
+  .ph { display:flex; justify-content:space-between; align-items:baseline; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#B9B2A8; padding:0 2px; }
+  .ph em { font-style:normal; letter-spacing:.04em; text-transform:none; color:#6B5D52; }
+  .pill { height:36px; font-size:12px; }
+  .key.sel { color:#F08A3E; box-shadow: inset 0 0 0 1.5px #F08A3E, 0 0 12px rgba(240,138,62,.35), 0 4px 8px rgba(0,0,0,.55); }
+  .bottom { display:grid; grid-template-columns:1.75fr 1fr; gap:12px; }
+  .g2 { grid-template-columns:repeat(2,1fr); }
+  .dpad { width:220px; height:220px; } .dpad .up{left:80px} .dpad .down{left:80px} .dpad .left{top:80px} .dpad .right{top:80px}
+  .dpad .ok { width:92px; height:92px; margin:-46px 0 0 -46px; }
+  .rocker { height:118px; }
+  .round { width:52px; height:52px; }
+</style>
+
+<h2>Picture mode follows what's playing</h2>
+<p class="subtitle">The picture-mode panel always shows the group for the content on screen. Dolby Vision content gets the Dolby Vision modes; HDR content gets the HDR modes (IMAX lives here). It switches by itself when the content changes. Both examples are illustrative values.</p>
+<div class="uf-wrap">
+<div class="uf-col"><h3>Playing Dolby Vision</h3><div class="fold"><div class="rail"><span class="on"><i></i>Remote</span><span><i></i>Picture</span><span><i></i>Advanced</span><span><i></i>Status</span></div><div class="main"><div class="lcd"><div><small>Input</small><b>Home</b></div><div><small>Signal</small><b>3840×2160 · 24 Hz</b></div><div><small>Picture</small><b>DV Dark</b></div><div><small>Laser</small><b>10 / 10</b></div></div><div class="row"><button class="key round power"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+<div class="inputs"><button class="key wide sel">HOME SCREEN</button><button class="key">HDMI 1</button><button class="key">HDMI 2</button><button class="key">HDMI 3</button></div></div><div class="three"><div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><div class="mid">VOL</div><button class="key"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div><div class="dpad"><button class="key arrow up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="key arrow down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="key arrow left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="key arrow right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="key ok">OK</button></div><div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><div class="mid">SOUND</div><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg></button></div></div><div class="row" style="justify-content:center;gap:22px"><button class="key round"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div><div class="bottom"><div class="panel"><div class="ph">Picture mode <em>Dolby Vision modes</em></div><div class="grid g4"><button class="key pill">Bright</button><button class="key pill sel">Dark</button><button class="key pill">Custom</button><button class="key pill">Game</button></div></div><div class="panel"><div class="ph">Black level</div><div class="grid g2"><button class="key pill">Off</button><button class="key pill">Low</button><button class="key pill sel">Medium</button><button class="key pill">High</button></div></div></div></div></div></div>
+<div class="uf-col"><h3>Playing HDR</h3><div class="fold"><div class="rail"><span class="on"><i></i>Remote</span><span><i></i>Picture</span><span><i></i>Advanced</span><span><i></i>Status</span></div><div class="main"><div class="lcd"><div><small>Input</small><b>Home</b></div><div><small>Signal</small><b>3840×2160 · 24 Hz</b></div><div><small>Picture</small><b>HDR Theater</b></div><div><small>Laser</small><b>10 / 10</b></div></div><div class="row"><button class="key round power"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+<div class="inputs"><button class="key wide sel">HOME SCREEN</button><button class="key">HDMI 1</button><button class="key">HDMI 2</button><button class="key">HDMI 3</button></div></div><div class="three"><div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><div class="mid">VOL</div><button class="key"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div><div class="dpad"><button class="key arrow up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="key arrow down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="key arrow left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="key arrow right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="key ok">OK</button></div><div class="rocker"><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><div class="mid">SOUND</div><button class="key"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg></button></div></div><div class="row" style="justify-content:center;gap:22px"><button class="key round"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="key round"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div><div class="bottom"><div class="panel"><div class="ph">Picture mode <em>HDR modes</em></div><div class="grid g4"><button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Sports</button><button class="key pill sel">Theater</button><button class="key pill">IMAX</button><button class="key pill">Game</button><button class="key pill" style="grid-column:span 2">Energy Saving</button></div></div><div class="panel"><div class="ph">Black level</div><div class="grid g2"><button class="key pill">Off</button><button class="key pill">Low</button><button class="key pill sel">Medium</button><button class="key pill">High</button></div></div></div></div></div></div>
+</div>

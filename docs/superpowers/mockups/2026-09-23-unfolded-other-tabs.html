@@ -1,0 +1,92 @@
+<style>
+  .uf-wrap { display:flex; gap:28px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+  .uf-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .uf-col h3 { margin:0; font-size:14px; opacity:.8; }
+  .fold { width:600px; height:640px; border-radius:26px; background:#0D0D10; border:6px solid #1c1c20; box-shadow:0 20px 50px rgba(0,0,0,.45);
+    overflow:hidden; color:#F3EFE9; font-family:"Roboto",system-ui,sans-serif; display:flex; position:relative; }
+  .fold::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.035); }
+  .rail { width:72px; background:#16120F; display:flex; flex-direction:column; align-items:center; gap:22px; padding-top:40px; font-size:10px; color:#B9B2A8; }
+  .rail span { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .rail i { width:40px; height:24px; border-radius:12px; display:block; }
+  .rail .on { color:#F08A3E; font-weight:600; } .rail .on i { background:#4A2A12; }
+  .main { flex:1; padding:34px 22px 18px; display:flex; flex-direction:column; gap:16px; overflow:hidden; }
+  .row { display:flex; align-items:center; gap:14px; }
+  .brand { font-size:10px; letter-spacing:.35em; color:#B9B2A8; opacity:.7; }
+  .lbl { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#B9B2A8; margin:0 2px -8px; }
+  .key { border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; color:#F3EFE9; font:inherit; padding:0 10px;
+    transition:transform .06s, box-shadow .06s; background:linear-gradient(180deg,#2a221c,#1a1510);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55), 0 1px 0 rgba(0,0,0,.8); }
+  .key:active { transform:translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 1px rgba(0,0,0,.6); }
+  .key svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .power { background:linear-gradient(180deg,#f59a55,#d9702a); color:#1C0F05; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(240,138,62,.35); }
+  .round { width:56px; height:56px; border-radius:50%; padding:0; }
+  .inputs { display:flex; gap:7px; flex:1; }
+  .inputs .key { flex:1; height:38px; font-size:10px; font-weight:600; letter-spacing:.05em; border-radius:10px; padding:0; }
+  .inputs .key.wide { flex:1.5; }
+  .dpad { width:230px; height:230px; border-radius:50%; position:relative; background:radial-gradient(circle at 50% 35%,#2a221c,#15110d 70%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 14px rgba(0,0,0,.6); flex:none; }
+  .dpad .arrow { position:absolute; width:60px; height:60px; border-radius:50%; background:transparent; box-shadow:none; color:#F08A3E; padding:0; }
+  .dpad .arrow:active { transform:none; background:rgba(240,138,62,.12); box-shadow:none; }
+  .dpad .up { top:6px; left:85px; } .dpad .down { bottom:6px; left:85px; } .dpad .left { left:6px; top:85px; } .dpad .right { right:6px; top:85px; }
+  .dpad .ok { position:absolute; left:50%; top:50%; width:98px; height:98px; margin:-49px 0 0 -49px; border-radius:50%; font-weight:700; letter-spacing:.1em; font-size:16px; padding:0;
+    background:linear-gradient(180deg,#2e251e,#1b1611); }
+  .rocker { width:60px; height:124px; border-radius:30px; display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#2a221c,#1a1510); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 8px rgba(0,0,0,.55); }
+  .rocker .key { flex:1; width:100%; border-radius:0; background:transparent; box-shadow:none; padding:0; }
+  .rocker .key:active { background:rgba(0,0,0,.35); transform:none; }
+  .rocker .mid { font-size:9px; letter-spacing:.14em; text-align:center; color:#B9B2A8; }
+  .three { display:flex; align-items:center; justify-content:center; gap:34px; margin-top:18px; }
+  .side { display:flex; gap:12px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,56px); gap:14px; }
+  .panel { border-radius:16px; padding:10px; background:#0a0a0c; box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04); }
+  .grid { display:grid; gap:7px; } .g3 { grid-template-columns:repeat(3,1fr); } .g4 { grid-template-columns:repeat(4,1fr); }
+  .pill { height:34px; border-radius:10px; font-size:11px; font-weight:500; padding:0 4px; min-width:0; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .cols > div { display:flex; flex-direction:column; gap:14px; }
+
+  .uf-wrap { gap:16px; }
+  .fold { width:600px; height:780px; zoom:.66; }
+  .main { padding:24px 22px 20px; gap:14px; }
+  .panel { display:flex; flex-direction:column; gap:8px; }
+  .ph { display:flex; justify-content:space-between; align-items:baseline; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#B9B2A8; padding:0 2px; }
+  .ph em { font-style:normal; letter-spacing:.04em; text-transform:none; color:#F08A3E; }
+  .pill { height:38px; font-size:12px; }
+  .key.sel { color:#F08A3E; box-shadow: inset 0 0 0 1.5px #F08A3E, 0 0 12px rgba(240,138,62,.35), 0 4px 8px rgba(0,0,0,.55); }
+  .panel.now { box-shadow: inset 0 2px 6px rgba(0,0,0,.8), 0 0 0 1px rgba(240,138,62,.45); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  .cols > div { display:flex; flex-direction:column; gap:14px; }
+  .g2 { grid-template-columns:repeat(2,1fr); }
+  .lum { display:flex; align-items:center; gap:12px; }
+  .lum .key { width:48px; height:48px; border-radius:14px; padding:0; }
+  .ladder { flex:1; display:flex; gap:4px; height:18px; }
+  .ladder i { flex:1; border-radius:4px; background:#241C16; box-shadow: inset 0 1px 2px rgba(0,0,0,.7); }
+  .ladder i.lit { background:linear-gradient(180deg,#f59a55,#d9702a); box-shadow:0 0 6px rgba(240,138,62,.45); }
+  .lumval { font-size:26px; font-weight:600; color:#F08A3E; width:40px; text-align:center; }
+  .display { border-radius:16px; padding:12px 16px; background:#0a0a0c; box-shadow: inset 0 2px 6px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.04); }
+  .display .r { display:flex; justify-content:space-between; font-size:13px; padding:9px 0; border-bottom:1px solid #1C1612; }
+  .display .r:last-child { border-bottom:none; }
+  .display .r span:first-child { color:#B9B2A8; }
+  .display .r span:last-child { color:#F3B88A; font-variant-numeric:tabular-nums; text-shadow:0 0 8px rgba(240,138,62,.3); }
+  .conn { font-size:13px; line-height:1.5; } .conn b { font-weight:600; } .conn .dim { color:#B9B2A8; font-size:12px; }
+  .lens { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .lens .key { flex-direction:column; height:78px; border-radius:14px; font-size:12px; gap:6px; }
+  .note { font-size:11.5px; color:#B9B2A8; line-height:1.45; padding:0 4px; }
+
+  .main { height:100%; box-sizing:border-box; }
+  .main > .cols { flex:1; }
+  .t-pic .pill { height:62px; font-size:13.5px; border-radius:14px; }
+  .t-pic .cols > div { gap:18px; } .t-pic .panel { padding:12px; gap:10px; } .t-pic .grid { gap:10px; }
+  .t-adv .pill { height:46px; font-size:12.5px; }
+  .t-adv .cols > div { gap:16px; }
+  .t-sta .display .r { padding:17px 0; font-size:14px; }
+  .t-sta .lens .key { height:120px; font-size:13px; } .t-sta .lens .key svg { width:30px; height:30px; }
+  .t-sta .conn { gap:12px; } .t-sta .conn .pill { height:48px; }
+  .t-sta .cols > div { gap:18px; }
+</style>
+
+<h2>The other tabs, unfolded</h2>
+<p class="subtitle">Picture, Advanced and Status in style A on the inner screen. Like the Remote, they read the projector's current settings and light up the active key (values here are illustrative). Keys press.</p>
+<div class="uf-wrap">
+<div class="uf-col"><h3>Picture</h3><div class="fold t-pic"><div class="rail"><span class=""><i></i>Remote</span><span class="on"><i></i>Picture</span><span class=""><i></i>Advanced</span><span class=""><i></i>Status</span></div><div class="main"><div class="cols"><div><div class="panel"><div class="ph">SDR<em></em></div><div class="grid g3"><button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Sports</button><button class="key pill">Theater</button><button class="key pill">Filmmaker</button><button class="key pill">PC/Game</button><button class="key pill" style="grid-column:span 3">Energy Saving</button></div></div><div class="panel"><div class="ph">HDR10+<em></em></div><div class="grid g2"><button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Game</button><button class="key pill">Theater</button></div></div></div><div><div class="panel"><div class="ph">HDR<em></em></div><div class="grid g3"><button class="key pill">Standard</button><button class="key pill">Vivid</button><button class="key pill">Sports</button><button class="key pill">Theater</button><button class="key pill">IMAX</button><button class="key pill">Game</button><button class="key pill" style="grid-column:span 3">Energy Saving</button></div></div><div class="panel now"><div class="ph">Dolby Vision<em>● Now playing</em></div><div class="grid g2"><button class="key pill">Bright</button><button class="key pill sel">Dark</button><button class="key pill">Custom</button><button class="key pill">Game</button></div></div></div></div><div class="note">The group matching what's playing is outlined and marked; its active mode is lit.</div></div></div></div>
+<div class="uf-col"><h3>Advanced</h3><div class="fold t-adv"><div class="rail"><span class=""><i></i>Remote</span><span class=""><i></i>Picture</span><span class="on"><i></i>Advanced</span><span class=""><i></i>Status</span></div><div class="main"><div class="panel"><div class="ph">Laser luminance<em></em></div><div class="lum"><button class="key"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><div class="ladder"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><span class="lumval">10</span><button class="key"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div></div><div class="cols"><div><div class="panel"><div class="ph">Enhanced black level<em></em></div><div class="grid g2"><button class="key pill">Off</button><button class="key pill">Low</button><button class="key pill sel">Medium</button><button class="key pill">High</button></div></div><div class="panel"><div class="ph">Motion enhancement<em></em></div><div class="grid g2"><button class="key pill">Off</button><button class="key pill sel">Film</button><button class="key pill">Clear</button><button class="key pill">Standard</button><button class="key pill">Smooth</button><button class="key pill">Custom</button></div></div></div><div><div class="panel"><div class="ph">Gamma<em></em></div><div class="grid g2"><button class="key pill">2.0</button><button class="key pill">2.2</button><button class="key pill sel">2.4</button><button class="key pill">BT.1886</button></div></div><div class="panel"><div class="ph">Dynamic tone mapping<em></em></div><div class="grid g3"><button class="key pill">Off</button><button class="key pill sel">Low</button><button class="key pill">High</button></div></div><div class="panel"><div class="ph">Color temperature<em></em></div><div class="grid g2"><button class="key pill sel">Warm 1</button><button class="key pill">Warm 2</button><button class="key pill">Standard</button><button class="key pill">Cool</button></div></div></div></div></div></div></div>
+<div class="uf-col"><h3>Status</h3><div class="fold t-sta"><div class="rail"><span class=""><i></i>Remote</span><span class=""><i></i>Picture</span><span class=""><i></i>Advanced</span><span class="on"><i></i>Status</span></div><div class="main"><div class="cols"><div><div class="panel conn"><div class="ph">Connection<em></em></div><div><b>Connected to 192.168.68.59</b></div><div class="dim">Wake from standby: MAC saved</div><div class="grid g2"><button class="key pill">Disconnect</button><button class="key pill">Change MAC</button></div></div><div class="ph" style="margin-bottom:-6px">Lens<em></em></div><div class="lens"><button class="key"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3"/></svg>Lens Shift</button><button class="key"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>Zoom</button><button class="key"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg>Focus</button></div><div class="note">Opens the projector's on-screen lens menu; adjust with the D-pad on the Remote tab.</div></div><div><div class="ph" style="margin-bottom:-6px">Status<em></em></div><div class="display"><div class="r"><span>Power</span><span>On</span></div><div class="r"><span>Input</span><span>HDMI 1</span></div><div class="r"><span>Signal</span><span>3840×2160 · 24 Hz</span></div><div class="r"><span>Picture mode</span><span>Dolby Vision Dark</span></div><div class="r"><span>Laser</span><span>10 / 10</span></div><div class="r"><span>Fan speed</span><span>1530, 1470 rpm</span></div><div class="r"><span>Temperature</span><span>25 °C, 38 °C</span></div><div class="r"><span>LED status</span><span>Normal</span></div></div></div></div></div></div></div>
+</div>
