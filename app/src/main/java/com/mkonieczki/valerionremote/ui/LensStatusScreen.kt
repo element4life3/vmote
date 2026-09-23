@@ -58,7 +58,7 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
     val statusValues by viewModel.statusValues.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.refreshStatus() }
+    PollWhileVisibleCompat(viewModel)
 
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
@@ -70,7 +70,7 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
-            viewModel.refreshStatus()
+            viewModel.pollNow()
             isRefreshing = true
         },
         modifier = Modifier.fillMaxSize()
@@ -326,5 +326,23 @@ private fun StatusCard(statusValues: Map<String, String>, modifier: Modifier = M
                 }
             }
         }
+    }
+}
+
+// Temporary until Task 8: poll the Status tab's readings while it is shown.
+@Composable
+private fun PollWhileVisibleCompat(viewModel: ConnectionViewModel) {
+    DisposableEffect(Unit) {
+        val job = viewModel.startPolling(
+            listOf(
+                AwolCommands.POWER_QUERY,
+                AwolCommands.INPUT_QUERY,
+                AwolCommands.SIGNAL_INFO_QUERY,
+                AwolCommands.FAN_SPEED_QUERY,
+                AwolCommands.TEMPERATURE_QUERY,
+                AwolCommands.LED_STATUS_QUERY,
+            )
+        )
+        onDispose { viewModel.stopPolling(job) }
     }
 }

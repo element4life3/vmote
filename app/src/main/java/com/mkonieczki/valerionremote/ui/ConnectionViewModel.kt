@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
@@ -10,23 +11,36 @@ import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
+import com.mkonieczki.valerionremote.net.QueryTracker
+import com.mkonieczki.valerionremote.net.Reading
 import com.mkonieczki.valerionremote.net.Recovery
+import com.mkonieczki.valerionremote.net.commandName
+import com.mkonieczki.valerionremote.net.pruneStale
+import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.retryOnIoError
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import java.io.IOException
+
+private const val POLL_INTERVAL_MS = 3_000L
 
 sealed class ConnectionUiState {
     data object Disconnected : ConnectionUiState()
@@ -43,7 +57,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _uiState = MutableStateFlow<ConnectionUiState>(ConnectionUiState.Disconnected)
     val uiState: StateFlow<ConnectionUiState> = _uiState.asStateFlow()
 
-    // One recovery search at a time: refreshStatus() fires six commands together, and six
+    // One recovery search at a time: several commands can fail together, and several
     // simultaneous searches would be six copies of the same three-second broadcast.
     private val recoveryMutex = Mutex()
 
@@ -61,15 +75,37 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _wakeMacAddress = MutableStateFlow<String?>(null)
     val wakeMacAddress: StateFlow<String?> = _wakeMacAddress.asStateFlow()
 
-    private val _statusValues = MutableStateFlow<Map<String, String>>(emptyMap())
-    val statusValues: StateFlow<Map<String, String>> = _statusValues.asStateFlow()
+    // The projector's latest replies, keyed by command name ("PICT", "INPT", ...), each with
+    // the time it arrived so the poll can drop anything too old to trust (see pruneStale).
+    private val _readings = MutableStateFlow<Map<String, Reading>>(emptyMap())
+    val statusValues: StateFlow<Map<String, String>> = _readings
+        .map { readings -> readings.mapValues { it.value.value } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val queryTracker = QueryTracker()
+    private var pollJob: Job? = null
+    private var pollQueries: List<AwolCommand> = emptyList()
 
     init {
         viewModelScope.launch {
             connection.responses.collect { response ->
                 when (response) {
-                    is AwolResponse.Error -> _errorEvents.tryEmit("${response.command}: ${response.message}")
-                    is AwolResponse.Success -> _statusValues.update { it + (response.command to response.value) }
+                    is AwolResponse.Error ->
+                        // An error answering one of our own background queries (e.g. ERR3 for a
+                        // setting that isn't available right now) just means "unknown".
+                        if (queryTracker.answered(response.command)) {
+                            _readings.update { it - response.command }
+                        } else {
+                            _errorEvents.tryEmit("${response.command}: ${response.message}")
+                        }
+                    is AwolResponse.Success -> {
+                        queryTracker.answered(response.command)
+                        // "OK" acknowledges a set command; it isn't a reading of anything.
+                        if (response.value != "OK") {
+                            val reading = Reading(response.value, SystemClock.elapsedRealtime())
+                            _readings.update { it + (response.command to reading) }
+                        }
+                    }
                     is AwolResponse.Unrecognized -> Unit
                 }
             }
@@ -118,7 +154,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             } catch (e: IOException) {
                 // Forgetting the address is best-effort; the user still needs to get out.
             }
-            _statusValues.value = emptyMap()
+            pollJob?.cancel()
+            pollJob = null
+            queryTracker.clear()
+            _readings.value = emptyMap()
             _uiState.value = ConnectionUiState.Disconnected
         }
     }
@@ -143,9 +182,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return false
 
         return recoveryMutex.withLock {
-            // refreshStatus() fires six commands at once; whoever got here first may already
+            // Several commands can fail at once; whoever got here first may already
             // have moved the connection to the projector's new address. Only retry when that
-            // happened — an unconditional retry would queue behind the other five failing
+            // happened — an unconditional retry would queue behind the other failing
             // sends before this one could even start searching.
             val addressNow = (uiState.value as? ConnectionUiState.Connected)?.ipAddress
             if (addressNow != current) return@withLock addressNow != null && trySend(command)
@@ -252,12 +291,65 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun refreshStatus() {
-        sendCommand(AwolCommands.POWER_QUERY)
-        sendCommand(AwolCommands.INPUT_QUERY)
-        sendCommand(AwolCommands.SIGNAL_INFO_QUERY)
-        sendCommand(AwolCommands.FAN_SPEED_QUERY)
-        sendCommand(AwolCommands.TEMPERATURE_QUERY)
-        sendCommand(AwolCommands.LED_STATUS_QUERY)
+    // While a tab is on screen it polls the readings it shows (see PollWhileVisible). The job is
+    // returned so a screen stops only its own poll: the next tab's poll may already have started.
+    fun startPolling(queries: List<AwolCommand>): Job {
+        pollJob?.cancel()
+        pollQueries = queries
+        val job = viewModelScope.launch {
+            while (isActive) {
+                pollOnce(queries)
+                delay(POLL_INTERVAL_MS)
+            }
+        }
+        pollJob = job
+        return job
+    }
+
+    fun stopPolling(job: Job) {
+        job.cancel()
+        if (pollJob === job) pollJob = null
+    }
+
+    /** One poll round right now, e.g. for pull-to-refresh. */
+    fun pollNow() {
+        val queries = pollQueries
+        viewModelScope.launch { pollOnce(queries) }
+    }
+
+    private suspend fun pollOnce(queries: List<AwolCommand>) {
+        if (uiState.value !is ConnectionUiState.Connected) return
+        // Stop at the first failure: an unreachable projector would otherwise cost a connect
+        // timeout per query, every round.
+        for (query in queries) {
+            if (!quietQuery(query)) break
+        }
+        _readings.update { pruneStale(it, SystemClock.elapsedRealtime()) }
+    }
+
+    // Background reads never show an error and never start an address search: in standby the
+    // projector is simply off the network, and the keys going dark says so.
+    private suspend fun quietQuery(query: AwolCommand): Boolean {
+        val name = query.commandName
+        queryTracker.sent(name)
+        val sent = trySend(query)
+        if (!sent) queryTracker.answered(name)
+        return sent
+    }
+
+    /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */
+    fun sendSetting(command: AwolCommand) {
+        viewModelScope.launch {
+            try {
+                if (!sendOrRecover(command)) {
+                    _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
+                    return@launch
+                }
+            } catch (e: ProjectorPasswordRequiredException) {
+                _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
+                return@launch
+            }
+            quietQuery(command.query)
+        }
     }
 }
