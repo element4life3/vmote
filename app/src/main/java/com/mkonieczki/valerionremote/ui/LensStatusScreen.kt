@@ -101,7 +101,7 @@ private fun CompactLensStatusLayout(
             .padding(16.dp),
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ConnectionCard(viewModel, connectedIpAddress, statusValues)
+        ConnectionCard(viewModel, connectedIpAddress)
         LensSection(viewModel, keyHeight = 68.dp)
         PanelLabel("Status")
         StatusDisplay(statusValues, rowPadding = 6.dp)
@@ -123,7 +123,7 @@ private fun WideLensStatusLayout(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ConnectionCard(viewModel, connectedIpAddress, statusValues)
+            ConnectionCard(viewModel, connectedIpAddress)
             LensSection(viewModel, keyHeight = 104.dp)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -147,15 +147,16 @@ private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp) {
 private fun ConnectionCard(
     viewModel: ConnectionViewModel,
     connectedIpAddress: String,
-    statusValues: Map<String, String>,
     modifier: Modifier = Modifier,
 ) {
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
+    // Not "no readings right now": those also age out, e.g. ten seconds after Standby.
+    val hasReplied by viewModel.hasReplied.collectAsState()
     var editingMac by rememberSaveable { mutableStateOf(false) }
 
     RecessedPanel(modifier = modifier, label = "Connection") {
         Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
-        if (statusValues.isEmpty()) {
+        if (!hasReplied) {
             Text(
                 "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall,

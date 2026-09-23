@@ -85,6 +85,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         .map { readings -> readings.mapValues { it.value.value } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    // Whether the projector has answered anything since connectTo. "Connected" only means an
+    // address was recorded (the session opens lazily), so this is what says it's really there.
+    private val _hasReplied = MutableStateFlow(false)
+    val hasReplied: StateFlow<Boolean> = _hasReplied.asStateFlow()
+
     private val replyRouter = ReplyRouter()
     private var pollJob: Job? = null
     private var pollQueries: List<AwolCommand> = emptyList()
@@ -100,6 +105,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     is AwolResponse.Unrecognized -> null
                 }
                 val answered = command?.let { replyRouter.reply(it) }
+                if (response is AwolResponse.Success) _hasReplied.value = true
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -132,6 +138,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // A search still running in the background would finish after this and replace
         // Connected with its Found/NothingFound result.
         projectorSearch.cancel()
+        _hasReplied.value = false
         viewModelScope.launch {
             try {
                 connection.connect(ipAddress)
@@ -146,6 +153,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun disconnect() {
         connection.disconnect()
+        _hasReplied.value = false
         viewModelScope.launch {
             try {
                 // The MAC deliberately survives: disconnecting is how you reconnect after the

@@ -14,7 +14,7 @@ fun AppRoot(viewModel: ConnectionViewModel) {
 
     LaunchedEffect(Unit) {
         viewModel.errorEvents.collect { message ->
-            // Polling can fire several queries at once, and each error reply queues
+            // Several user commands can fail together, and each error reply queues
             // its own snackbar behind showSnackbar's ~4s suspend. Dismiss whatever's showing
             // so the most recent error is visible instead of a multi-minute backlog.
             snackbarHostState.currentSnackbarData?.dismiss()

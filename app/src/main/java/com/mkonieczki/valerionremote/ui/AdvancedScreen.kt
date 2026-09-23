@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,16 +81,24 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
     }
 }
 
-// −/+ send one step from the projector's own reading, so the level can't drift from a guess.
+// −/+ send one step from the projector's own reading (or from the level just sent, until that is
+// read back), so the level can't drift from a guess.
 // Until a reading arrives both keys are disabled (the old slider started at a made-up 5).
 @Composable
 private fun LuminancePanel(viewModel: ConnectionViewModel, reading: String?) {
+    // The level last sent and not yet read back: two quick presses before the re-query lands
+    // step twice from it, not twice to reading+1. The bar keeps showing the reading.
+    var pending by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(reading) { pending = null }
     RecessedPanel(label = "Laser luminance") {
         LevelStepper(
             level = reading?.toIntOrNull(),
             max = LASER_LUMINANCE_MAX,
             onStep = { delta ->
-                steppedLuminance(reading, delta)?.let { viewModel.sendSetting(AwolCommands.laserLuminance(it)) }
+                steppedLuminance((pending ?: reading?.toIntOrNull())?.toString(), delta)?.let {
+                    viewModel.sendSetting(AwolCommands.laserLuminance(it))
+                    pending = it
+                }
             },
             decreaseDescription = "Laser luminance down",
             increaseDescription = "Laser luminance up",

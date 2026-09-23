@@ -49,5 +49,6 @@ val KeyOkBottom = Color(0xFF1B1611)
 val PowerKeyTop = Color(0xFFF59A55)
 val PowerKeyBottom = Color(0xFFD9702A)
 val DPadEdge = Color(0xFF15110D)
-// The near-black inset well that groups keys, and the dark cells of the luminance bar.
+// The near-black inset well that groups keys (RecessedPanel). The luminance bar's dark cells
+// are InkContainerHigh, not this.
 val RecessWell = Color(0xFF0A0A0C)

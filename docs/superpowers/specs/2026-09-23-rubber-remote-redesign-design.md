@@ -150,11 +150,15 @@ unexpected shape is shown raw, as today.
 - New `ui/components/` package holding the reusable pieces: `RubberKey` (pill and round),
   `PowerKey`, `RoundIconKey`, `Rocker`, `DPad`, `RecessedPanel`, `DisplayWindow`,
   `LevelStepper`, and `KeyIcons` (the icon vectors). No screen draws key styling itself.
-- A `ProjectorState` holder in the view model replaces the untyped `statusValues` map
-  (reading plus arrival time per query), together with the poll loop and the
-  quiet-query path.
+- The view model keeps `statusValues: StateFlow<Map<String, String>>` for the screens,
+  backed by a private timestamped `Map<String, Reading>` (value plus arrival time per
+  command name) so stale readings can be dropped. A `ReplyRouter` routes each reply to the
+  oldest outstanding send of its name, forgetting sends left unanswered past a reply
+  timeout, so a background query's error stays silent while a set command's error shows.
+  Alongside these sit the poll loop and the quiet-query path.
 - Pure, JVM-testable functions: signal formatting, picture-mode group, active-key matching,
-  luminance stepping and freshness.
+  luminance stepping and freshness, `ReplyRouter`, and `replyEffect` (what a reply does:
+  store, forget silently, show an error, or ignore).
 - The four screen files keep their compact/wide split and are rewritten to use the
   components.
 
