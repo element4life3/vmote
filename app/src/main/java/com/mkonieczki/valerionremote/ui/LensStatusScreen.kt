@@ -15,6 +15,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
+import com.mkonieczki.valerionremote.net.formatFanSpeeds
+import com.mkonieczki.valerionremote.net.formatSignalInfo
+import com.mkonieczki.valerionremote.net.formatTemperatures
 import kotlinx.coroutines.delay
 
 // refreshStatus()'s replies arrive asynchronously on the connection's responses flow, with no
@@ -43,6 +46,9 @@ private fun friendlyValue(code: String, raw: String): String = when (code) {
         "3" -> "Fan error"; "4" -> "Startup error"; "6" -> "Obstacle detection"
         else -> raw
     }
+    "SINF" -> formatSignalInfo(raw) ?: raw
+    "FANS" -> formatFanSpeeds(raw) ?: "—"
+    "TEMP" -> formatTemperatures(raw) ?: "—"
     else -> raw
 }
 

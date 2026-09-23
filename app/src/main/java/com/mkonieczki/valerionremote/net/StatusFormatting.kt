@@ -1,0 +1,44 @@
+package com.mkonieczki.valerionremote.net
+
+// Turns the raw status replies into something readable. Only what the AWOL Link response sheet
+// actually documents is interpreted: %3FANS and %3TEMP are per-sensor lists (unused sensors
+// report 0) and %3SINF is six fields, of which only the first (video format) is human-readable
+// — the sheet gives no code tables for audio format, colour depth, colour format, HDR format
+// or colour space, so those are not shown rather than guessed at.
+//
+// Values that don't look like the documented shape are returned unchanged: showing something
+// unexpected beats hiding it behind a label that may be wrong.
+
+private fun sensorValues(raw: String): List<Int>? =
+    raw.trim().takeIf { it.isNotEmpty() }
+        ?.split(" ")
+        ?.map { it.toIntOrNull() ?: return null }
+
+/** e.g. "1620 1590 0 0 0 0 0" -> "1620, 1590 rpm"; null when no sensor reports. */
+fun formatFanSpeeds(raw: String): String? {
+    val values = sensorValues(raw) ?: return raw.ifBlank { null }
+    val reporting = values.filter { it != 0 }
+    return if (reporting.isEmpty()) null else reporting.joinToString(", ") + " rpm"
+}
+
+/**
+ * e.g. "30 47 0 0 0 0 0" -> "30 °C, 47 °C"; null when no sensor reports.
+ *
+ * The sheet doesn't state a unit; °C is the only plausible reading for a projector reporting
+ * values in the 30-50 range.
+ */
+fun formatTemperatures(raw: String): String? {
+    val values = sensorValues(raw) ?: return raw.ifBlank { null }
+    val reporting = values.filter { it != 0 }
+    return if (reporting.isEmpty()) null else reporting.joinToString(", ") { "$it °C" }
+}
+
+/** e.g. "3840*2160p@60Hz 1 10 2 1 1" -> "3840*2160p@60Hz"; "No signal" when nothing is playing. */
+fun formatSignalInfo(raw: String): String? {
+    val videoFormat = raw.trim().substringBefore(" ")
+    // "255" is the sheet's "no information"; the projector sends 0*0p@0Hz on its own home screen.
+    val noSignal = videoFormat.isEmpty() ||
+        videoFormat == "255" ||
+        videoFormat.startsWith("0*0p")
+    return if (noSignal) "No signal" else videoFormat
+}
