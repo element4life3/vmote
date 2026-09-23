@@ -92,15 +92,30 @@ const val REPLY_TIMEOUT_MS = 3_000L
  * Outstanding sends per command name, oldest first. Replies on the one session come back in
  * send order, so each reply belongs to the oldest outstanding send of its name that is still
  * young enough to be answered (see [REPLY_TIMEOUT_MS]). [now] is a monotonic clock in ms.
+ *
+ * A send is registered with [sent] before it is sent, so the queue is in send order, and
+ * stamped with [written] once it has actually gone out. Its age counts from that stamp: a send
+ * can wait longer than the timeout before it is written (address recovery, or queued behind a
+ * slow session open), and must not look stale when its reply then arrives. An unstamped send is
+ * never dropped for its age; if its write fails, [unsent] removes it.
  */
 class ReplyRouter(private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
-    private class Sent(val kind: SentKind, val atMs: Long)
+    /** [writtenAtMs] is null until the send has been written ("not yet written"). */
+    private class Sent(val kind: SentKind, var writtenAtMs: Long? = null)
 
     private val outstanding = mutableMapOf<String, ArrayDeque<Sent>>()
 
+    /** About to send: registers it, unstamped. */
     @Synchronized
     fun sent(commandName: String, kind: SentKind) {
-        outstanding.getOrPut(commandName) { ArrayDeque() }.addLast(Sent(kind, now()))
+        outstanding.getOrPut(commandName) { ArrayDeque() }.addLast(Sent(kind))
+    }
+
+    /** The send has gone out: stamps the oldest unstamped send of that kind. No-op if none. */
+    @Synchronized
+    fun written(commandName: String, kind: SentKind) {
+        outstanding[commandName]?.firstOrNull { it.kind == kind && it.writtenAtMs == null }
+            ?.writtenAtMs = now()
     }
 
     /** The send never reached the projector: forget the newest outstanding send of that kind. */
@@ -117,7 +132,7 @@ class ReplyRouter(private val now: () -> Long = { System.nanoTime() / 1_000_000 
     fun reply(commandName: String): SentKind? {
         val queue = outstanding[commandName] ?: return null
         val nowMs = now()
-        while (queue.isNotEmpty() && nowMs - queue.first().atMs > REPLY_TIMEOUT_MS) queue.removeFirst()
+        while (queue.isNotEmpty() && queue.first().isStale(nowMs)) queue.removeFirst()
         val kind = queue.removeFirstOrNull()?.kind
         if (queue.isEmpty()) outstanding.remove(commandName)
         return kind
@@ -125,6 +140,11 @@ class ReplyRouter(private val now: () -> Long = { System.nanoTime() / 1_000_000 
 
     @Synchronized
     fun clear() = outstanding.clear()
+
+    private fun Sent.isStale(nowMs: Long): Boolean {
+        val at = writtenAtMs ?: return false
+        return nowMs - at > REPLY_TIMEOUT_MS
+    }
 }
 
 /** What the app does with one reply from the projector. */

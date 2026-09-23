@@ -24,6 +24,7 @@ import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.retryOnIoError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -176,7 +177,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
             try {
-                if (!sendOrRecover(command)) {
+                if (!sendOrRecover(command, SentKind.SETTING)) {
                     replyRouter.unsent(name, SentKind.SETTING)
                     _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
                 }
@@ -190,8 +191,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // A projector's DHCP lease can change while it sits in standby, and nothing about the
     // connection says so: commands just stop arriving. On failure, search once and follow the
     // result — reconnect if the projector plainly moved, otherwise leave the address alone.
-    private suspend fun sendOrRecover(command: AwolCommand): Boolean {
-        if (trySend(command)) return true
+    // [kind] is how the caller registered [command] with the reply router; whichever attempt
+    // gets it out stamps it (see ReplyRouter.written).
+    private suspend fun sendOrRecover(command: AwolCommand, kind: SentKind): Boolean {
+        if (trySend(command, kind)) return true
         val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return false
 
         return recoveryMutex.withLock {
@@ -200,7 +203,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // happened — an unconditional retry would queue behind the other failing
             // sends before this one could even start searching.
             val addressNow = (uiState.value as? ConnectionUiState.Connected)?.ipAddress
-            if (addressNow != current) return@withLock addressNow != null && trySend(command)
+            if (addressNow != current) return@withLock addressNow != null && trySend(command, kind)
 
             val results = try {
                 ProjectorDiscovery.search()
@@ -217,7 +220,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     } catch (e: IOException) {
                         return@withLock false
                     }
-                    trySend(command)
+                    trySend(command, kind)
                 }
                 // Several projectors and none at the old address: which one is the user's call.
                 is Recovery.Choose -> {
@@ -235,7 +238,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         val name = command.commandName
         replyRouter.sent(name, SentKind.SETTING)
         val sent = try {
-            sendOrRecover(command)
+            sendOrRecover(command, SentKind.SETTING)
         } catch (e: IOException) {
             replyRouter.unsent(name, SentKind.SETTING)
             throw e
@@ -244,11 +247,19 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         return sent
     }
 
-    private suspend fun trySend(command: AwolCommand): Boolean = try {
+    // A successful write stamps the send's reply-router entry (registered by the caller as
+    // [kind]), so its reply timeout counts from now, not from however long it waited to get out.
+    private suspend fun trySend(command: AwolCommand, kind: SentKind): Boolean = try {
         connection.send(command)
+        replyRouter.written(command.commandName, kind)
         true
     } catch (e: IOException) {
         false
+    } catch (e: CancellationException) {
+        // A poll stopped while this waited to go out, or just after it went. Which, we can't
+        // tell; stamped, the entry ages out like any send, where unstamped it never would.
+        replyRouter.written(command.commandName, kind)
+        throw e
     }
 
     /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */
@@ -308,6 +319,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     replyRouter.sent(name, SentKind.SETTING)
                     try {
                         connection.send(AwolCommands.POWER_ON)
+                        replyRouter.written(name, SentKind.SETTING)
                     } catch (e: IOException) {
                         replyRouter.unsent(name, SentKind.SETTING)
                         throw e
@@ -373,7 +385,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun quietQuery(query: AwolCommand): Boolean {
         val name = query.commandName
         replyRouter.sent(name, SentKind.QUERY)
-        val sent = trySend(query)
+        val sent = trySend(query, SentKind.QUERY)
         if (!sent) replyRouter.unsent(name, SentKind.QUERY)
         return sent
     }
@@ -384,7 +396,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
             try {
-                if (!sendOrRecover(command)) {
+                if (!sendOrRecover(command, SentKind.SETTING)) {
                     replyRouter.unsent(name, SentKind.SETTING)
                     _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
                     return@launch

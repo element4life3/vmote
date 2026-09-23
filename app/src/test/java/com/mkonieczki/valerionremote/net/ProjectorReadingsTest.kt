@@ -150,8 +150,10 @@ class ProjectorReadingsTest {
         var now = 0L
         val router = ReplyRouter(now = { now })
         router.sent("POWR", SentKind.QUERY)
+        router.written("POWR", SentKind.QUERY)
         now = 5_000L
         router.sent("POWR", SentKind.SETTING)
+        router.written("POWR", SentKind.SETTING)
         now = 5_010L
         assertEquals(SentKind.SETTING, router.reply("POWR"))
         assertNull(router.reply("POWR"))
@@ -162,6 +164,7 @@ class ProjectorReadingsTest {
         var now = 0L
         val router = ReplyRouter(now = { now })
         router.sent("PICT", SentKind.QUERY)
+        router.written("PICT", SentKind.QUERY)
         now = 2_999L
         assertEquals(SentKind.QUERY, router.reply("PICT"))
     }
@@ -171,8 +174,10 @@ class ProjectorReadingsTest {
         var now = 0L
         val router = ReplyRouter(now = { now })
         router.sent("PICT", SentKind.SETTING)
+        router.written("PICT", SentKind.SETTING)
         now = 10L
         router.sent("PICT", SentKind.SETTING)
+        router.written("PICT", SentKind.SETTING)
         router.unsent("PICT", SentKind.SETTING)
         // The one left is the older send (t=0), so at t=3_005 it has timed out. Had the newest
         // (t=10) survived instead, it would still be within the timeout and match.
@@ -189,6 +194,58 @@ class ProjectorReadingsTest {
         router.sent("PICT", SentKind.SETTING)
         router.unsent("PICT", SentKind.SETTING)
         assertEquals(SentKind.SETTING, router.reply("PICT"))
+        assertNull(router.reply("PICT"))
+    }
+
+    @Test
+    fun `the reply timeout counts from the write, not the registration`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("PICT", SentKind.SETTING)
+        now = 4_000L
+        router.written("PICT", SentKind.SETTING)
+        now = 4_010L
+        assertEquals(SentKind.SETTING, router.reply("PICT"))
+    }
+
+    @Test
+    fun `a delayed set is not dropped in favour of a later query`() {
+        // A set waits through address recovery; a poll query is registered and written meanwhile.
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("LASL", SentKind.SETTING)
+        now = 4_500L
+        router.written("LASL", SentKind.SETTING)
+        now = 4_600L
+        router.sent("LASL", SentKind.QUERY)
+        router.written("LASL", SentKind.QUERY)
+        now = 4_510L
+        assertEquals(SentKind.SETTING, router.reply("LASL"))
+        now = 4_610L
+        assertEquals(SentKind.QUERY, router.reply("LASL"))
+    }
+
+    @Test
+    fun `a send not yet written is never dropped by age`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("PICT", SentKind.SETTING)
+        now = 10_000L
+        assertEquals(SentKind.SETTING, router.reply("PICT"))
+    }
+
+    @Test
+    fun `written with nothing unwritten of that kind changes nothing`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.written("PICT", SentKind.SETTING)
+        router.sent("PICT", SentKind.QUERY)
+        router.written("PICT", SentKind.QUERY)
+        // The QUERY is already stamped at t=0, so this must not re-stamp it at t=2_000.
+        now = 2_000L
+        router.written("PICT", SentKind.QUERY)
+        router.written("PICT", SentKind.SETTING)
+        now = 3_500L
         assertNull(router.reply("PICT"))
     }
 
