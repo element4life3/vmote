@@ -81,31 +81,44 @@ fun pruneStale(
 enum class SentKind { QUERY, SETTING }
 
 /**
- * Outstanding sends per command name, oldest first. Replies on the one session come back in
- * send order, so each reply belongs to the oldest outstanding send of its name.
+ * How long a send waits for its reply before it is forgotten. Replies on the LAN take
+ * milliseconds and the projector answers within about a second; a send still unanswered after
+ * this was never going to be (Standby mid-query, a dropped session, an unparseable reply), and
+ * left in the queue it would take the next reply of its name, and every one after.
  */
-class ReplyRouter {
-    private val outstanding = mutableMapOf<String, ArrayDeque<SentKind>>()
+const val REPLY_TIMEOUT_MS = 3_000L
+
+/**
+ * Outstanding sends per command name, oldest first. Replies on the one session come back in
+ * send order, so each reply belongs to the oldest outstanding send of its name that is still
+ * young enough to be answered (see [REPLY_TIMEOUT_MS]). [now] is a monotonic clock in ms.
+ */
+class ReplyRouter(private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    private class Sent(val kind: SentKind, val atMs: Long)
+
+    private val outstanding = mutableMapOf<String, ArrayDeque<Sent>>()
 
     @Synchronized
     fun sent(commandName: String, kind: SentKind) {
-        outstanding.getOrPut(commandName) { ArrayDeque() }.addLast(kind)
+        outstanding.getOrPut(commandName) { ArrayDeque() }.addLast(Sent(kind, now()))
     }
 
     /** The send never reached the projector: forget the newest outstanding send of that kind. */
     @Synchronized
     fun unsent(commandName: String, kind: SentKind) {
         val queue = outstanding[commandName] ?: return
-        val index = queue.lastIndexOf(kind)
+        val index = queue.indexOfLast { it.kind == kind }
         if (index >= 0) queue.removeAt(index)
         if (queue.isEmpty()) outstanding.remove(commandName)
     }
 
-    /** Which send this reply answers, or null if the app wasn't expecting one (e.g. Power On's retries). */
+    /** Which send this reply answers, or null if the app wasn't expecting one. */
     @Synchronized
     fun reply(commandName: String): SentKind? {
         val queue = outstanding[commandName] ?: return null
-        val kind = queue.removeFirst()
+        val nowMs = now()
+        while (queue.isNotEmpty() && nowMs - queue.first().atMs > REPLY_TIMEOUT_MS) queue.removeFirst()
+        val kind = queue.removeFirstOrNull()?.kind
         if (queue.isEmpty()) outstanding.remove(commandName)
         return kind
     }

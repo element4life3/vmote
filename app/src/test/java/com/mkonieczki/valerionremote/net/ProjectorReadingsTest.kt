@@ -144,4 +144,51 @@ class ProjectorReadingsTest {
         assertNull(router.reply("PICT"))
         assertNull(router.reply("INPT"))
     }
+
+    @Test
+    fun `a query whose reply was lost doesn't shift attribution`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("POWR", SentKind.QUERY)
+        now = 5_000L
+        router.sent("POWR", SentKind.SETTING)
+        now = 5_010L
+        assertEquals(SentKind.SETTING, router.reply("POWR"))
+        assertNull(router.reply("POWR"))
+    }
+
+    @Test
+    fun `a send younger than the reply timeout is still matched`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("PICT", SentKind.QUERY)
+        now = 2_999L
+        assertEquals(SentKind.QUERY, router.reply("PICT"))
+    }
+
+    @Test
+    fun `unsent with two sends of the same kind removes the newest`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("PICT", SentKind.SETTING)
+        now = 10L
+        router.sent("PICT", SentKind.SETTING)
+        router.unsent("PICT", SentKind.SETTING)
+        // The one left is the older send (t=0), so at t=3_005 it has timed out. Had the newest
+        // (t=10) survived instead, it would still be within the timeout and match.
+        now = 3_005L
+        assertNull(router.reply("PICT"))
+    }
+
+    @Test
+    fun `unsent leaves one send of the same kind to answer`() {
+        var now = 0L
+        val router = ReplyRouter(now = { now })
+        router.sent("PICT", SentKind.SETTING)
+        now = 10L
+        router.sent("PICT", SentKind.SETTING)
+        router.unsent("PICT", SentKind.SETTING)
+        assertEquals(SentKind.SETTING, router.reply("PICT"))
+        assertNull(router.reply("PICT"))
+    }
 }
