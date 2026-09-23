@@ -35,6 +35,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +100,9 @@ fun RubberKey(
     tone: KeyTone = KeyTone.Rubber,
     active: Boolean? = null,
     enabled: Boolean = true,
+    // Overrides what TalkBack announces (e.g. a key whose visible label is shortened for space);
+    // null leaves it to whatever the content composes (usually a Text picked up automatically).
+    contentDescription: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val press = rememberKeyPress()
@@ -140,7 +145,18 @@ fun RubberKey(
                 if (pressed) drawRect(Color.Black.copy(alpha = 0.18f))
             }
             .keyClickable(press, haptics, enabled = enabled, onClick = onClick)
-            .then(if (active != null) Modifier.semantics { selected = active } else Modifier),
+            .then(if (active != null) Modifier.semantics { selected = active } else Modifier)
+            // clearAndSetSemantics (not a plain .semantics{}) so this replaces what TalkBack would
+            // otherwise collect from the content below (e.g. a short visible label) instead of
+            // adding to it — without it, a key overriding its description would get announced as
+            // both the override and its visible text.
+            .then(
+                if (contentDescription != null) {
+                    Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) { content() }

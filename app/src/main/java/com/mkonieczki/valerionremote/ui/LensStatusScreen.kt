@@ -2,7 +2,6 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -10,15 +9,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
@@ -102,13 +98,14 @@ private fun CompactLensStatusLayout(
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         ConnectionCard(viewModel, connectedIpAddress)
-        LensSection(viewModel, keyHeight = 68.dp)
         PanelLabel("Status")
-        StatusDisplay(statusValues, rowPadding = 6.dp)
+        // Roomier than before: with Lens moved to Advanced, the readout is this layout's only
+        // other content, so its rows can spread out instead of being squeezed to make room.
+        StatusDisplay(statusValues, rowPadding = 10.dp)
     }
 }
 
-// Connection and lens on the left, the readout on the right; both columns scroll together.
+// Connection on the left, the readout on the right; both columns scroll together.
 @Composable
 private fun WideLensStatusLayout(
     viewModel: ConnectionViewModel,
@@ -122,10 +119,7 @@ private fun WideLensStatusLayout(
             .padding(20.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ConnectionCard(viewModel, connectedIpAddress)
-            LensSection(viewModel, keyHeight = 104.dp)
-        }
+        ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PanelLabel("Status")
             StatusDisplay(statusValues, rowPadding = 14.dp)
@@ -244,50 +238,5 @@ private fun WakeMacDialog(
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         }
-    )
-}
-
-@Composable
-private fun LensSection(viewModel: ConnectionViewModel, keyHeight: Dp) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PanelLabel("Lens")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LensKey(KeyIcons.LensShift, "Lens Shift", AwolCommands.LENS_SHIFT_MENU, viewModel, keyHeight, Modifier.weight(1f))
-            LensKey(KeyIcons.Zoom, "Zoom", AwolCommands.ZOOM_MENU, viewModel, keyHeight, Modifier.weight(1f))
-            LensKey(KeyIcons.Focus, "Focus", AwolCommands.FOCUS_MENU, viewModel, keyHeight, Modifier.weight(1f))
-        }
-        LensExplanation()
-    }
-}
-
-@Composable
-private fun LensKey(
-    icon: ImageVector,
-    label: String,
-    command: AwolCommand,
-    viewModel: ConnectionViewModel,
-    height: Dp,
-    modifier: Modifier,
-) {
-    RubberKey(
-        onClick = { viewModel.sendCommand(command) },
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(14.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // The label below already names the key for TalkBack.
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun LensExplanation(modifier: Modifier = Modifier) {
-    Text(
-        "Opens the projector's on-screen menu — adjust with the D-pad on the Remote tab.",
-        style = MaterialTheme.typography.bodySmall,
-        color = OnInkVariant,
-        modifier = modifier
     )
 }
