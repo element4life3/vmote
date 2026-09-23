@@ -102,20 +102,46 @@ class ProjectorReadingsTest {
     }
 
     @Test
-    fun `a reply answers an outstanding query once`() {
-        val tracker = QueryTracker()
-        tracker.sent("PICT")
-        assertTrue(tracker.answered("PICT"))
-        assertFalse(tracker.answered("PICT"))
+    fun `a set followed by its requery routes SETTING then QUERY`() {
+        val router = ReplyRouter()
+        router.sent("PICT", SentKind.SETTING)
+        router.sent("PICT", SentKind.QUERY)
+        assertEquals(SentKind.SETTING, router.reply("PICT"))
+        assertEquals(SentKind.QUERY, router.reply("PICT"))
     }
 
     @Test
-    fun `replies nobody asked for are not query answers`() {
-        val tracker = QueryTracker()
-        assertFalse(tracker.answered("PICT"))
-        tracker.sent("PICT")
-        tracker.sent("PICT")
-        tracker.clear()
-        assertFalse(tracker.answered("PICT"))
+    fun `a reply with nothing outstanding is null`() {
+        val router = ReplyRouter()
+        assertNull(router.reply("PICT"))
+    }
+
+    @Test
+    fun `unsent removes the matching kind, not the whole queue`() {
+        val router = ReplyRouter()
+        router.sent("PICT", SentKind.QUERY)
+        router.sent("PICT", SentKind.SETTING)
+        router.unsent("PICT", SentKind.QUERY)
+        assertEquals(SentKind.SETTING, router.reply("PICT"))
+        assertNull(router.reply("PICT"))
+    }
+
+    @Test
+    fun `each command name has its own queue`() {
+        val router = ReplyRouter()
+        router.sent("PICT", SentKind.QUERY)
+        router.sent("INPT", SentKind.SETTING)
+        assertEquals(SentKind.SETTING, router.reply("INPT"))
+        assertEquals(SentKind.QUERY, router.reply("PICT"))
+    }
+
+    @Test
+    fun `clear empties every queue`() {
+        val router = ReplyRouter()
+        router.sent("PICT", SentKind.QUERY)
+        router.sent("INPT", SentKind.SETTING)
+        router.clear()
+        assertNull(router.reply("PICT"))
+        assertNull(router.reply("INPT"))
     }
 }

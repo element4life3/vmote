@@ -51,7 +51,7 @@ class ProjectorConnection(
     @Volatile private var target: InetSocketAddress? = null
     @Volatile private var session: Session? = null
 
-    // Serializes connect/send so concurrent sends (refreshStatus fires several at once) share
+    // Serializes connect/send so concurrent sends (polling fires several at once) share
     // one session instead of each opening their own, and so a connect can't swap the target
     // out from under a send that is mid-way through opening a session.
     private val sessionMutex = Mutex()

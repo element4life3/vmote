@@ -77,24 +77,37 @@ fun pruneStale(
     maxAgeMs: Long = READING_MAX_AGE_MS,
 ): Map<String, Reading> = readings.filterValues { nowMs - it.receivedAtMs <= maxAgeMs }
 
+/** What the app sent, so a reply can be told apart: a background query's error is silent. */
+enum class SentKind { QUERY, SETTING }
+
 /**
- * Counts the app's own queries still awaiting a reply, per command name, so an error reply can
- * be told apart: one answering a background query is silent, anything else is shown.
+ * Outstanding sends per command name, oldest first. Replies on the one session come back in
+ * send order, so each reply belongs to the oldest outstanding send of its name.
  */
-class QueryTracker {
-    private val outstanding = mutableMapOf<String, Int>()
+class ReplyRouter {
+    private val outstanding = mutableMapOf<String, ArrayDeque<SentKind>>()
 
     @Synchronized
-    fun sent(commandName: String) {
-        outstanding[commandName] = (outstanding[commandName] ?: 0) + 1
+    fun sent(commandName: String, kind: SentKind) {
+        outstanding.getOrPut(commandName) { ArrayDeque() }.addLast(kind)
     }
 
-    /** True, and consumed, if a query for [commandName] was outstanding. */
+    /** The send never reached the projector: forget the newest outstanding send of that kind. */
     @Synchronized
-    fun answered(commandName: String): Boolean {
-        val count = outstanding[commandName] ?: return false
-        if (count <= 1) outstanding.remove(commandName) else outstanding[commandName] = count - 1
-        return true
+    fun unsent(commandName: String, kind: SentKind) {
+        val queue = outstanding[commandName] ?: return
+        val index = queue.lastIndexOf(kind)
+        if (index >= 0) queue.removeAt(index)
+        if (queue.isEmpty()) outstanding.remove(commandName)
+    }
+
+    /** Which send this reply answers, or null if the app wasn't expecting one (e.g. Power On's retries). */
+    @Synchronized
+    fun reply(commandName: String): SentKind? {
+        val queue = outstanding[commandName] ?: return null
+        val kind = queue.removeFirst()
+        if (queue.isEmpty()) outstanding.remove(commandName)
+        return kind
     }
 
     @Synchronized

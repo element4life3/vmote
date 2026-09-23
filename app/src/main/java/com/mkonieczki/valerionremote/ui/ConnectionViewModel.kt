@@ -11,9 +11,10 @@ import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
-import com.mkonieczki.valerionremote.net.QueryTracker
 import com.mkonieczki.valerionremote.net.Reading
 import com.mkonieczki.valerionremote.net.Recovery
+import com.mkonieczki.valerionremote.net.ReplyRouter
+import com.mkonieczki.valerionremote.net.SentKind
 import com.mkonieczki.valerionremote.net.commandName
 import com.mkonieczki.valerionremote.net.pruneStale
 import com.mkonieczki.valerionremote.net.query
@@ -58,7 +59,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val uiState: StateFlow<ConnectionUiState> = _uiState.asStateFlow()
 
     // One recovery search at a time: several commands can fail together, and several
-    // simultaneous searches would be six copies of the same three-second broadcast.
+    // simultaneous searches would be several copies of the same three-second broadcast.
     private val recoveryMutex = Mutex()
 
     private val _errorEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -82,7 +83,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         .map { readings -> readings.mapValues { it.value.value } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    private val queryTracker = QueryTracker()
+    private val replyRouter = ReplyRouter()
     private var pollJob: Job? = null
     private var pollQueries: List<AwolCommand> = emptyList()
 
@@ -91,15 +92,18 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             connection.responses.collect { response ->
                 when (response) {
                     is AwolResponse.Error ->
-                        // An error answering one of our own background queries (e.g. ERR3 for a
-                        // setting that isn't available right now) just means "unknown".
-                        if (queryTracker.answered(response.command)) {
+                        // Replies come back in send order on the one session, so this is routed
+                        // to the oldest outstanding send of that name: a background query's error
+                        // (e.g. ERR3 for a setting that isn't available right now) just means
+                        // "unknown" and stays silent; a set command's error, or one nothing was
+                        // expecting, is shown.
+                        if (replyRouter.reply(response.command) == SentKind.QUERY) {
                             _readings.update { it - response.command }
                         } else {
                             _errorEvents.tryEmit("${response.command}: ${response.message}")
                         }
                     is AwolResponse.Success -> {
-                        queryTracker.answered(response.command)
+                        replyRouter.reply(response.command)
                         // "OK" acknowledges a set command; it isn't a reading of anything.
                         if (response.value != "OK") {
                             val reading = Reading(response.value, SystemClock.elapsedRealtime())
@@ -156,7 +160,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             }
             pollJob?.cancel()
             pollJob = null
-            queryTracker.clear()
+            replyRouter.clear()
             _readings.value = emptyMap()
             _uiState.value = ConnectionUiState.Disconnected
         }
@@ -164,11 +168,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun sendCommand(command: AwolCommand) {
         viewModelScope.launch {
+            val name = command.commandName
+            replyRouter.sent(name, SentKind.SETTING)
             try {
                 if (!sendOrRecover(command)) {
+                    replyRouter.unsent(name, SentKind.SETTING)
                     _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
                 }
             } catch (e: ProjectorPasswordRequiredException) {
+                replyRouter.unsent(name, SentKind.SETTING)
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
             }
         }
@@ -308,7 +316,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun stopPolling(job: Job) {
         job.cancel()
-        if (pollJob === job) pollJob = null
+        if (pollJob === job) {
+            pollJob = null
+            pollQueries = emptyList()
+        }
     }
 
     /** One poll round right now, e.g. for pull-to-refresh. */
@@ -319,6 +330,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private suspend fun pollOnce(queries: List<AwolCommand>) {
         if (uiState.value !is ConnectionUiState.Connected) return
+        // Drop anything already too old to trust before this round adds to it, not just after.
+        _readings.update { pruneStale(it, SystemClock.elapsedRealtime()) }
         // Stop at the first failure: an unreachable projector would otherwise cost a connect
         // timeout per query, every round.
         for (query in queries) {
@@ -331,21 +344,25 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // projector is simply off the network, and the keys going dark says so.
     private suspend fun quietQuery(query: AwolCommand): Boolean {
         val name = query.commandName
-        queryTracker.sent(name)
+        replyRouter.sent(name, SentKind.QUERY)
         val sent = trySend(query)
-        if (!sent) queryTracker.answered(name)
+        if (!sent) replyRouter.unsent(name, SentKind.QUERY)
         return sent
     }
 
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */
     fun sendSetting(command: AwolCommand) {
         viewModelScope.launch {
+            val name = command.commandName
+            replyRouter.sent(name, SentKind.SETTING)
             try {
                 if (!sendOrRecover(command)) {
+                    replyRouter.unsent(name, SentKind.SETTING)
                     _errorEvents.tryEmit("Can't reach projector — check Wi-Fi")
                     return@launch
                 }
             } catch (e: ProjectorPasswordRequiredException) {
+                replyRouter.unsent(name, SentKind.SETTING)
                 _errorEvents.tryEmit("The projector requires a password, which this app doesn't support")
                 return@launch
             }
