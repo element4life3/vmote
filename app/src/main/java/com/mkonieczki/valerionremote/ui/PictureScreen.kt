@@ -35,11 +35,13 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                // Stretches the content (not just the viewport) to fill tall screens like the
-                // Fold's; still scrolls normally when the content is taller than this.
-                .heightIn(min = maxHeight)
+                // Folded, there are four stacked panels to spread across tall screens like the
+                // Fold's cover screen, so the content is stretched to fill (still scrolls
+                // normally when taller than that); unfolded, the two-column block stays
+                // top-aligned instead of floating in the middle of the inner screen.
+                .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
                 .padding(if (wide) 20.dp else 16.dp),
-            verticalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
         ) {
             if (wide) {
                 // Two columns so every group is visible at once on the inner screen.
