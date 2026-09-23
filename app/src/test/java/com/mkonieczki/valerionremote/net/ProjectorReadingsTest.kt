@@ -1,0 +1,121 @@
+package com.mkonieczki.valerionremote.net
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// Everything the redesigned tabs decide from the projector's replies: which key is lit, which
+// picture-mode group is playing, what one −/+ press sends, and when a reading is too old to trust.
+class ProjectorReadingsTest {
+
+    @Test
+    fun `a command's name and parameter are split out of its code`() {
+        assertEquals("PICT", AwolCommands.PICTURE_MODES_DOLBY_VISION[1].commandName)
+        assertEquals("Dolby Vision Dark", AwolCommands.PICTURE_MODES_DOLBY_VISION[1].parameter)
+        assertEquals("INPT", AwolCommands.INPUT_HDMI1.commandName)
+        assertEquals("31", AwolCommands.INPUT_HDMI1.parameter)
+        assertEquals("", AwolCommands.SEARCH.parameter)
+    }
+
+    @Test
+    fun `a setting's query asks for the same thing`() {
+        assertEquals("%1INPT ?", AwolCommands.INPUT_HDMI1.query.code)
+        assertEquals("%3LASL ?", AwolCommands.laserLuminance(7).query.code)
+        assertEquals("%3PICT ?", AwolCommands.PICTURE_MODES_SDR[0].query.code)
+    }
+
+    @Test
+    fun `a key is lit when the reading matches its parameter`() {
+        val readings = mapOf("PICT" to "Dolby Vision Dark", "ENBL" to "2", "INPT" to "30")
+        assertTrue(isActive(AwolCommands.PICTURE_MODES_DOLBY_VISION[1], readings))
+        assertFalse(isActive(AwolCommands.PICTURE_MODES_DOLBY_VISION[0], readings))
+        assertTrue(isActive(AwolCommands.ENHANCED_BLACK_LEVELS[2], readings))
+        assertTrue(isActive(AwolCommands.INPUT_HOME, readings))
+        assertFalse(isActive(AwolCommands.INPUT_HDMI1, readings))
+    }
+
+    @Test
+    fun `nothing is lit without a reading, and queries are never lit`() {
+        assertFalse(isActive(AwolCommands.INPUT_HOME, emptyMap()))
+        assertFalse(isActive(AwolCommands.INPUT_QUERY, mapOf("INPT" to "?")))
+    }
+
+    @Test
+    fun `the picture-mode group comes from the mode's name`() {
+        assertEquals(PictureGroup.DOLBY_VISION, pictureGroupOf("Dolby Vision Dark", null))
+        assertEquals(PictureGroup.HDR10_PLUS, pictureGroupOf("HDR10+ Game", null))
+        assertEquals(PictureGroup.HDR, pictureGroupOf("HDR Theater", null))
+        assertEquals(PictureGroup.HDR, pictureGroupOf("IMAX Mode", null))
+        assertEquals(PictureGroup.SDR, pictureGroupOf("Theater", null))
+        assertEquals(PictureGroup.SDR, pictureGroupOf("FILMMAKER MODE", null))
+    }
+
+    @Test
+    fun `without a picture mode, Dolby Vision is recognised from the signal`() {
+        // HDR format field 4 = Dolby Vision, confirmed on the user's projector 2026-09-23.
+        assertEquals(PictureGroup.DOLBY_VISION, pictureGroupOf(null, "3840*2160p@25Hz 3 2 0 4 0"))
+        assertEquals(PictureGroup.DOLBY_VISION, pictureGroupOf("Something new", "3840*2160p@25Hz 3 2 0 4 0"))
+    }
+
+    @Test
+    fun `an unknown group is null rather than a guess`() {
+        assertNull(pictureGroupOf(null, null))
+        assertNull(pictureGroupOf(null, "3840*2160p@60Hz 1 10 2 1 1"))
+        assertNull(pictureGroupOf("Something new", null))
+    }
+
+    @Test
+    fun `every picture group lists the matching commands`() {
+        assertEquals(AwolCommands.PICTURE_MODES_SDR, PictureGroup.SDR.modes)
+        assertEquals(AwolCommands.PICTURE_MODES_DOLBY_VISION, PictureGroup.DOLBY_VISION.modes)
+        assertEquals("HDR10+", PictureGroup.HDR10_PLUS.label)
+    }
+
+    @Test
+    fun `a luminance press moves one step`() {
+        assertEquals(8, steppedLuminance("7", +1))
+        assertEquals(6, steppedLuminance("7", -1))
+    }
+
+    @Test
+    fun `a luminance press at the end of the range sends nothing`() {
+        assertNull(steppedLuminance("10", +1))
+        assertNull(steppedLuminance("0", -1))
+    }
+
+    @Test
+    fun `a luminance press with no reading sends nothing`() {
+        assertNull(steppedLuminance(null, +1))
+        assertNull(steppedLuminance("ERR3", +1))
+    }
+
+    @Test
+    fun `readings older than ten seconds are dropped`() {
+        val readings = mapOf(
+            "INPT" to Reading("31", receivedAtMs = 0L),
+            "PICT" to Reading("Vivid", receivedAtMs = 1L),
+        )
+        assertEquals(readings, pruneStale(readings, nowMs = 10_000L))
+        assertEquals(setOf("PICT"), pruneStale(readings, nowMs = 10_001L).keys)
+    }
+
+    @Test
+    fun `a reply answers an outstanding query once`() {
+        val tracker = QueryTracker()
+        tracker.sent("PICT")
+        assertTrue(tracker.answered("PICT"))
+        assertFalse(tracker.answered("PICT"))
+    }
+
+    @Test
+    fun `replies nobody asked for are not query answers`() {
+        val tracker = QueryTracker()
+        assertFalse(tracker.answered("PICT"))
+        tracker.sent("PICT")
+        tracker.sent("PICT")
+        tracker.clear()
+        assertFalse(tracker.answered("PICT"))
+    }
+}
