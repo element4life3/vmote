@@ -1,72 +1,99 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
+import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.isActive
+import com.mkonieczki.valerionremote.net.pictureGroupOf
+import com.mkonieczki.valerionremote.ui.components.KeyGrid
+import com.mkonieczki.valerionremote.ui.components.RecessedPanel
+import com.mkonieczki.valerionremote.ui.components.TextKey
+
+private val PictureQueries = listOf(AwolCommands.PICTURE_MODE_QUERY, AwolCommands.SIGNAL_INFO_QUERY)
 
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {
+    PollWhileVisible(viewModel, PictureQueries)
+    val readings by viewModel.statusValues.collectAsState()
+    val nowPlaying = pictureGroupOf(readings["PICT"], readings["SINF"])
+
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= WideLayoutMinWidth) {
-            WidePictureLayout(viewModel)
-        } else {
-            CompactPictureLayout(viewModel)
+        val wide = maxWidth >= WideLayoutMinWidth
+        val panel: @Composable (PictureGroup) -> Unit = { group ->
+            ModeGroupPanel(viewModel, group, readings, playing = group == nowPlaying, wide = wide)
         }
-    }
-}
-
-@Composable
-private fun CompactPictureLayout(viewModel: ConnectionViewModel) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        PictureModeGroup("SDR", AwolCommands.PICTURE_MODES_SDR, viewModel)
-        PictureModeGroup("HDR", AwolCommands.PICTURE_MODES_HDR, viewModel)
-        PictureModeGroup("HDR10+", AwolCommands.PICTURE_MODES_HDR10_PLUS, viewModel)
-        PictureModeGroup("Dolby Vision", AwolCommands.PICTURE_MODES_DOLBY_VISION, viewModel)
-    }
-}
-
-// Same four groups as the compact layout, split into two columns so neither is stuck three
-// FlowRow-wraps deep on a wide screen. Each Column's own children (Text + FlowRow) don't use
-// height weights, so nesting them under the shared verticalScroll here is safe.
-@Composable
-private fun WidePictureLayout(viewModel: ConnectionViewModel) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                PictureModeGroup("SDR", AwolCommands.PICTURE_MODES_SDR, viewModel)
-                PictureModeGroup("HDR10+", AwolCommands.PICTURE_MODES_HDR10_PLUS, viewModel)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                PictureModeGroup("HDR", AwolCommands.PICTURE_MODES_HDR, viewModel)
-                PictureModeGroup("Dolby Vision", AwolCommands.PICTURE_MODES_DOLBY_VISION, viewModel)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                // Stretches the content (not just the viewport) to fill tall screens like the
+                // Fold's; still scrolls normally when the content is taller than this.
+                .heightIn(min = maxHeight)
+                .padding(if (wide) 20.dp else 16.dp),
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            if (wide) {
+                // Two columns so every group is visible at once on the inner screen.
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        panel(PictureGroup.SDR)
+                        panel(PictureGroup.HDR10_PLUS)
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        panel(PictureGroup.HDR)
+                        panel(PictureGroup.DOLBY_VISION)
+                    }
+                }
+            } else {
+                PictureGroup.entries.forEach { panel(it) }
             }
         }
     }
 }
 
+// The group matching what's playing is outlined and tagged; its active mode is lit. Every group
+// stays pressable, since the reading can lag the content by a few seconds.
 @Composable
-private fun PictureModeGroup(title: String, modes: List<AwolCommand>, viewModel: ConnectionViewModel) {
-    Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        modes.forEach { command ->
-            FilterChip(selected = false, onClick = { viewModel.sendCommand(command) }, label = { Text(command.label) })
+private fun ModeGroupPanel(
+    viewModel: ConnectionViewModel,
+    group: PictureGroup,
+    readings: Map<String, String>,
+    playing: Boolean,
+    wide: Boolean,
+) {
+    val fourModes = group.modes.size == 4
+    val columns = when {
+        wide && fourModes -> 2
+        fourModes -> 4
+        else -> 3
+    }
+    RecessedPanel(
+        label = group.label,
+        tag = if (playing) "● Now playing" else null,
+        highlighted = playing,
+    ) {
+        KeyGrid(
+            group.modes.energySavingLast(),
+            columns = columns,
+            span = { if (it.label == "Energy Saving") columns else 1 },
+            spacing = if (wide) 10.dp else 7.dp,
+        ) { command, keyModifier ->
+            TextKey(
+                command.label,
+                { viewModel.sendSetting(command) },
+                keyModifier,
+                active = isActive(command, readings),
+                height = if (wide) 56.dp else 34.dp,
+            )
         }
     }
 }
