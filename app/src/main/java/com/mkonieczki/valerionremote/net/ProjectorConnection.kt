@@ -41,10 +41,13 @@ class ProjectorConnection(
     // into a connection the projector is closing can "succeed" and never be answered.
     private val sessionIdleLimitMs: Long = 25_000
 ) {
-    private class Session(val socket: Socket) {
+    private class Session(val socket: Socket, val id: Long) {
         @Volatile var alive = true
         @Volatile var lastWriteAt = System.currentTimeMillis()
     }
+
+    // Numbers sessions for SendReceipt/dropSession. Written under sessionMutex.
+    private var sessionsOpened = 0L
 
     // Written under sessionMutex; volatile because disconnect() and the listener threads
     // read them without it.
@@ -68,7 +71,12 @@ class ProjectorConnection(
         }
     }
 
-    suspend fun send(command: AwolCommand) = withContext(Dispatchers.IO) {
+    /**
+     * Writes [command], opening a session first if there isn't a live one. The receipt says
+     * which session it went out on, and whether that session was opened (greeted with
+     * "PJLINK 0") for this send — a sign of life that a write into a reused session isn't.
+     */
+    suspend fun send(command: AwolCommand): SendReceipt = withContext(Dispatchers.IO) {
         // IOException, not IllegalStateException: callers guard sends with catch(IOException)
         // and a background-thread crash is far worse than a "can't reach projector" message.
         val bytes = (command.code + "\r").toByteArray(Charsets.US_ASCII)
@@ -76,25 +84,33 @@ class ProjectorConnection(
             val address = target ?: throw IOException("Not connected")
             // Failing to open a session propagates as-is: retrying an unreachable projector
             // would only double the wait for the error.
-            val current = openSession(address)
+            val reused = session?.takeIf { it.isUsable() }
+            val current = reused ?: openSession(address)
             try {
                 write(current, bytes)
+                SendReceipt(current.id, openedSession = reused == null)
             } catch (e: IOException) {
                 // The session died between the liveness check and the write. One retry on a
                 // fresh session.
                 closeSession()
-                write(openSession(address), bytes)
+                val fresh = openSession(address)
+                write(fresh, bytes)
+                SendReceipt(fresh.id, openedSession = true)
             }
         }
     }
 
     /**
-     * Closes the current session, keeping the address, so the next send opens a fresh one. For
+     * Closes session [sessionId] if it's still the current one, keeping the address, so the next
+     * send opens a fresh one. Under the session lock, so it can't cut off a send mid-write. For
      * a session that stopped answering: a projector that drops off the network without FIN/RST
      * leaves writes "succeeding" into the kernel buffer for minutes, where a fresh connect
      * fails within the connect timeout.
      */
-    fun dropSession() = closeSession()
+    suspend fun dropSession(sessionId: Long) = sessionMutex.withLock {
+        // Only the session that went quiet: a newer one may already be carrying other sends.
+        if (session?.id == sessionId) closeSession()
+    }
 
     fun disconnect() {
         target = null
@@ -108,13 +124,14 @@ class ProjectorConnection(
         activeSession.lastWriteAt = System.currentTimeMillis()
     }
 
-    // Caller holds sessionMutex.
+    // Whether a send can reuse this session: alive, and not about to hit the projector's idle
+    // hang-up. Caller holds sessionMutex.
+    private fun Session.isUsable(): Boolean =
+        alive && System.currentTimeMillis() - lastWriteAt < sessionIdleLimitMs
+
+    // Caller holds sessionMutex. Always opens a new session, closing any current one.
     private fun openSession(address: InetSocketAddress): Session {
-        session?.let { current ->
-            val idleFor = System.currentTimeMillis() - current.lastWriteAt
-            if (current.alive && idleFor < sessionIdleLimitMs) return current
-            closeSession()
-        }
+        closeSession()
 
         val socket = Socket()
         try {
@@ -129,7 +146,7 @@ class ProjectorConnection(
             }
             // From here the listener polls, so it can notice a cancelled scope (see listen()).
             socket.soTimeout = LISTEN_POLL_TIMEOUT_MS
-            val opened = Session(socket)
+            val opened = Session(socket, ++sessionsOpened)
             session = opened
             scope.launch(Dispatchers.IO) { listen(opened, input) }
             return opened
@@ -192,3 +209,6 @@ class ProjectorConnection(
         }
     }
 }
+
+/** Which session a send went out on, and whether it was opened for that send (see send). */
+data class SendReceipt(val sessionId: Long, val openedSession: Boolean)

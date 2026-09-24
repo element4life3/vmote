@@ -178,30 +178,61 @@ class ProjectorAvailabilityTest {
 
     // --- Poll rounds are decided by replies, not by writes ---
 
+    private fun verdict(
+        wroteAtMs: Long? = 1_000L,
+        freshSession: Boolean = false,
+        lastReplyAtMs: Long? = null,
+        nowMs: Long = 1_000L + REPLY_TIMEOUT_MS,
+    ) = pollRoundVerdict(wroteAtMs, freshSession, lastReplyAtMs, nowMs)
+
     @Test
-    fun `a round whose write failed is FAILED at once`() {
-        assertEquals(FAILED, pollRoundOutcome(wroteAtMs = null, lastReplyAtMs = 900L, nowMs = 1_000L))
+    fun `a round whose send failed is FAILED at once`() {
+        // Includes a reconnect that failed: that fails within the connect timeout.
+        assertEquals(RoundVerdict.FAILED, verdict(wroteAtMs = null, lastReplyAtMs = 900L, nowMs = 1_000L))
     }
 
     @Test
     fun `a reply at or after the round's write is SUCCEEDED`() {
-        assertEquals(SUCCEEDED, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = 1_000L, nowMs = 1_010L))
-        assertEquals(SUCCEEDED, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = 1_050L, nowMs = 1_060L))
+        assertEquals(RoundVerdict.SUCCEEDED, verdict(lastReplyAtMs = 1_000L, nowMs = 1_010L))
+        assertEquals(RoundVerdict.SUCCEEDED, verdict(lastReplyAtMs = 1_050L, nowMs = 1_060L))
     }
 
     @Test
     fun `no reply yet within the reply timeout is undecided`() {
-        assertEquals(null, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = null, nowMs = 1_000L + REPLY_TIMEOUT_MS - 1))
+        assertEquals(null, verdict(nowMs = 1_000L + REPLY_TIMEOUT_MS - 1))
+        assertEquals(null, verdict(freshSession = true, nowMs = 1_000L + REPLY_TIMEOUT_MS - 1))
     }
 
     @Test
-    fun `a dead reused session - the write went out but nothing replied - is FAILED`() {
-        // The projector went silent without FIN/RST: writes keep landing in the kernel buffer,
-        // and the last reply is from an earlier round.
-        val wroteAt = 50_000L
-        val lastReply = wroteAt - 3_000L
-        assertEquals(FAILED, pollRoundOutcome(wroteAt, lastReply, nowMs = wroteAt + REPLY_TIMEOUT_MS))
-        assertEquals(FAILED, pollRoundOutcome(wroteAt, lastReplyAtMs = null, nowMs = wroteAt + REPLY_TIMEOUT_MS))
+    fun `a late reply after the timeout still counts once it has arrived`() {
+        // Slow but alive (e.g. negotiating HDMI): the reply came after 3 s, before the decision.
+        assertEquals(RoundVerdict.SUCCEEDED, verdict(lastReplyAtMs = 1_000L + REPLY_TIMEOUT_MS + 500, nowMs = 1_000L + REPLY_TIMEOUT_MS + 600))
+    }
+
+    @Test
+    fun `the first unanswered round on a reused session only reconnects`() {
+        // Maybe dead (no FIN/RST: writes land in the kernel buffer), maybe just slow; the next
+        // round's reconnect decides. The last reply is from an earlier round.
+        assertEquals(RoundVerdict.RECONNECT, verdict(freshSession = false, lastReplyAtMs = 1_000L - 3_000L))
+        assertEquals(RoundVerdict.RECONNECT, verdict(freshSession = false, lastReplyAtMs = null))
+    }
+
+    @Test
+    fun `reconnect succeeds - the fresh session is not Off before its replies are due`() {
+        assertEquals(null, verdict(freshSession = true, nowMs = 1_000L + 100))
+        assertEquals(RoundVerdict.SUCCEEDED, verdict(freshSession = true, lastReplyAtMs = 1_020L, nowMs = 1_030L))
+    }
+
+    @Test
+    fun `reconnect fails - Off`() {
+        assertEquals(RoundVerdict.FAILED, verdict(wroteAtMs = null, freshSession = false))
+    }
+
+    @Test
+    fun `connects but never answers - FAILED after the fresh session's round goes unanswered`() {
+        // The greeting says something is there, but a projector that never answers commands
+        // must still end up Off: a greeting alone is "not failed", never SUCCEEDED.
+        assertEquals(RoundVerdict.FAILED, verdict(freshSession = true, lastReplyAtMs = 1_000L - 3_000L))
     }
 
     @Test

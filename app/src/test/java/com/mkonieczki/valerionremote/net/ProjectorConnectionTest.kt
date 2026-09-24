@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.Closeable
@@ -158,11 +159,60 @@ class ProjectorConnectionTest {
                 firstCommand to secondCommand
             }
 
-            connection.send(AwolCommands.POWER_QUERY)
-            connection.dropSession()
-            connection.send(AwolCommands.INPUT_QUERY)
+            val first = connection.send(AwolCommands.POWER_QUERY)
+            connection.dropSession(first.sessionId)
+            val second = connection.send(AwolCommands.INPUT_QUERY)
 
             assertEquals("%1POWR ?\r" to "%1INPT ?\r", projectorSide.await())
+            assertTrue(first.openedSession)
+            assertTrue(second.openedSession)
+            assertTrue(first.sessionId != second.sessionId)
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a send on a live session reuses it and says so`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) {
+                fake.accept().use { fake.readCommand(it) + fake.readCommand(it) }
+            }
+
+            val first = connection.send(AwolCommands.POWER_QUERY)
+            val second = connection.send(AwolCommands.INPUT_QUERY)
+
+            assertEquals("%1POWR ?\r%1INPT ?\r", projectorSide.await())
+            assertTrue(first.openedSession)
+            assertFalse(second.openedSession)
+            assertEquals(first.sessionId, second.sessionId)
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `dropping a session that was already replaced leaves the current one alone`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) {
+                val first = fake.accept()
+                fake.readCommand(first)
+                // Second session carries both later commands only if the stale drop missed it.
+                val result = fake.accept().use { fake.readCommand(it) + fake.readCommand(it) }
+                first.close()
+                result
+            }
+
+            val old = connection.send(AwolCommands.POWER_QUERY)
+            connection.dropSession(old.sessionId)
+            connection.send(AwolCommands.INPUT_QUERY)
+            connection.dropSession(old.sessionId)  // stale: must not close the new session
+            val third = connection.send(AwolCommands.PICTURE_MODE_QUERY)
+
+            assertEquals("%1INPT ?\r%3PICT ?\r", projectorSide.await())
+            assertFalse(third.openedSession)
             connection.disconnect()
         }
     }

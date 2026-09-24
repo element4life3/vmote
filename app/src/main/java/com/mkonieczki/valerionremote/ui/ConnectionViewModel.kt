@@ -13,7 +13,9 @@ import com.mkonieczki.valerionremote.net.LocalNetworkMonitor
 import com.mkonieczki.valerionremote.net.PollOutcome
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.net.REPLY_TIMEOUT_MS
-import com.mkonieczki.valerionremote.net.pollRoundOutcome
+import com.mkonieczki.valerionremote.net.RoundVerdict
+import com.mkonieczki.valerionremote.net.SendReceipt
+import com.mkonieczki.valerionremote.net.pollRoundVerdict
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.Reading
@@ -150,6 +152,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     init {
         viewModelScope.launch {
             connection.responses.collect { response ->
+                // A reply before this connection wrote anything is a straggler from the session
+                // connectTo/disconnect just closed: it's about the previous projector (or the
+                // previous address), so it must neither light a key nor say anything is there.
+                if (!wroteSinceReset) return@collect
                 // Replies come back in send order on the one session, so each is routed to the
                 // oldest outstanding send of its name; replyEffect decides what that means.
                 val command = when (response) {
@@ -161,12 +167,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 // Any line at all, even an error, means the projector is there. Not the end of
                 // Waking, though: that takes it reporting power on (see projectorAvailability).
-                // A reply before this connection wrote anything is a straggler from the session
-                // connectTo/disconnect just closed, and says nothing about this one.
-                if (wroteSinceReset) {
-                    lastReplyAtMs = SystemClock.elapsedRealtime()
-                    _pollOutcome.value = PollOutcome.SUCCEEDED
-                }
+                lastReplyAtMs = SystemClock.elapsedRealtime()
+                _pollOutcome.value = PollOutcome.SUCCEEDED
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -247,7 +249,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         wroteSinceReset = false
         wakeWindowJob?.cancel()
         _wake.value = null
-        _readings.update { it - POWER_READING }
+        // Nothing read from the previous projector carries over, and its unanswered sends
+        // mustn't claim this one's replies.
+        _readings.value = emptyMap()
+        replyRouter.clear()
     }
 
     // Called once a send has actually gone out; see wroteSinceReset.
@@ -341,13 +346,17 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     // A successful write stamps the send's reply-router entry (registered by the caller as
     // [kind]), so its reply timeout counts from now, not from however long it waited to get out.
-    private suspend fun trySend(command: AwolCommand, kind: SentKind): Boolean = try {
-        connection.send(command)
+    private suspend fun trySend(command: AwolCommand, kind: SentKind): Boolean =
+        trySendWithReceipt(command, kind) != null
+
+    // trySend, returning the connection's receipt (null if it didn't go out).
+    private suspend fun trySendWithReceipt(command: AwolCommand, kind: SentKind): SendReceipt? = try {
+        val receipt = connection.send(command)
         noteWrite()
         replyRouter.written(command.commandName, kind)
-        true
+        receipt
     } catch (e: IOException) {
-        false
+        null
     } catch (e: CancellationException) {
         // A poll stopped while this waited to go out, or just after it went. Which, we can't
         // tell; stamped, the entry ages out like any send, where unstamped it never would.
@@ -495,51 +504,68 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Stamped before the send, not after: on the LAN the reply can be collected before
         // this coroutine resumes from the write, and must still count as answering it.
         var firstWroteAt: Long? = null
+        var firstReceipt: SendReceipt? = null
         for ((index, query) in queries.withIndex()) {
             val startedAt = SystemClock.elapsedRealtime()
-            val sent = quietQuery(query)
-            if (index == 0 && sent) firstWroteAt = startedAt
-            if (!sent) break
+            val receipt = quietQuery(query) ?: break
+            if (index == 0) {
+                firstWroteAt = startedAt
+                firstReceipt = receipt
+            }
         }
         _readings.update { pruneStale(it, SystemClock.elapsedRealtime(), keep = KEEP_POWER) }
         if (queries.isEmpty()) return
         val wroteAt = firstWroteAt
-        if (wroteAt == null) {
-            decideRound(generation, wroteAtMs = null)
+        if (wroteAt == null || firstReceipt == null) {
+            decideRound(generation, wroteAtMs = null, receipt = null)
         } else {
             // Replies decide the round (the collector marks SUCCEEDED as they come); what's
             // left is a round nothing answered within the reply timeout. Decided on its own so
-            // the next round's wait isn't added to it.
+            // the next round's wait isn't added to it — and before the next round's send, so a
+            // reconnect it asks for happens in that send.
             viewModelScope.launch {
                 delay(REPLY_TIMEOUT_MS)
-                decideRound(generation, wroteAt)
+                decideRound(generation, wroteAt, firstReceipt)
             }
         }
     }
 
-    // Settles a poll round whose first send went out at [wroteAtMs] (null: it didn't).
-    private fun decideRound(generation: Int, wroteAtMs: Long?) {
+    // Settles a poll round whose first send started at [wroteAtMs] and went out as [receipt]
+    // (both null: it didn't go out). See pollRoundVerdict.
+    private suspend fun decideRound(generation: Int, wroteAtMs: Long?, receipt: SendReceipt?) {
         if (generation != pollGeneration) return
         val now = SystemClock.elapsedRealtime()
-        val outcome = pollRoundOutcome(wroteAtMs, lastReplyAtMs, now) ?: return
-        if (outcome == PollOutcome.FAILED) {
-            _pollOutcome.value = PollOutcome.FAILED
-            // A write that went out and was never answered: the session is dead but doesn't
-            // know it. Reconnecting makes the next send fail fast instead of vanishing.
-            if (wroteAtMs != null) connection.dropSession()
+        val verdict = pollRoundVerdict(
+            wroteAtMs = wroteAtMs,
+            freshSession = receipt?.openedSession == true,
+            lastReplyAtMs = lastReplyAtMs,
+            nowMs = now,
+        ) ?: return
+        when (verdict) {
+            RoundVerdict.SUCCEEDED -> Unit  // the collector already said so
+            RoundVerdict.FAILED -> _pollOutcome.value = PollOutcome.FAILED
+            // Dead or just slow: not Off yet. The next round's send reconnects, and that
+            // round decides — a failed connect in the connect timeout, a silent fresh session
+            // after the reply timeout.
+            RoundVerdict.RECONNECT -> {
+                if (receipt != null) connection.dropSession(receipt.sessionId)
+                // Undecided still: the power reading stays until a round is.
+                return
+            }
         }
         // Decided: now the power reading can age out like the rest.
         _readings.update { pruneStale(it, now) }
     }
 
     // Background reads never show an error and never start an address search: in standby the
-    // projector is simply off the network, and the keys going dark says so.
-    private suspend fun quietQuery(query: AwolCommand): Boolean {
+    // projector is simply off the network, and the keys going dark says so. Null if it
+    // didn't go out.
+    private suspend fun quietQuery(query: AwolCommand): SendReceipt? {
         val name = query.commandName
         replyRouter.sent(name, SentKind.QUERY)
-        val sent = trySend(query, SentKind.QUERY)
-        if (!sent) replyRouter.unsent(name, SentKind.QUERY)
-        return sent
+        val receipt = trySendWithReceipt(query, SentKind.QUERY)
+        if (receipt == null) replyRouter.unsent(name, SentKind.QUERY)
+        return receipt
     }
 
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */

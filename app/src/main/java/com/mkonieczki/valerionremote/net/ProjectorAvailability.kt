@@ -94,21 +94,40 @@ fun projectorAvailability(
         else -> ProjectorAvailability.Unknown
     }
 }
+/** What to do about a poll round once it can be judged; see [pollRoundVerdict]. */
+enum class RoundVerdict {
+    /** The projector replied after the round's first send. */
+    SUCCEEDED,
+    /** Nothing there: the send failed (no connect or greeting), or a session opened for this
+     *  round answered nothing. */
+    FAILED,
+    /** Unanswered on a reused session: dead (no FIN/RST, writes land in the kernel buffer) or
+     *  just slow. Drop the session and let the next round's reconnect decide. */
+    RECONNECT,
+}
+
 /**
- * How a poll round went, decided by replies, not writes: a write can "succeed" into a session
- * whose projector has silently gone (standby with the network off, mains cut) and never answer.
- * [wroteAtMs] is when the round's first send went out (null if it failed), [lastReplyAtMs] when
- * the projector last replied to anything (null if never). Null result: not decided yet, still
- * inside the reply timeout.
+ * How a poll round went, decided by replies, not writes. [wroteAtMs] is when the round's first
+ * send started (null if it failed), [freshSession] whether that send opened (and was greeted
+ * on) a new session, [lastReplyAtMs] when the projector last replied to anything. Null: not
+ * decided yet, still inside the reply timeout.
+ *
+ * A greeting alone is only "not failed", never SUCCEEDED: it makes an unanswered round final
+ * (FAILED) instead of worth a reconnect, so a projector that accepts connections but never
+ * answers still ends up Off one round later. A slow reply (e.g. while it negotiates HDMI) costs
+ * a reconnect, not Off; a projector that has truly gone is Off once the reconnect fails, about
+ * reply timeout + connect timeout (~4.5 s) after its last unanswered send.
  */
-fun pollRoundOutcome(
+fun pollRoundVerdict(
     wroteAtMs: Long?,
+    freshSession: Boolean,
     lastReplyAtMs: Long?,
     nowMs: Long,
     replyTimeoutMs: Long = REPLY_TIMEOUT_MS,
-): PollOutcome? = when {
-    wroteAtMs == null -> PollOutcome.FAILED
-    lastReplyAtMs != null && lastReplyAtMs >= wroteAtMs -> PollOutcome.SUCCEEDED
-    nowMs - wroteAtMs >= replyTimeoutMs -> PollOutcome.FAILED
-    else -> null
+): RoundVerdict? = when {
+    wroteAtMs == null -> RoundVerdict.FAILED
+    lastReplyAtMs != null && lastReplyAtMs >= wroteAtMs -> RoundVerdict.SUCCEEDED
+    nowMs - wroteAtMs < replyTimeoutMs -> null
+    freshSession -> RoundVerdict.FAILED
+    else -> RoundVerdict.RECONNECT
 }
