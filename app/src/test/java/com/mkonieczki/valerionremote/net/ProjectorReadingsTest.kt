@@ -102,6 +102,15 @@ class ProjectorReadingsTest {
     }
 
     @Test
+    fun `readings named in keep survive pruning however old`() {
+        val readings = mapOf(
+            "POWR" to Reading("0", receivedAtMs = 0L),
+            "INPT" to Reading("31", receivedAtMs = 0L),
+        )
+        assertEquals(setOf("POWR"), pruneStale(readings, nowMs = 60_000L, keep = setOf("POWR")).keys)
+    }
+
+    @Test
     fun `a set followed by its requery routes SETTING then QUERY`() {
         val router = ReplyRouter()
         router.sent("PICT", SentKind.SETTING)

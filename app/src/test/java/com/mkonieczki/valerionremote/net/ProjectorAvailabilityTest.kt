@@ -175,4 +175,45 @@ class ProjectorAvailabilityTest {
         assertTrue(WakeFailed.blocksPresses)
         assertTrue(WakeFailedNoMac.blocksPresses)
     }
+
+    // --- Poll rounds are decided by replies, not by writes ---
+
+    @Test
+    fun `a round whose write failed is FAILED at once`() {
+        assertEquals(FAILED, pollRoundOutcome(wroteAtMs = null, lastReplyAtMs = 900L, nowMs = 1_000L))
+    }
+
+    @Test
+    fun `a reply at or after the round's write is SUCCEEDED`() {
+        assertEquals(SUCCEEDED, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = 1_000L, nowMs = 1_010L))
+        assertEquals(SUCCEEDED, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = 1_050L, nowMs = 1_060L))
+    }
+
+    @Test
+    fun `no reply yet within the reply timeout is undecided`() {
+        assertEquals(null, pollRoundOutcome(wroteAtMs = 1_000L, lastReplyAtMs = null, nowMs = 1_000L + REPLY_TIMEOUT_MS - 1))
+    }
+
+    @Test
+    fun `a dead reused session - the write went out but nothing replied - is FAILED`() {
+        // The projector went silent without FIN/RST: writes keep landing in the kernel buffer,
+        // and the last reply is from an earlier round.
+        val wroteAt = 50_000L
+        val lastReply = wroteAt - 3_000L
+        assertEquals(FAILED, pollRoundOutcome(wroteAt, lastReply, nowMs = wroteAt + REPLY_TIMEOUT_MS))
+        assertEquals(FAILED, pollRoundOutcome(wroteAt, lastReplyAtMs = null, nowMs = wroteAt + REPLY_TIMEOUT_MS))
+    }
+
+    @Test
+    fun `dead session - Off even after the standby reading has aged out`() {
+        // Before the fix: SUCCEEDED (from writes) + no power reading read as On.
+        assertEquals(Off, availability(lastPoll = FAILED, power = null))
+    }
+
+    @Test
+    fun `resume - the kept standby reading stays Off until the new round decides`() {
+        // POWR survives the pre-round prune (see pruneStale keep), so a SUCCEEDED from before
+        // the pause plus that reading is still Off, not a flash of On.
+        assertEquals(Off, availability(lastPoll = SUCCEEDED, power = "0"))
+    }
 }

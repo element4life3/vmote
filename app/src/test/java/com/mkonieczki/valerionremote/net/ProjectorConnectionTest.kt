@@ -143,6 +143,31 @@ class ProjectorConnectionTest {
     }
 
     @Test
+    fun `a dropped session is replaced on the next send`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+
+            // The fake never hangs up (like a projector that went silent without FIN/RST), so a
+            // second accept() only succeeds if dropSession made the connection open a new one.
+            val projectorSide = async(Dispatchers.IO) {
+                val first = fake.accept()
+                val firstCommand = fake.readCommand(first)
+                val secondCommand = fake.accept().use { fake.readCommand(it) }
+                first.close()
+                firstCommand to secondCommand
+            }
+
+            connection.send(AwolCommands.POWER_QUERY)
+            connection.dropSession()
+            connection.send(AwolCommands.INPUT_QUERY)
+
+            assertEquals("%1POWR ?\r" to "%1INPT ?\r", projectorSide.await())
+            connection.disconnect()
+        }
+    }
+
+    @Test
     fun `a session idle past the limit is replaced before the projector drops it`() = runTest {
         FakeProjector().use { fake ->
             val connection = ProjectorConnection(backgroundScope, sessionIdleLimitMs = 100)

@@ -29,4 +29,11 @@ class UiMessageTest {
             blockedPressMessage(ProjectorAvailability.NoNetwork)
         )
     }
+
+    @Test
+    fun `a message exactly when presses are blocked`() {
+        for (availability in ProjectorAvailability.entries) {
+            assertEquals(availability.name, availability.blocksPresses, blockedPressMessage(availability) != null)
+        }
+    }
 }

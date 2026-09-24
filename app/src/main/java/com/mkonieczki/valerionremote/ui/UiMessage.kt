@@ -12,10 +12,8 @@ data class UiMessage(val text: String, val action: UiAction? = null)
  * What to tell the user instead of sending a key press while [availability] says nothing would
  * answer; null when the press should go through.
  */
-fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when (availability) {
-    ProjectorAvailability.Unknown, ProjectorAvailability.On -> null
-    ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
-    ProjectorAvailability.Off, ProjectorAvailability.Waking, ProjectorAvailability.WakeFailed,
-    ProjectorAvailability.WakeFailedNoMac ->
-        UiMessage("Turn the projector on first", UiAction.PowerOn)
+fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when {
+    !availability.blocksPresses -> null
+    availability == ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
+    else -> UiMessage("Turn the projector on first", UiAction.PowerOn)
 }

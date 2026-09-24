@@ -12,6 +12,8 @@ import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.LocalNetworkMonitor
 import com.mkonieczki.valerionremote.net.PollOutcome
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
+import com.mkonieczki.valerionremote.net.REPLY_TIMEOUT_MS
+import com.mkonieczki.valerionremote.net.pollRoundOutcome
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.Reading
@@ -57,6 +59,7 @@ private const val POLL_INTERVAL_MS = 3_000L
 // The reading that says whether the projector is on (%1POWR ?), by command name.
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
 private const val POWER_ON_READING = "1"
+private val KEEP_POWER = setOf(POWER_READING)
 
 sealed class ConnectionUiState {
     data object Disconnected : ConnectionUiState()
@@ -113,6 +116,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _wake = MutableStateFlow<Wake?>(null)
     // Bumped when Waking's display window ends, so availability is re-derived at that moment.
     private val _wakeWindowTick = MutableStateFlow(0)
+    private var wakeWindowJob: Job? = null
+
+    // When the projector last replied to anything (elapsed realtime), for pollRoundOutcome. Only
+    // replies after this connection's first write count: see noteWrite.
+    @Volatile private var lastReplyAtMs: Long? = null
+    @Volatile private var wroteSinceReset = false
 
     // Bumped by connectTo/disconnect, so a poll round or Power On that finishes after one of
     // those can't overwrite the state that replaced it. wakeAttempt is also bumped per press:
@@ -152,7 +161,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 // Any line at all, even an error, means the projector is there. Not the end of
                 // Waking, though: that takes it reporting power on (see projectorAvailability).
-                _pollOutcome.value = PollOutcome.SUCCEEDED
+                // A reply before this connection wrote anything is a straggler from the session
+                // connectTo/disconnect just closed, and says nothing about this one.
+                if (wroteSinceReset) {
+                    lastReplyAtMs = SystemClock.elapsedRealtime()
+                    _pollOutcome.value = PollOutcome.SUCCEEDED
+                }
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -229,8 +243,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         pollGeneration++
         wakeAttempt++
         _pollOutcome.value = PollOutcome.NONE
+        lastReplyAtMs = null
+        wroteSinceReset = false
+        wakeWindowJob?.cancel()
         _wake.value = null
         _readings.update { it - POWER_READING }
+    }
+
+    // Called once a send has actually gone out; see wroteSinceReset.
+    private fun noteWrite() {
+        wroteSinceReset = true
     }
 
     // While nothing would answer, a key press says so at once instead of spending ~5 s on a
@@ -321,6 +343,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // [kind]), so its reply timeout counts from now, not from however long it waited to get out.
     private suspend fun trySend(command: AwolCommand, kind: SentKind): Boolean = try {
         connection.send(command)
+        noteWrite()
         replyRouter.written(command.commandName, kind)
         true
     } catch (e: IOException) {
@@ -373,7 +396,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Only a reading that arrives after the press can say it woke.
         _readings.update { it - POWER_READING }
         _wake.value = Wake(WakeStatus.WAKING, pressedAt)
-        viewModelScope.launch {
+        wakeWindowJob?.cancel()
+        wakeWindowJob = viewModelScope.launch {
             delay(WAKE_DISPLAY_WINDOW_MS)
             _wakeWindowTick.update { it + 1 }
         }
@@ -406,6 +430,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 replyRouter.sent(name, SentKind.SETTING)
                 try {
                     connection.send(AwolCommands.POWER_ON)
+                    noteWrite()
                     replyRouter.written(name, SentKind.SETTING)
                 } catch (e: IOException) {
                     replyRouter.unsent(name, SentKind.SETTING)
@@ -462,18 +487,49 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         if (uiState.value !is ConnectionUiState.Connected) return
         val generation = pollGeneration
         // Drop anything already too old to trust before this round adds to it, not just after.
-        _readings.update { pruneStale(it, SystemClock.elapsedRealtime()) }
+        // Except the power reading: until this round is decided it's what availability rests on,
+        // and dropping it first (e.g. on resume) would read as On for as long as the send took.
+        _readings.update { pruneStale(it, SystemClock.elapsedRealtime(), keep = KEEP_POWER) }
         // Stop at the first failure: an unreachable projector would otherwise cost a connect
-        // timeout per query, every round. The first send decides the round: it opens (or
-        // reuses) the session, so getting out means the projector answered the connection.
+        // timeout per query, every round.
+        // Stamped before the send, not after: on the LAN the reply can be collected before
+        // this coroutine resumes from the write, and must still count as answering it.
+        var firstWroteAt: Long? = null
         for ((index, query) in queries.withIndex()) {
+            val startedAt = SystemClock.elapsedRealtime()
             val sent = quietQuery(query)
-            if (index == 0 && generation == pollGeneration) {
-                _pollOutcome.value = if (sent) PollOutcome.SUCCEEDED else PollOutcome.FAILED
-            }
+            if (index == 0 && sent) firstWroteAt = startedAt
             if (!sent) break
         }
-        _readings.update { pruneStale(it, SystemClock.elapsedRealtime()) }
+        _readings.update { pruneStale(it, SystemClock.elapsedRealtime(), keep = KEEP_POWER) }
+        if (queries.isEmpty()) return
+        val wroteAt = firstWroteAt
+        if (wroteAt == null) {
+            decideRound(generation, wroteAtMs = null)
+        } else {
+            // Replies decide the round (the collector marks SUCCEEDED as they come); what's
+            // left is a round nothing answered within the reply timeout. Decided on its own so
+            // the next round's wait isn't added to it.
+            viewModelScope.launch {
+                delay(REPLY_TIMEOUT_MS)
+                decideRound(generation, wroteAt)
+            }
+        }
+    }
+
+    // Settles a poll round whose first send went out at [wroteAtMs] (null: it didn't).
+    private fun decideRound(generation: Int, wroteAtMs: Long?) {
+        if (generation != pollGeneration) return
+        val now = SystemClock.elapsedRealtime()
+        val outcome = pollRoundOutcome(wroteAtMs, lastReplyAtMs, now) ?: return
+        if (outcome == PollOutcome.FAILED) {
+            _pollOutcome.value = PollOutcome.FAILED
+            // A write that went out and was never answered: the session is dead but doesn't
+            // know it. Reconnecting makes the next send fail fast instead of vanishing.
+            if (wroteAtMs != null) connection.dropSession()
+        }
+        // Decided: now the power reading can age out like the rest.
+        _readings.update { pruneStale(it, now) }
     }
 
     // Background reads never show an error and never start an address search: in standby the

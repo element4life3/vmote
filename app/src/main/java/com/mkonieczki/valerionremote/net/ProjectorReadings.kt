@@ -71,11 +71,15 @@ data class Reading(val value: String, val receivedAtMs: Long)
 /** Older than this, a reading is treated as unknown, so no key shows a setting that may have changed. */
 const val READING_MAX_AGE_MS = 10_000L
 
+/** Drops readings older than [maxAgeMs], except those named in [keep]. */
 fun pruneStale(
     readings: Map<String, Reading>,
     nowMs: Long,
     maxAgeMs: Long = READING_MAX_AGE_MS,
-): Map<String, Reading> = readings.filterValues { nowMs - it.receivedAtMs <= maxAgeMs }
+    keep: Set<String> = emptySet(),
+): Map<String, Reading> = readings.filter { (name, reading) ->
+    name in keep || nowMs - reading.receivedAtMs <= maxAgeMs
+}
 
 /** What the app sent, so a reply can be told apart: a background query's error is silent. */
 enum class SentKind { QUERY, SETTING }

@@ -94,3 +94,21 @@ fun projectorAvailability(
         else -> ProjectorAvailability.Unknown
     }
 }
+/**
+ * How a poll round went, decided by replies, not writes: a write can "succeed" into a session
+ * whose projector has silently gone (standby with the network off, mains cut) and never answer.
+ * [wroteAtMs] is when the round's first send went out (null if it failed), [lastReplyAtMs] when
+ * the projector last replied to anything (null if never). Null result: not decided yet, still
+ * inside the reply timeout.
+ */
+fun pollRoundOutcome(
+    wroteAtMs: Long?,
+    lastReplyAtMs: Long?,
+    nowMs: Long,
+    replyTimeoutMs: Long = REPLY_TIMEOUT_MS,
+): PollOutcome? = when {
+    wroteAtMs == null -> PollOutcome.FAILED
+    lastReplyAtMs != null && lastReplyAtMs >= wroteAtMs -> PollOutcome.SUCCEEDED
+    nowMs - wroteAtMs >= replyTimeoutMs -> PollOutcome.FAILED
+    else -> null
+}

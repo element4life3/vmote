@@ -88,6 +88,14 @@ class ProjectorConnection(
         }
     }
 
+    /**
+     * Closes the current session, keeping the address, so the next send opens a fresh one. For
+     * a session that stopped answering: a projector that drops off the network without FIN/RST
+     * leaves writes "succeeding" into the kernel buffer for minutes, where a fresh connect
+     * fails within the connect timeout.
+     */
+    fun dropSession() = closeSession()
+
     fun disconnect() {
         target = null
         closeSession()
