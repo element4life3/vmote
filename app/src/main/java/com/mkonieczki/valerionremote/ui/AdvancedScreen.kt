@@ -38,7 +38,9 @@ import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.components.TextKey
 import kotlinx.coroutines.delay
 
+// POWR first: see RemoteScreen's queries.
 private val AdvancedQueries = listOf(
+    AwolCommands.POWER_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
     AwolCommands.MOTION_ENHANCEMENT_QUERY,

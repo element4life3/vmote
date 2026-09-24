@@ -19,9 +19,12 @@ import com.mkonieczki.valerionremote.net.pictureGroupOf
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
-// Folded, only the input keys light up, so only the input is read.
-private val FoldedRemoteQueries = listOf(AwolCommands.INPUT_QUERY)
+// POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
+// the first query of a round decides whether the projector answered at all.
+// Folded, only the input keys light up, so only the input is read (besides power).
+private val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY)
 private val UnfoldedRemoteQueries = listOf(
+    AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,

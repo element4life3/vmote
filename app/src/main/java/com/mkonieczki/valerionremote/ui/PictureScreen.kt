@@ -22,7 +22,12 @@ import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 
-private val PictureQueries = listOf(AwolCommands.PICTURE_MODE_QUERY, AwolCommands.SIGNAL_INFO_QUERY)
+// POWR first: see RemoteScreen's queries.
+private val PictureQueries = listOf(
+    AwolCommands.POWER_QUERY,
+    AwolCommands.PICTURE_MODE_QUERY,
+    AwolCommands.SIGNAL_INFO_QUERY,
+)
 
 // Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
 // four stacked panels' chrome comes from Panels.kt's shared constants, and the row count from the

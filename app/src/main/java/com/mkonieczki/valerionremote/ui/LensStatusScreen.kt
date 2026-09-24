@@ -35,6 +35,7 @@ private val STATUS_LABELS = linkedMapOf(
     "LEDS" to "LED status",
 )
 
+// POWR first: see RemoteScreen's queries.
 private val StatusQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
