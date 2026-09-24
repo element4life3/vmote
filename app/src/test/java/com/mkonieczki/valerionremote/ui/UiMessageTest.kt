@@ -1,0 +1,31 @@
+package com.mkonieczki.valerionremote.ui
+
+import com.mkonieczki.valerionremote.net.ProjectorAvailability
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class UiMessageTest {
+
+    @Test
+    fun `presses go through while Unknown or On`() {
+        assertNull(blockedPressMessage(ProjectorAvailability.Unknown))
+        assertNull(blockedPressMessage(ProjectorAvailability.On))
+    }
+
+    @Test
+    fun `off, waking or wake failed asks for Power On`() {
+        val expected = UiMessage("Turn the projector on first", UiAction.PowerOn)
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.Off))
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.Waking))
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.WakeFailed))
+    }
+
+    @Test
+    fun `no network points at the Wi-Fi, with no action`() {
+        assertEquals(
+            UiMessage("Connect to the same Wi-Fi as the projector"),
+            blockedPressMessage(ProjectorAvailability.NoNetwork)
+        )
+    }
+}
