@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import com.mkonieczki.valerionremote.ui.packRows
+import com.mkonieczki.valerionremote.ui.rowPaddingWeights
 import com.mkonieczki.valerionremote.ui.theme.Apricot
 import com.mkonieczki.valerionremote.ui.theme.Ink
 import com.mkonieczki.valerionremote.ui.theme.InkContainer
@@ -111,7 +112,9 @@ fun RecessedPanel(
 
 /**
  * Keys in a fixed number of equal columns; an item spanning several columns (e.g. "Energy
- * Saving" across a whole row) starts a new row when it doesn't fit. A short last row is padded.
+ * Saving" across a whole row) starts a new row when it doesn't fit. A short last row is padded
+ * on the trailing edge (left-aligned) unless [centerLastRow] asks to split the padding evenly on
+ * both sides instead (e.g. a single leftover key centred under the row above it).
  */
 @Composable
 fun <T> KeyGrid(
@@ -120,17 +123,22 @@ fun <T> KeyGrid(
     modifier: Modifier = Modifier,
     span: (T) -> Int = { 1 },
     spacing: Dp = KeyGridSpacing,
+    centerLastRow: Boolean = false,
     key: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     // packRows is the same pure algorithm the compact tabs use to count key rows for
     // optionKeyHeight, so the two can't drift apart (see AdaptiveSizing.kt).
     val rows = packRows(items.map(span), columns).map { indices -> indices.map { items[it] } }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
-        rows.forEach { row ->
+        rows.forEachIndexed { rowIndex, row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                row.forEach { item -> key(item, Modifier.weight(span(item).coerceIn(1, columns).toFloat())) }
                 val filled = row.sumOf { span(it).coerceIn(1, columns) }
-                if (filled < columns) Spacer(modifier = Modifier.weight((columns - filled).toFloat()))
+                val remaining = columns - filled
+                val center = centerLastRow && rowIndex == rows.lastIndex
+                val (leading, trailing) = rowPaddingWeights(remaining, center)
+                if (leading > 0f) Spacer(modifier = Modifier.weight(leading))
+                row.forEach { item -> key(item, Modifier.weight(span(item).coerceIn(1, columns).toFloat())) }
+                if (trailing > 0f) Spacer(modifier = Modifier.weight(trailing))
             }
         }
     }

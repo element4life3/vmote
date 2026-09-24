@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.isActive
@@ -34,14 +33,10 @@ private const val PictureGroupCount = 4
 
 private fun pictureCompactColumns(group: PictureGroup): Int = if (group.modes.size == 4) 4 else 3
 
-/** The span rule every mode grid (compact and wide) uses: "Energy Saving" fills the row, everything else takes one column. */
-private fun pictureModeSpan(command: AwolCommand, columns: Int): Int = if (command.label == "Energy Saving") columns else 1
-
-/** How many key rows the compact grids render in total, from the same packing KeyGrid uses. */
+/** How many key rows the compact grids render in total, from the same packing KeyGrid uses. Every mode (including "Energy Saving") is a single-column key, so reordering it to last doesn't change the count. */
 internal val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
     val columns = pictureCompactColumns(group)
-    val spans = group.modes.energySavingLast().map { pictureModeSpan(it, columns) }
-    packRows(spans, columns).size
+    packRows(group.modes.map { 1 }, columns).size
 }
 
 // The compact Column's verticalArrangement is Arrangement.SpaceEvenly, which only ever *adds*
@@ -134,16 +129,23 @@ private fun ModeGroupPanel(
         KeyGrid(
             group.modes.energySavingLast(),
             columns = columns,
-            span = { pictureModeSpan(it, columns) },
             spacing = if (wide) 10.dp else KeyGridSpacing,
+            // A short last row only ever holds "Energy Saving" alone (see energySavingLast()),
+            // so centring it lands it in the middle column, under the row above.
+            centerLastRow = true,
         ) { command, keyModifier ->
+            val baseLabelSize = if (wide) 13f else compactLabelSize.value
             TextKey(
                 command.label,
                 { viewModel.sendSetting(command) },
                 keyModifier,
                 active = isActive(command, readings),
                 height = if (wide) 56.dp else compactKeyHeight,
-                fontSize = if (wide) 13.sp else compactLabelSize,
+                fontSize = if (command.label == "Energy Saving") {
+                    energySavingLabelSize(baseLabelSize).sp
+                } else {
+                    baseLabelSize.sp
+                },
             )
         }
     }

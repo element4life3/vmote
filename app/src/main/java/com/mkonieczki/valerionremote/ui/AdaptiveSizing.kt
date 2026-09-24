@@ -19,6 +19,12 @@ private const val OptionKeyMaxHeight = 52f
 private const val OptionKeyMinLabelSize = 13f
 private const val OptionKeyMaxLabelSize = 16f
 
+/** How much smaller "Energy Saving"'s label is than its grid's other keys (see [energySavingLabelSize]). */
+private const val EnergySavingLabelShrink = 2f
+
+/** The smallest "Energy Saving"'s label ever gets, however small its grid's other keys are. */
+private const val EnergySavingLabelMinSize = 11f
+
 /** One element of a layout that scales as a whole: [full] tall at 1x, but never shorter than [min]. */
 data class ScaledHeight(val full: Float, val min: Float = 0f) {
     fun at(scale: Float): Float = maxOf(full * scale, min)
@@ -74,6 +80,14 @@ fun optionKeyLabelSize(keyHeight: Float): Float {
 }
 
 /**
+ * "Energy Saving"'s label size in a picture-mode grid: 2sp smaller than [baseLabelSize] (the
+ * grid's other keys), so its longer label still fits on one line even on a 360dp phone. Floored
+ * at 11sp so it never gets illegibly small, however small [baseLabelSize] already is.
+ */
+fun energySavingLabelSize(baseLabelSize: Float): Float =
+    (baseLabelSize - EnergySavingLabelShrink).coerceAtLeast(EnergySavingLabelMinSize)
+
+/**
  * Packs items with the given [spans] (each coerced into 1..[columns]) into rows of [columns]
  * width: a row closes as soon as the next item wouldn't fit, exactly like [components.KeyGrid]'s
  * own layout. Returns each row as the list of indices into [spans] it holds, so both the
@@ -94,3 +108,12 @@ fun packRows(spans: List<Int>, columns: Int): List<List<Int>> {
     }
     return rows
 }
+
+/**
+ * The leading/trailing [components.KeyGrid] spacer weights that pad out a row with [remaining]
+ * empty columns: split evenly on both sides when [center] asks to centre the row (e.g. a single
+ * leftover key landing under the middle of the row above), or all on the trailing edge
+ * (left-aligned) otherwise. Pure so the centring math is JVM-testable alongside [packRows].
+ */
+fun rowPaddingWeights(remaining: Int, center: Boolean): Pair<Float, Float> =
+    if (center) (remaining / 2f) to (remaining - remaining / 2f) else 0f to remaining.toFloat()

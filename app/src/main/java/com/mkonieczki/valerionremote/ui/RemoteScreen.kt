@@ -201,8 +201,17 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     LaunchedEffect(detected) { if (detected != null) lastGroup = detected }
     val group = detected ?: lastGroup
     RecessedPanel(modifier = modifier, label = "Picture mode", tag = "${group.label} modes") {
-        KeyGrid(group.modes.energySavingLast(), columns = 4, span = { if (it.label == "Energy Saving") 2 else 1 }) { command, keyModifier ->
-            TextKey(command.label, { viewModel.sendSetting(command) }, keyModifier, active = isActive(command, readings))
+        // Every mode, including "Energy Saving", is a normal one-column key; energySavingLast()
+        // puts it after the row's other keys instead of centring it (unlike the Picture tab's
+        // 3-column grids), so it lands left-aligned at the end of the last row.
+        KeyGrid(group.modes.energySavingLast(), columns = 4) { command, keyModifier ->
+            TextKey(
+                command.label,
+                { viewModel.sendSetting(command) },
+                keyModifier,
+                active = isActive(command, readings),
+                fontSize = if (command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
+            )
         }
     }
 }

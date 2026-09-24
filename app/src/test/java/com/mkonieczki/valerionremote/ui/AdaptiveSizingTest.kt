@@ -117,8 +117,6 @@ class AdaptiveSizingTest {
 
     @Test
     fun `packRows gives a full-span item its own row`() {
-        // Standard, Vivid, Sports, PC-Game, Theater, then Energy Saving spanning all 3 columns:
-        // matches ModeGroupPanel's compact SDR and HDR grids.
         assertEquals(
             listOf(listOf(0, 1, 2), listOf(3, 4), listOf(5)),
             packRows(spans = listOf(1, 1, 1, 1, 1, 3), columns = 3),
@@ -129,5 +127,40 @@ class AdaptiveSizingTest {
     fun `packRows puts four equal keys in one row of four columns`() {
         // HDR10+ and Dolby Vision's compact grids: 4 modes, no Energy Saving key, 4 columns.
         assertEquals(listOf(listOf(0, 1, 2, 3)), packRows(spans = listOf(1, 1, 1, 1), columns = 4))
+    }
+
+    @Test
+    fun `packRows leaves a lone leftover key its own short last row`() {
+        // ModeGroupPanel's compact SDR and HDR grids: 7 single-column modes ("Energy Saving"
+        // moved last by energySavingLast()) in 3 columns packs 3, 3, then 1 alone.
+        assertEquals(
+            listOf(listOf(0, 1, 2), listOf(3, 4, 5), listOf(6)),
+            packRows(spans = List(7) { 1 }, columns = 3),
+        )
+    }
+
+    // --- rowPaddingWeights (KeyGrid's centerLastRow) ---------------------------------------
+
+    @Test
+    fun `row padding weights put all the padding on the trailing edge when not centering`() {
+        assertEquals(0f to 2f, rowPaddingWeights(remaining = 2, center = false))
+    }
+
+    @Test
+    fun `row padding weights are zero when the row is already full`() {
+        assertEquals(0f to 0f, rowPaddingWeights(remaining = 0, center = true))
+    }
+
+    @Test
+    fun `row padding weights split evenly to centre a lone key in three columns`() {
+        // 1 key in 3 columns: 2 empty columns split 1 and 1, landing the key in the middle column.
+        assertEquals(1f to 1f, rowPaddingWeights(remaining = 2, center = true))
+    }
+
+    @Test
+    fun `row padding weights split an odd remainder evenly too`() {
+        // Fractional weights are fine: Compose's Row divides available width by total weight, so
+        // 1.5/1.5 either side of the keys centres them exactly as 1/1 does.
+        assertEquals(1.5f to 1.5f, rowPaddingWeights(remaining = 3, center = true))
     }
 }
