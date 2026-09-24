@@ -53,4 +53,7 @@ object KeyIcons {
     val LensShift = strokeIcon("LensShift", "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3")
     val Zoom = strokeIcon("Zoom", "M5 11a6 6 0 1 0 12 0a6 6 0 1 0 -12 0", "M20 20l-4.5-4.5M8.5 11h5M11 8.5v5")
     val Focus = strokeIcon("Focus", "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
+    // The projector-off banner's warning variant (WakeFailed/WakeFailedNoMac): a circled
+    // exclamation mark, matching the mockup's reddish "Couldn't wake it" icon.
+    val Warning = strokeIcon("Warning", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 7v6", "M12 16.5v.5")
 }

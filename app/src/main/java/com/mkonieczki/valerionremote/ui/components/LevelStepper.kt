@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
@@ -58,7 +59,13 @@ fun LevelStepper(
         RubberKey(onClick = { onStep(-1) }, modifier = Modifier.size(LevelStepperKeySize), shape = keyShape, enabled = level != null) {
             Icon(KeyIcons.Minus, contentDescription = decreaseDescription, modifier = Modifier.size(20.dp))
         }
-        Row(modifier = Modifier.weight(1f).height(16.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        // The ladder isn't a RubberKey (it's not clickable), so it dims itself; the −/+ keys dim
+        // via RubberKey, and the number stays full-strength like the other readouts.
+        val dimmed = LocalKeysDimmed.current
+        Row(
+            modifier = Modifier.weight(1f).height(16.dp).alpha(if (dimmed) DimmedKeyAlpha else 1f),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
             repeat(max) { index ->
                 val lit = level != null && index < level
                 Box(

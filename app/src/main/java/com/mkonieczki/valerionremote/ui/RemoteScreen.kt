@@ -1,5 +1,11 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,6 +25,7 @@ import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.pictureGroupOf
 import com.mkonieczki.valerionremote.ui.components.*
+import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
 // POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
@@ -219,9 +228,52 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
+// Amendment to design.md: the Remote tab's banner has no button (unlike the other tabs'), so
+// this pulses instead while Off/WakeFailed/WakeFailedNoMac to draw the eye to the one key that
+// still does something. A slow (~2s) scale-and-glow "breathe", not a flash; skipped entirely
+// when the system's "Remove animations" setting is on.
+private const val PowerPulseDurationMs = 2000
+private const val PowerPulseMaxScale = 0.07f
+private const val PowerPulseMaxGlow = 0.4f
+private const val PowerPulseMaxGrow = 0.35f
+
 @Composable
 private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
-    RoundIconKey(KeyIcons.Power, "Power on", { viewModel.powerOn() }, size = size, tone = KeyTone.Power)
+    val availability by viewModel.availability.collectAsState()
+    val pulsing = powerKeyPulses(availability) && animationsEnabled()
+    val phase: State<Float> = if (pulsing) {
+        rememberInfiniteTransition(label = "powerPulse").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(PowerPulseDurationMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "powerPulsePhase",
+        )
+    } else {
+        remember { mutableStateOf(0f) }
+    }
+    // Purely visual: drawBehind and scale (graphicsLayer) only affect what's painted, never the
+    // key's measured size, so the key's neighbours (the VALERION label, Standby) never move —
+    // the glow paints outside the key's own circular clip instead of growing a real layout box.
+    RoundIconKey(
+        KeyIcons.Power,
+        "Power on",
+        { viewModel.powerOn() },
+        modifier = Modifier
+            .drawBehind {
+                if (pulsing) {
+                    drawCircle(
+                        color = LampOrange.copy(alpha = (phase.value * PowerPulseMaxGlow).coerceIn(0f, 1f)),
+                        radius = this.size.minDimension / 2f * (1f + phase.value * PowerPulseMaxGrow),
+                    )
+                }
+            }
+            .scale(1f + phase.value * PowerPulseMaxScale),
+        size = size,
+        tone = KeyTone.Power,
+    )
 }
 
 @Composable

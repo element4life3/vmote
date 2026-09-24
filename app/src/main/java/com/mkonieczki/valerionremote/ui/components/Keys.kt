@@ -20,10 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -56,6 +58,19 @@ import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
 import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
 
 enum class KeyTone { Rubber, Ok, Power }
+
+/**
+ * Whether keys should render dimmed while staying pressable — while the projector is off,
+ * unreachable, waking or has failed to wake (see ProjectorAvailability.blocksPresses), provided by
+ * MainTabsScaffold around every tab's content. [RubberKey] (every text/icon key except the Power
+ * key), [DPad]'s arrows and [Rocker]'s halves read it directly; [LevelStepper] dims its level
+ * ladder the same way. One CompositionLocal instead of a flag threaded through every call site, so
+ * a screen can't forget to pass it.
+ */
+val LocalKeysDimmed = compositionLocalOf { false }
+
+/** How transparent a dimmed key renders: about 40%, per the approved design. */
+internal const val DimmedKeyAlpha = 0.4f
 
 /** Press state for a key-like surface: the interaction source backing it, and whether it's pressed. */
 internal class KeyPress(val interaction: MutableInteractionSource, val pressed: Boolean)
@@ -128,6 +143,9 @@ fun RubberKey(
         BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = highlight), Color.Transparent)))
     }
     val glow = if (lit || tone == KeyTone.Power) LampOrange else Color.Black
+    // The Power key never dims — it's the one key that still does something while the projector
+    // is off (and it pulses instead on the Remote tab; see RemoteScreen's PowerKey).
+    val dimmed = LocalKeysDimmed.current && tone != KeyTone.Power
 
     Box(
         // Keys can be drawn shorter than 48dp (e.g. TextKey's default 36dp), but the touch target
@@ -135,6 +153,7 @@ fun RubberKey(
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .then(modifier)
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .offset(y = if (pressed) 2.dp else 0.dp)
             .shadow(elevation = if (pressed) 1.dp else 6.dp, shape = shape, ambientColor = glow, spotColor = glow)
             .clip(shape)

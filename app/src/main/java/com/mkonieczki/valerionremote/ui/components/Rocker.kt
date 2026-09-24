@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -78,9 +79,11 @@ fun Rocker(
 private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
+    val dimmed = LocalKeysDimmed.current
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
             .keyClickable(press, haptics, onClick = onClick),
         contentAlignment = Alignment.Center,

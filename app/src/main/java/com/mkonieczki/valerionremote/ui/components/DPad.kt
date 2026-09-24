@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -74,8 +75,10 @@ fun DPad(
 private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
+    val dimmed = LocalKeysDimmed.current
     Box(
         modifier = modifier
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .clip(CircleShape)
             .background(if (press.pressed) LampOrange.copy(alpha = 0.12f) else Color.Transparent)
             .keyClickable(press, haptics, onClick = onClick),
