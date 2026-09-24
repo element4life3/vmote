@@ -19,6 +19,7 @@ class UiMessageTest {
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Off))
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Waking))
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.WakeFailed))
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.WakeFailedNoMac))
     }
 
     @Test

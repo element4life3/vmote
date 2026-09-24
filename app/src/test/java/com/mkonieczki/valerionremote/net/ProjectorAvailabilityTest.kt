@@ -8,6 +8,7 @@ import com.mkonieczki.valerionremote.net.ProjectorAvailability.Off
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.On
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.Unknown
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.WakeFailed
+import com.mkonieczki.valerionremote.net.ProjectorAvailability.WakeFailedNoMac
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.Waking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,12 +17,22 @@ import org.junit.Test
 
 class ProjectorAvailabilityTest {
 
+    private val pressedAt = 100_000L
+
+    private fun waking(elapsedMs: Long = 0) = Wake(WakeStatus.WAKING, pressedAt) to pressedAt + elapsedMs
+
     private fun availability(
         onLocalNetwork: Boolean = true,
         lastPoll: PollOutcome = NONE,
         power: String? = null,
-        wake: WakePhase = WakePhase.IDLE,
-    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake)
+        wake: Wake? = null,
+        nowMs: Long = pressedAt,
+    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake, nowMs)
+
+    private fun availabilityWaking(elapsedMs: Long, lastPoll: PollOutcome = NONE, power: String? = null): ProjectorAvailability {
+        val (wake, now) = waking(elapsedMs)
+        return availability(lastPoll = lastPoll, power = power, wake = wake, nowMs = now)
+    }
 
     @Test
     fun `Unknown before the first poll result`() {
@@ -77,34 +88,81 @@ class ProjectorAvailabilityTest {
 
     @Test
     fun `no local network wins over everything`() {
-        for (poll in PollOutcome.entries) for (power in listOf(null, "0", "1")) for (wake in WakePhase.entries) {
+        val wakes = listOf(null) + WakeStatus.entries.map { Wake(it, pressedAt) }
+        for (poll in PollOutcome.entries) for (power in listOf(null, "0", "1")) for (wake in wakes) {
             assertEquals(NoNetwork, availability(onLocalNetwork = false, lastPoll = poll, power = power, wake = wake))
         }
     }
 
     @Test
     fun `Power On pressed is Waking whatever the last poll said`() {
-        for (poll in PollOutcome.entries) for (power in listOf(null, "0", "1")) {
-            assertEquals(Waking, availability(lastPoll = poll, power = power, wake = WakePhase.WAKING))
+        for (poll in PollOutcome.entries) {
+            assertEquals(Waking, availabilityWaking(elapsedMs = 0, lastPoll = poll))
         }
     }
 
     @Test
-    fun `wake window over with no answer is WakeFailed`() {
-        assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = WakePhase.FAILED))
-        assertEquals(WakeFailed, availability(lastPoll = NONE, wake = WakePhase.FAILED))
+    fun `standby replies while waking stay Waking`() {
+        // Warming up, or only the network woke: POWR=0 is expected for a while.
+        assertEquals(Waking, availabilityWaking(elapsedMs = 5_000, lastPoll = SUCCEEDED, power = "0"))
+        assertEquals(Waking, availabilityWaking(elapsedMs = 5_000, lastPoll = SUCCEEDED, power = "2"))
     }
 
     @Test
-    fun `WakeFailed while it answers but still reports standby`() {
-        assertEquals(WakeFailed, availability(lastPoll = SUCCEEDED, power = "0", wake = WakePhase.FAILED))
+    fun `replies without a power reading don't end Waking`() {
+        assertEquals(Waking, availabilityWaking(elapsedMs = 5_000, lastPoll = SUCCEEDED))
     }
 
     @Test
-    fun `answering and powered on clears WakeFailed`() {
+    fun `an unfamiliar power value doesn't end Waking`() {
+        assertEquals(Waking, availabilityWaking(elapsedMs = 5_000, lastPoll = SUCCEEDED, power = "3"))
+    }
+
+    @Test
+    fun `power reading of 1 while waking is On`() {
+        assertEquals(On, availabilityWaking(elapsedMs = 8_000, lastPoll = SUCCEEDED, power = "1"))
+    }
+
+    @Test
+    fun `waking holds right up to the display window`() {
+        assertEquals(Waking, availabilityWaking(elapsedMs = WAKE_DISPLAY_WINDOW_MS - 1, lastPoll = FAILED))
+    }
+
+    @Test
+    fun `no power-on by the end of the display window is WakeFailed`() {
+        assertEquals(WakeFailed, availabilityWaking(elapsedMs = WAKE_DISPLAY_WINDOW_MS, lastPoll = FAILED))
+        assertEquals(WakeFailed, availabilityWaking(elapsedMs = WAKE_DISPLAY_WINDOW_MS, lastPoll = SUCCEEDED, power = "0"))
+    }
+
+    @Test
+    fun `the display window is 30 seconds`() {
+        assertEquals(30_000L, WAKE_DISPLAY_WINDOW_MS)
+    }
+
+    @Test
+    fun `sends that never got out are WakeFailed at once`() {
+        assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
+        assertEquals(WakeFailed, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
+    }
+
+    @Test
+    fun `no MAC saved and nothing answered is its own state`() {
+        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_MAC, pressedAt)))
+        assertEquals(WakeFailedNoMac, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_MAC, pressedAt)))
+    }
+
+    @Test
+    fun `a failed wake stays while it answers but reports standby`() {
+        assertEquals(WakeFailed, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
+        assertEquals(WakeFailedNoMac, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_MAC, pressedAt)))
+    }
+
+    @Test
+    fun `answering and powered on clears a failed wake`() {
         // e.g. the user turned it on with its own remote after the wake failed.
-        assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = WakePhase.FAILED))
-        assertEquals(On, availability(lastPoll = SUCCEEDED, wake = WakePhase.FAILED))
+        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
+            assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt)))
+        }
     }
 
     @Test
@@ -115,5 +173,6 @@ class ProjectorAvailabilityTest {
         assertTrue(NoNetwork.blocksPresses)
         assertTrue(Waking.blocksPresses)
         assertTrue(WakeFailed.blocksPresses)
+        assertTrue(WakeFailedNoMac.blocksPresses)
     }
 }

@@ -15,6 +15,7 @@ data class UiMessage(val text: String, val action: UiAction? = null)
 fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when (availability) {
     ProjectorAvailability.Unknown, ProjectorAvailability.On -> null
     ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
-    ProjectorAvailability.Off, ProjectorAvailability.Waking, ProjectorAvailability.WakeFailed ->
+    ProjectorAvailability.Off, ProjectorAvailability.Waking, ProjectorAvailability.WakeFailed,
+    ProjectorAvailability.WakeFailedNoMac ->
         UiMessage("Turn the projector on first", UiAction.PowerOn)
 }

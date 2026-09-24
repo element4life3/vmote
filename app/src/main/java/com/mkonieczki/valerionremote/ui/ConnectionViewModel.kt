@@ -26,7 +26,9 @@ import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
-import com.mkonieczki.valerionremote.net.WakePhase
+import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
+import com.mkonieczki.valerionremote.net.Wake
+import com.mkonieczki.valerionremote.net.WakeStatus
 import com.mkonieczki.valerionremote.net.projectorAvailability
 import com.mkonieczki.valerionremote.net.retryOnIoError
 import kotlinx.coroutines.CancellationException
@@ -54,6 +56,7 @@ private const val POLL_INTERVAL_MS = 3_000L
 
 // The reading that says whether the projector is on (%1POWR ?), by command name.
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
+private const val POWER_ON_READING = "1"
 
 sealed class ConnectionUiState {
     data object Disconnected : ConnectionUiState()
@@ -105,11 +108,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     // What projectorAvailability is derived from, besides the network and the POWR reading.
     private val _pollOutcome = MutableStateFlow(PollOutcome.NONE)
-    private val _wakePhase = MutableStateFlow(WakePhase.IDLE)
+    // Power On's progress since the last press; null when not pressed since connecting, or
+    // once the projector has reported power on.
+    private val _wake = MutableStateFlow<Wake?>(null)
+    // Bumped when Waking's display window ends, so availability is re-derived at that moment.
+    private val _wakeWindowTick = MutableStateFlow(0)
 
-    // Bumped by connectTo/disconnect (and pollGeneration by a successful wake), so a poll round
-    // or Power On that finishes after one of those can't overwrite the state that replaced it.
-    // wakeAttempt is also bumped per press: only the latest press decides the wake phase.
+    // Bumped by connectTo/disconnect, so a poll round or Power On that finishes after one of
+    // those can't overwrite the state that replaced it. wakeAttempt is also bumped per press:
+    // only the latest press decides the wake status.
     @Volatile private var pollGeneration = 0
     @Volatile private var wakeAttempt = 0
 
@@ -121,9 +128,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             .catch { emit(true) },
         _pollOutcome,
         _readings.map { it[POWER_READING]?.value },
-        _wakePhase,
-    ) { onLocalNetwork, lastPoll, power, wake ->
-        projectorAvailability(onLocalNetwork, lastPoll, power, wake)
+        _wake,
+        _wakeWindowTick,
+    ) { onLocalNetwork, lastPoll, power, wake, _ ->
+        projectorAvailability(onLocalNetwork, lastPoll, power, wake, SystemClock.elapsedRealtime())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ProjectorAvailability.Unknown)
 
     private val replyRouter = ReplyRouter()
@@ -143,13 +151,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 val answered = command?.let { replyRouter.reply(it) }
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 // Any line at all, even an error, means the projector is there. Not the end of
-                // Waking, though: in network standby it answers queries before Power On is sent.
+                // Waking, though: that takes it reporting power on (see projectorAvailability).
                 _pollOutcome.value = PollOutcome.SUCCEEDED
-                _wakePhase.update { if (it == WakePhase.FAILED) WakePhase.IDLE else it }
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
                         _readings.update { it + (effect.command to reading) }
+                        // Reported on: Power On is done with, whether it woke it or not.
+                        if (effect.command == POWER_READING && effect.value == POWER_ON_READING) {
+                            _wake.value = null
+                        }
                     }
                     is ReplyEffect.Forget -> _readings.update { it - effect.command }
                     is ReplyEffect.ShowError -> showMessage(effect.message)
@@ -218,7 +229,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         pollGeneration++
         wakeAttempt++
         _pollOutcome.value = PollOutcome.NONE
-        _wakePhase.value = WakePhase.IDLE
+        _wake.value = null
         _readings.update { it - POWER_READING }
     }
 
@@ -353,47 +364,39 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // to sleep unless a power command follows within seconds. So the command is retried until
     // the projector is listening, covering both.
     //
-    // Never held back by availability: it's the way out of Off. It drives Waking, then back to
-    // the polled state once the command gets through (the projector answered its connection),
-    // or WakeFailed when every attempt came to nothing.
+    // Never held back by availability: it's the way out of Off. It drives Waking until the
+    // projector reports power on (or WAKE_DISPLAY_WINDOW_MS passes), and WakeFailed /
+    // WakeFailedNoMac as soon as every attempt to send it came to nothing.
     fun powerOn() {
         val attempt = ++wakeAttempt
-        _wakePhase.value = WakePhase.WAKING
+        val pressedAt = SystemClock.elapsedRealtime()
+        // Only a reading that arrives after the press can say it woke.
+        _readings.update { it - POWER_READING }
+        _wake.value = Wake(WakeStatus.WAKING, pressedAt)
         viewModelScope.launch {
-            val answered = sendPowerOn()
-            // A later press or a connect/disconnect owns the wake phase now.
+            delay(WAKE_DISPLAY_WINDOW_MS)
+            _wakeWindowTick.update { it + 1 }
+        }
+        viewModelScope.launch {
+            val failure = sendPowerOn() ?: return@launch
+            // A later press or a connect/disconnect owns the wake status now.
             if (attempt != wakeAttempt) return@launch
-            if (answered) {
-                // Fresh start for the poll: a failed round or a standby reading from before the
-                // wake would otherwise read as Off until the next round replaced it.
-                pollGeneration++
-                _readings.update { it - POWER_READING }
-                _pollOutcome.value = PollOutcome.SUCCEEDED
-                _wakePhase.value = WakePhase.IDLE
-            } else {
-                _wakePhase.value = WakePhase.FAILED
-            }
+            _wake.update { if (it?.status == WakeStatus.WAKING) Wake(failure, pressedAt) else it }
         }
     }
 
-    // powerOn's sending; true if the command reached the projector.
-    private suspend fun sendPowerOn(): Boolean {
+    // powerOn's sending: null if the command reached the projector, otherwise how it failed.
+    private suspend fun sendPowerOn(): WakeStatus? {
         val mac = _wakeMacAddress.value
         if (mac == null) {
-            val sent = sendOrRecoverSetting(AwolCommands.POWER_ON)
-            if (!sent) {
-                showMessage(
-                    "Can't reach the projector. If it's in standby, add its MAC address under " +
-                        "Lens & Status so Power On can wake it."
-                )
-            }
-            return sent
+            // No snackbar on failure: WakeFailedNoMac's banner already says to add the MAC.
+            return if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_MAC
         }
         try {
             WakeOnLan.send(mac)
         } catch (e: IOException) {
             showMessage("Couldn't send the wake-up signal — check Wi-Fi")
-            return false
+            return WakeStatus.NO_ANSWER
         }
         val name = AwolCommands.POWER_ON.commandName
         return try {
@@ -409,19 +412,20 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     throw e
                 }
             }
-            true
+            null
         } catch (e: ProjectorPasswordRequiredException) {
             showMessage("The projector requires a password, which this app doesn't support")
             // It answered; the keys just can't do anything about the password either.
-            true
+            null
         } catch (e: IOException) {
             // It may have woken at a different address than the one we have saved; now that
             // it's awake, a search can find it.
-            val sent = sendOrRecoverSetting(AwolCommands.POWER_ON)
-            if (!sent) {
+            if (sendOrRecoverSetting(AwolCommands.POWER_ON)) {
+                null
+            } else {
                 showMessage("The projector didn't wake up. Check its MAC address under Lens & Status.")
+                WakeStatus.NO_ANSWER
             }
-            sent
         }
     }
 
@@ -466,7 +470,6 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             val sent = quietQuery(query)
             if (index == 0 && generation == pollGeneration) {
                 _pollOutcome.value = if (sent) PollOutcome.SUCCEEDED else PollOutcome.FAILED
-                if (sent) _wakePhase.update { if (it == WakePhase.FAILED) WakePhase.IDLE else it }
             }
             if (!sent) break
         }
