@@ -23,12 +23,17 @@ private const val CONNECT_TIMEOUT_MS = 1500
 private const val GREETING_TIMEOUT_MS = 3000
 private const val LISTEN_POLL_TIMEOUT_MS = 500
 
-/** The projector asked for a PJLink password, which this app doesn't support. */
-class ProjectorPasswordRequiredException : IOException("Projector requires a password")
+/** The projector wants an AWOL Link security code and none is set (see SecurityCode.kt). */
+class ProjectorSecurityCodeNeededException : IOException("Projector needs its security code")
+
+/** The projector rejected the security code ("PJLINK ERRA"). */
+class ProjectorSecurityCodeWrongException : IOException("Projector rejected the security code")
 
 // Commands travel over a TCP session on port 4352, PJLink-style — observed on the user's
 // Visionmaster Max: on connect the projector sends "PJLINK 0 \r" (0 = no password), then
 // answers each CR-terminated command with a CR-terminated reply, and hangs up after 30s idle.
+// With an AWOL Link security code set it greets "PJLINK 1 <random>" instead, and openSession
+// signs in first (SecurityCode.kt).
 // UDP is only for discovery (ProjectorDiscovery): the projector silently ignores commands
 // sent over UDP, and ignores TCP commands that lack the trailing CR.
 //
@@ -53,6 +58,15 @@ class ProjectorConnection(
     // read them without it.
     @Volatile private var target: InetSocketAddress? = null
     @Volatile private var session: Session? = null
+
+    // The AWOL Link security code to sign in with when a projector asks for one; null for none.
+    // Volatile: set from the view model, read under sessionMutex by openSession.
+    @Volatile private var securityCode: String? = null
+
+    /** The code to answer a "PJLINK 1" greeting with from the next new session on; null or empty for none. */
+    fun setSecurityCode(code: String?) {
+        securityCode = code?.takeIf { it.isNotEmpty() }
+    }
 
     // Serializes connect/send so concurrent sends (polling fires several at once) share
     // one session instead of each opening their own, and so a connect can't swap the target
@@ -131,6 +145,15 @@ class ProjectorConnection(
         if (session?.id == sessionId) closeSession()
     }
 
+    /**
+     * Closes the current session, keeping the address, so the next send opens (and, with a code,
+     * signs in to) a new one. Used after the code changes: a session opened with the old code
+     * would otherwise take the next send without asking.
+     */
+    suspend fun closeCurrentSession() = withContext(Dispatchers.IO) {
+        sessionMutex.withLock { closeSession() }
+    }
+
     fun disconnect() {
         target = null
         closeSession()
@@ -158,10 +181,11 @@ class ProjectorConnection(
             socket.soTimeout = GREETING_TIMEOUT_MS
             val input = BufferedInputStream(socket.getInputStream())
             val greeting = readLine(input) ?: throw IOException("Projector closed the connection")
-            when {
-                greeting.startsWith("PJLINK 0") -> Unit
-                greeting.startsWith("PJLINK 1") -> throw ProjectorPasswordRequiredException()
-                else -> throw IOException("Unexpected greeting from projector: $greeting")
+            when (val parsed = parseGreeting(greeting)) {
+                Greeting.Open -> Unit
+                is Greeting.Challenge -> signIn(socket, input, parsed.random)
+                Greeting.Refused -> throw ProjectorSecurityCodeNeededException()
+                is Greeting.Unexpected -> throw IOException("Unexpected greeting from projector: $greeting")
             }
             // From here the listener polls, so it can notice a cancelled scope (see listen()).
             socket.soTimeout = LISTEN_POLL_TIMEOUT_MS
@@ -172,6 +196,22 @@ class ProjectorConnection(
         } catch (e: IOException) {
             socket.close()
             throw e
+        }
+    }
+
+    // Answers a "PJLINK 1 <random>" greeting (see SecurityCode.kt). Still under the greeting
+    // timeout, so a projector that goes quiet here fails as an ordinary IOException. Caller holds
+    // sessionMutex; on any throw openSession closes the socket.
+    private fun signIn(socket: Socket, input: InputStream, random: String) {
+        val code = securityCode ?: throw ProjectorSecurityCodeNeededException()
+        val output = socket.getOutputStream()
+        output.write((securityCodeDigest(code, random) + "\r").toByteArray(Charsets.US_ASCII))
+        output.flush()
+        when (val answer = readLine(input)) {
+            SIGN_IN_ACCEPTED -> Unit
+            SIGN_IN_REJECTED -> throw ProjectorSecurityCodeWrongException()
+            null -> throw IOException("Projector closed the connection while signing in")
+            else -> throw IOException("Unexpected answer to the security code: $answer")
         }
     }
 

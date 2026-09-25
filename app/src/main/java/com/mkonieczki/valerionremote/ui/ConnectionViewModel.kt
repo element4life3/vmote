@@ -32,7 +32,7 @@ import com.mkonieczki.valerionremote.net.replyErrorShown
 import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.replyEffect
-import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
+import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.POWER_ON_RETRY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
@@ -298,7 +298,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     replyRouter.unsent(name, SentKind.SETTING)
                     showMessage("Can't reach projector — check Wi-Fi")
                 }
-            } catch (e: ProjectorPasswordRequiredException) {
+            } catch (e: ProjectorSecurityCodeNeededException) {
                 replyRouter.unsent(name, SentKind.SETTING)
                 showMessage("The projector requires a password, which this app doesn't support")
             }
@@ -466,7 +466,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
                 intervalMs = 1_000,
                 // It answered and wants a password: another 22 s of asking won't change that.
-                giveUpOn = { it is ProjectorPasswordRequiredException },
+                giveUpOn = { it is ProjectorSecurityCodeNeededException },
             ) {
                 // Registered per attempt, so the Status tab's POWR query can't be answered by
                 // Power On's reply (or the other way round); a failed attempt reached nothing.
@@ -481,7 +481,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
             }
             null
-        } catch (e: ProjectorPasswordRequiredException) {
+        } catch (e: ProjectorSecurityCodeNeededException) {
             showMessage("The projector requires a password, which this app doesn't support")
             // It answered; the keys just can't do anything about the password either.
             null
@@ -694,7 +694,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     showMessage("Can't reach projector — check Wi-Fi")
                     return@launch
                 }
-            } catch (e: ProjectorPasswordRequiredException) {
+            } catch (e: ProjectorSecurityCodeNeededException) {
                 replyRouter.unsent(name, SentKind.SETTING)
                 showMessage("The projector requires a password, which this app doesn't support")
                 return@launch

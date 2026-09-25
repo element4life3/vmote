@@ -281,7 +281,49 @@ class ProjectorConnectionTest {
     }
 
     @Test
-    fun `a password-protected projector fails with a specific IOException`() = runTest {
+    fun `with a code set, the digest goes on its own line before the command`() = runTest {
+        FakeProjector(greeting = "PJLINK 1 9c3d2438\r").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.setSecurityCode("1234")
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) {
+                fake.accept().use { socket ->
+                    val digestLine = fake.readCommand(socket)
+                    fake.reply(socket, "PJLINK 1 OK\r")
+                    digestLine to fake.readCommand(socket)
+                }
+            }
+
+            connection.send(AwolCommands.POWER_QUERY)
+
+            assertEquals("f1baa6e67bda0fb729c59f7c3eaeb866\r" to "%1POWR ?\r", projectorSide.await())
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a wrong code fails with its own IOException`() = runTest {
+        FakeProjector(greeting = "PJLINK 1 9c3d2438\r").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.setSecurityCode("9999")
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) {
+                fake.accept().also { socket ->
+                    fake.readCommand(socket)
+                    fake.reply(socket, "PJLINK ERRA\r")
+                }
+            }
+
+            val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+            assertTrue("was $error", error is ProjectorSecurityCodeWrongException)
+            projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a projector that wants a code, with none set, fails with its own IOException`() = runTest {
         FakeProjector(greeting = "PJLINK 1 498e4a67\r").use { fake ->
             val connection = ProjectorConnection(backgroundScope)
             connection.connect("127.0.0.1", fake.port)
@@ -289,8 +331,79 @@ class ProjectorConnectionTest {
 
             val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
 
-            assertTrue("was $error", error is ProjectorPasswordRequiredException)
+            assertTrue("was $error", error is ProjectorSecurityCodeNeededException)
             projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `an ERRA greeting counts as a code being needed`() = runTest {
+        FakeProjector(greeting = "PJLINK ERRA\r").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.setSecurityCode("1234")
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) { fake.accept() }
+
+            val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+            assertTrue("was $error", error is ProjectorSecurityCodeNeededException)
+            projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a saved code is ignored by a projector that no longer has one`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.setSecurityCode("1234")
+            connection.connect("127.0.0.1", fake.port)
+            val received = async(Dispatchers.IO) { fake.accept().use { fake.readCommand(it) } }
+
+            connection.send(AwolCommands.POWER_QUERY)
+
+            // No digest line: the first thing the projector reads is the command.
+            assertEquals("%1POWR ?\r", received.await())
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `silence after the digest is an ordinary IOException, not a wrong code`() = runTest {
+        FakeProjector(greeting = "PJLINK 1 9c3d2438\r").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.setSecurityCode("1234")
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) { fake.accept().also { fake.readCommand(it) } }
+
+            val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+            assertTrue("was $error", error is IOException)
+            assertTrue("was $error", error !is ProjectorSecurityCodeWrongException)
+            assertTrue("was $error", error !is ProjectorSecurityCodeNeededException)
+            projectorSide.await().close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `closeCurrentSession makes the next send open a fresh session`() = runTest {
+        FakeProjector().use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val first = async(Dispatchers.IO) { fake.accept().also { fake.readCommand(it) } }
+            val firstReceipt = connection.send(AwolCommands.POWER_QUERY)
+            val firstSocket = first.await()
+
+            connection.closeCurrentSession()
+            val second = async(Dispatchers.IO) { fake.accept().use { fake.readCommand(it) } }
+            val secondReceipt = connection.send(AwolCommands.POWER_QUERY)
+
+            assertEquals("%1POWR ?\r", second.await())
+            assertTrue(secondReceipt.openedSession)
+            assertTrue(secondReceipt.sessionId != firstReceipt.sessionId)
+            firstSocket.close()
             connection.disconnect()
         }
     }
