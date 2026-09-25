@@ -43,4 +43,16 @@ class SetupSheetsTest {
             macSheetCopy(MacPromptReason.SETTINGS),
         )
     }
+
+    @Test
+    fun `the code sheet says the projector has a code only when the projector asked for it`() {
+        assertEquals(
+            "This projector has an AWOL Link security code. VMote will remember it.",
+            securityCodeSheetBody(fromSettings = false),
+        )
+        assertEquals(
+            "If the projector has an AWOL Link security code, enter it here. VMote will remember it.",
+            securityCodeSheetBody(fromSettings = true),
+        )
+    }
 }

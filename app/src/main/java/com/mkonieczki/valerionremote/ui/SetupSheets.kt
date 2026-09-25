@@ -1,7 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,11 +107,20 @@ fun MacAddressSheet(
     }
 }
 
+/**
+ * The code sheet's line under its title. Opened from the Status tab ([fromSettings]) the projector
+ * may well have no code, so it mustn't claim one.
+ */
+fun securityCodeSheetBody(fromSettings: Boolean): String =
+    if (fromSettings) "If the projector has an AWOL Link security code, enter it here. VMote will remember it."
+    else "This projector has an AWOL Link security code. VMote will remember it."
+
 /** The security code sheet (mockups 3–4): hidden field with show/hide, and the wrong-code state. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SecurityCodeSheet(
     prompt: CodePrompt,
+    fromSettings: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
     onRemove: (() -> Unit)?,
@@ -124,7 +132,7 @@ fun SecurityCodeSheet(
     val wrong = prompt.problem == CodeProblem.WRONG && !prompt.checking && !edited
     val submit = { if (input.isNotEmpty() && !prompt.checking) onSubmit(input) }
     SetupSheet(onDismiss = onDismiss) {
-        SheetHeading("Enter the security code", "This projector has an AWOL Link security code. VMote will remember it.")
+        SheetHeading("Enter the security code", securityCodeSheetBody(fromSettings))
         WhereToFind("Set on the projector at", CODE_LOCATION)
         PanelLabel("Security code")
         RecessedTextField(

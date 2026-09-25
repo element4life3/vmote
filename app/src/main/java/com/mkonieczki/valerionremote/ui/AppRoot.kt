@@ -54,6 +54,7 @@ fun AppRoot(viewModel: ConnectionViewModel) {
     when {
         code != null -> SecurityCodeSheet(
             prompt = code,
+            fromSettings = codeSettingsOpen,
             onDismiss = viewModel::dismissCodePrompt,
             onSubmit = viewModel::submitSecurityCode,
             onRemove = if (codeSettingsOpen && securityCodeSaved) viewModel::removeSecurityCode else null,

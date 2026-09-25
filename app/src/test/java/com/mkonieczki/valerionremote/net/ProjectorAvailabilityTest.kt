@@ -146,17 +146,14 @@ class ProjectorAvailabilityTest {
     @Test
     fun `sends that never got out still show Waking until the display window ends`() {
         // A slow projector may still wake (and report POWR=1) after Power On gave up sending.
-        for (status in listOf(WakeStatus.NO_ANSWER)) {
-            assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = pressedAt + 18_000))
-            assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = windowOver - 1))
-        }
+        val noAnswer = Wake(WakeStatus.NO_ANSWER, pressedAt)
+        assertEquals(Waking, availability(lastPoll = FAILED, wake = noAnswer, nowMs = pressedAt + 18_000))
+        assertEquals(Waking, availability(lastPoll = FAILED, wake = noAnswer, nowMs = windowOver - 1))
     }
 
     @Test
     fun `power reading of 1 after the sends failed but inside the window is On`() {
-        for (status in listOf(WakeStatus.NO_ANSWER)) {
-            assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt), nowMs = pressedAt + 20_000))
-        }
+        assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(WakeStatus.NO_ANSWER, pressedAt), nowMs = pressedAt + 20_000))
     }
 
     @Test

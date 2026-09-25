@@ -87,8 +87,8 @@ class ProjectorConnection(
 
     /**
      * Writes [command], opening a session first if there isn't a live one. The receipt says
-     * which session it went out on, and whether that session was opened (greeted with
-     * "PJLINK 0") for this send — a sign of life that a write into a reused session isn't.
+     * which session it went out on, and whether that session was opened (and, with a security
+     * code, signed in) for this send — a sign of life that a write into a reused session isn't.
      */
     /**
      * connect(), but only if [condition] still holds once the session lock is taken: a
