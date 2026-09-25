@@ -15,7 +15,9 @@ import com.mkonieczki.valerionremote.net.PollOutcome
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.net.REPLY_TIMEOUT_MS
 import com.mkonieczki.valerionremote.net.RoundVerdict
+import com.mkonieczki.valerionremote.net.SendOutcome
 import com.mkonieczki.valerionremote.net.SendReceipt
+import com.mkonieczki.valerionremote.net.codeProblemAfterSend
 import com.mkonieczki.valerionremote.net.UnansweredRoundAction
 import com.mkonieczki.valerionremote.net.backgroundReconnectAddress
 import com.mkonieczki.valerionremote.net.unansweredRoundAction
@@ -135,7 +137,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private var wakeWindowJob: Job? = null
 
     // Set when the projector asks for its security code and VMote has none, or rejects the one it
-    // has; cleared by the next send that gets through. Wins over Off in projectorAvailability.
+    // has; cleared by the next send that gets through or that nothing answers (see
+    // noteSendOutcome). Wins over Off in projectorAvailability.
     private val _codeProblem = MutableStateFlow<CodeProblem?>(null)
 
     // The security code sheet, when open.
@@ -169,6 +172,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // only the latest press decides the wake status.
     @Volatile private var pollGeneration = 0
     @Volatile private var wakeAttempt = 0
+    // Bumped per code entered: only the latest submitSecurityCode may end the sheet's check.
+    private var codeCheck = 0
 
     /** Whether the projector can take commands; see projectorAvailability. */
     val availability: StateFlow<ProjectorAvailability> = combine(
@@ -301,36 +306,46 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /**
      * Saves and uses [input] as the security code, then checks it straight away: a query (or, if
-     * Power On is in progress, Power On again — with "Network IP Control Port" on, a wake that
-     * isn't followed by a power command goes back to sleep). The sheet shows "checking" until the
-     * projector accepts it (sheet closes) or rejects it (sheet shows the error).
+     * Power On is in progress, Power On again — Wake-on-LAN included: with "Network IP Control
+     * Port" on, a wake that isn't followed by a power command goes back to sleep, likely while the
+     * code was being typed). The sheet shows "checking" until the projector accepts it (sheet
+     * closes), rejects it (sheet shows the error), or nothing answers (sheet closes; the banner
+     * says why).
      */
     fun submitSecurityCode(input: String) {
         val code = sanitizeSecurityCode(input)
         if (code.isEmpty()) return
         connection.setSecurityCode(code)
-        _securityCodeSaved.value = true
+        val check = ++codeCheck
+        val generation = pollGeneration
         _codePrompt.value = CodePrompt(_codeProblem.value ?: CodeProblem.NEEDED, checking = true)
         viewModelScope.launch {
+            // A session opened with the old code (or none) would take the next send unchecked —
+            // a poll's too, "accepting" the code before it's checked. So first, before saving can
+            // hold things up.
+            connection.closeCurrentSession()
             try {
                 prefs.saveSecurityCode(code)
+                // Only once it's really saved; the connection uses the code either way.
+                _securityCodeSaved.value = true
             } catch (e: IOException) {
                 showMessage("Couldn't save the security code")
             }
-            if (uiState.value !is ConnectionUiState.Connected) {
-                closeCodePrompt()
-                return@launch
+            if (uiState.value is ConnectionUiState.Connected) {
+                if (wakeInProgress(_wake.value, SystemClock.elapsedRealtime())) {
+                    // Its sending ends in a send that got through, was rejected or reached
+                    // nothing, each of which settles the check (noteSendOutcome); waited for so
+                    // the line below only has the leftovers, e.g. no network for Wake-on-LAN.
+                    powerOn().join()
+                } else {
+                    quietQuery(AwolCommands.POWER_QUERY)
+                }
             }
-            // A session opened with the old code (or none) would take the next send unchecked.
-            connection.closeCurrentSession()
-            val sent = if (wakeInProgress(_wake.value, SystemClock.elapsedRealtime())) {
-                sendOrRecoverSetting(AwolCommands.POWER_ON)
-            } else {
-                quietQuery(AwolCommands.POWER_QUERY) != null
+            // Still checking: neither accepted nor rejected, so nothing answered it (or not
+            // connected). Settled like any send nothing answered.
+            if (check == codeCheck && _codePrompt.value?.checking == true) {
+                noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
             }
-            // Neither accepted nor rejected — nothing answered at all. Close the sheet; the
-            // banner says what's wrong now.
-            if (!sent && _codePrompt.value?.checking == true) closeCodePrompt()
         }
     }
 
@@ -374,6 +389,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         _wake.value = null
         _codeProblem.value = null
         closeCodePrompt()
+        // A Power-reason MAC sheet is about the previous connection; nor may it show over discovery.
+        _macPrompt.value = null
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
@@ -385,20 +402,26 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         wroteSinceReset = true
     }
 
-    // The projector asked for its code or rejected ours. Opens the sheet when the problem is new
-    // (or changes), and when a code the user just entered was rejected — not on every poll round
-    // while the user leaves it unanswered.
-    private fun noteCodeProblem(problem: CodeProblem) {
+    // What a send says about the security code: the problem and the sheet follow
+    // codeProblemAfterSend / codePromptAfterSend. [generation] is pollGeneration when the send
+    // started: one from a connection since replaced says nothing about this one.
+    private fun noteSendOutcome(generation: Int, outcome: SendOutcome) {
+        if (generation != pollGeneration) return
         val previous = _codeProblem.value
-        _codeProblem.value = problem
-        if (previous != problem || _codePrompt.value?.checking == true) _codePrompt.value = CodePrompt(problem)
-    }
-
-    // A send got through (so the code, if any, was accepted): the problem and its sheet are over.
-    private fun clearCodeProblem() {
-        if (_codeProblem.value == null && _codePrompt.value?.checking != true) return
-        _codeProblem.value = null
-        closeCodePrompt()
+        val prompt = _codePrompt.value
+        val nextPrompt = codePromptAfterSend(prompt, previous, outcome)
+        // Accepted after a problem: the FAILED decideRound recorded while the code was wanted
+        // would read as Off until the first reply comes. Unknown (no banner) till then. Before
+        // the problem is cleared, so availability never passes through Off.
+        if (previous != null && outcome == SendOutcome.GOT_THROUGH) {
+            _pollOutcome.compareAndSet(PollOutcome.FAILED, PollOutcome.NONE)
+        }
+        _codeProblem.value = codeProblemAfterSend(previous, outcome)
+        when {
+            nextPrompt == prompt -> Unit
+            nextPrompt == null -> closeCodePrompt()
+            else -> _codePrompt.value = nextPrompt
+        }
     }
 
     // While nothing would answer, a key press says so at once instead of spending ~5 s on a
@@ -491,25 +514,31 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // trySend, returning the connection's receipt (null if it didn't go out). Every send passes
     // through here, so this is where a security code problem is caught — before the generic
     // IOException, which would otherwise read it as "can't reach" and, in polling, as Off.
-    private suspend fun trySendWithReceipt(command: AwolCommand, kind: SentKind): SendReceipt? = try {
-        val receipt = connection.send(command)
-        noteWrite()
-        replyRouter.written(command.commandName, kind)
-        clearCodeProblem()
-        receipt
-    } catch (e: ProjectorSecurityCodeNeededException) {
-        noteCodeProblem(CodeProblem.NEEDED)
-        null
-    } catch (e: ProjectorSecurityCodeWrongException) {
-        noteCodeProblem(CodeProblem.WRONG)
-        null
-    } catch (e: IOException) {
-        null
-    } catch (e: CancellationException) {
-        // A poll stopped while this waited to go out, or just after it went. Which, we can't
-        // tell; stamped, the entry ages out like any send, where unstamped it never would.
-        replyRouter.written(command.commandName, kind)
-        throw e
+    private suspend fun trySendWithReceipt(command: AwolCommand, kind: SentKind): SendReceipt? {
+        val generation = pollGeneration
+        return try {
+            val receipt = connection.send(command)
+            noteWrite()
+            replyRouter.written(command.commandName, kind)
+            noteSendOutcome(generation, SendOutcome.GOT_THROUGH)
+            receipt
+        } catch (e: ProjectorSecurityCodeNeededException) {
+            noteSendOutcome(generation, SendOutcome.CODE_NEEDED)
+            null
+        } catch (e: ProjectorSecurityCodeWrongException) {
+            noteSendOutcome(generation, SendOutcome.CODE_WRONG)
+            null
+        } catch (e: IOException) {
+            // Nothing answered: it isn't asking for a code now (standby, or gone back to sleep
+            // while the code was typed), and Power must be able to wake it.
+            noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
+            null
+        } catch (e: CancellationException) {
+            // A poll stopped while this waited to go out, or just after it went. Which, we can't
+            // tell; stamped, the entry ages out like any send, where unstamped it never would.
+            replyRouter.written(command.commandName, kind)
+            throw e
+        }
     }
 
     /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */
@@ -597,7 +626,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // that. No failure snackbars: a slow projector can wake after the sends
     // gave up, and a "didn't wake up" message followed by it waking is just wrong. The banner
     // is the only failure report.
-    private fun powerOn() {
+    // Returns its sending, for submitSecurityCode to wait on.
+    private fun powerOn(): Job {
         // Power On's own flow searches if it must; don't hold the recovery lock against it.
         backgroundSearchJob?.cancel()
         val attempt = ++wakeAttempt
@@ -610,7 +640,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             delay(WAKE_DISPLAY_WINDOW_MS)
             _wakeWindowTick.update { it + 1 }
         }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             val failure = sendPowerOn()
             // A later press or a connect/disconnect owns the wake status now.
             if (attempt != wakeAttempt) return@launch
@@ -627,8 +657,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun sendPowerOn(): WakeStatus? {
         val mac = _wakeMacAddress.value
         if (mac == null) {
-            // Only reached while the projector is known to be on (see powerPressAction): the
-            // command alone is enough then.
+            // Only reached while the projector is known to be on, when the command alone is
+            // enough, or with no network, when nothing will work and the banner says so (see
+            // powerPressAction).
             return if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER
         }
         try {
@@ -638,6 +669,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             return WakeStatus.NO_ANSWER
         }
         val name = AwolCommands.POWER_ON.commandName
+        // pollGeneration as the latest attempt started, for noteSendOutcome.
+        var generation = pollGeneration
         return try {
             retryOnIoError(
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
@@ -648,11 +681,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // Registered per attempt, so the Status tab's POWR query can't be answered by
                 // Power On's reply (or the other way round); a failed attempt reached nothing.
                 replyRouter.sent(name, SentKind.SETTING)
+                generation = pollGeneration
                 try {
                     connection.send(AwolCommands.POWER_ON)
                     noteWrite()
                     replyRouter.written(name, SentKind.SETTING)
-                    clearCodeProblem()
+                    noteSendOutcome(generation, SendOutcome.GOT_THROUGH)
                 } catch (e: IOException) {
                     replyRouter.unsent(name, SentKind.SETTING)
                     throw e
@@ -662,12 +696,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         } catch (e: ProjectorSecurityCodeNeededException) {
             // It woke and answered: the code banner and sheet take it from here, and entering
             // the code sends Power On again (submitSecurityCode).
-            noteCodeProblem(CodeProblem.NEEDED)
+            noteSendOutcome(generation, SendOutcome.CODE_NEEDED)
             null
         } catch (e: ProjectorSecurityCodeWrongException) {
-            noteCodeProblem(CodeProblem.WRONG)
+            noteSendOutcome(generation, SendOutcome.CODE_WRONG)
             null
         } catch (e: IOException) {
+            // Nothing answered in the whole window: no code state to keep, and none to show over
+            // Waking during the search below.
+            noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
             // It may have woken at a different address than the one we have saved; now that
             // it's awake, a search can find it.
             if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER

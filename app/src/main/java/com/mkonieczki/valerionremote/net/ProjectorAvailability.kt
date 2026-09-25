@@ -97,7 +97,6 @@ enum class SendOutcome {
  * network would keep availability at CodeNeeded/CodeWrong and Power asking for the code instead
  * of waking it. If it still wants one when it's back, the next send says so again.
  */
-@Suppress("UNUSED_PARAMETER")
 fun codeProblemAfterSend(previous: CodeProblem?, outcome: SendOutcome): CodeProblem? = when (outcome) {
     SendOutcome.GOT_THROUGH, SendOutcome.NOTHING_ANSWERED -> null
     SendOutcome.CODE_NEEDED -> CodeProblem.NEEDED
