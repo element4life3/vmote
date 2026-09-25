@@ -37,12 +37,17 @@ fun RemoteIcon(tint: Color, modifier: Modifier = Modifier) {
 @Composable
 fun PictureIcon(tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(22.dp)) {
-        val stroke = Stroke(width = size.minDimension * 0.09f)
-        drawCircle(color = tint, radius = size.minDimension * 0.42f, style = stroke)
-        val dotRadius = size.minDimension * 0.06f
-        listOf(0.5f to 0.22f, 0.75f to 0.42f, 0.65f to 0.68f, 0.35f to 0.68f, 0.25f to 0.42f).forEach { (fx, fy) ->
-            drawCircle(color = tint, radius = dotRadius, center = Offset(size.width * fx, size.height * fy))
-        }
+        // Contrast: an outlined circle with its right half filled.
+        val radius = size.minDimension * 0.4f
+        drawCircle(color = tint, radius = radius, style = Stroke(width = size.minDimension * 0.09f))
+        drawArc(
+            color = tint,
+            startAngle = -90f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+        )
     }
 }
 
