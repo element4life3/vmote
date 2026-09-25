@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -32,11 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,9 +50,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.R
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
+import com.mkonieczki.valerionremote.ui.components.KeyTone
+import com.mkonieczki.valerionremote.ui.components.PanelLabel
+import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.theme.CoreInner
 import com.mkonieczki.valerionremote.ui.theme.CoreOuter
 import com.mkonieczki.valerionremote.ui.theme.CoreRim
+import com.mkonieczki.valerionremote.ui.theme.RecessWell
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -133,10 +142,11 @@ fun ProjectorRadar(
                 val stroke = Stroke(width = 1.5.dp.toPx())
                 val maxRadius = size.minDimension / 2 - stroke.width
                 if (pulse == null) {
-                    if (!dimmed) {
-                        drawCircle(ringColor.copy(alpha = 0.10f), radius = maxRadius, style = stroke)
-                        drawCircle(ringColor.copy(alpha = 0.18f), radius = maxRadius * 0.72f, style = stroke)
-                    }
+                    // Dimmed (nothing found) keeps faint rings rather than none, so the radar still
+                    // reads as a radar, just a quiet one.
+                    val ringAlpha = if (dimmed) 0.45f else 1f
+                    drawCircle(ringColor.copy(alpha = 0.10f * ringAlpha), radius = maxRadius, style = stroke)
+                    drawCircle(ringColor.copy(alpha = 0.18f * ringAlpha), radius = maxRadius * 0.72f, style = stroke)
                 } else {
                     // Read inside the draw phase, so each frame only redraws, never recomposes.
                     val t = pulse.value
@@ -157,27 +167,26 @@ fun ProjectorRadar(
     }
 }
 
+// One found projector, as a rubber key: tap it to connect.
 @Composable
-fun ProjectorCard(projector: DiscoveredProjector, onClick: () -> Unit) {
-    Surface(
+fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
+    RubberKey(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
+        shape = RoundedCornerShape(14.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(40.dp)
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
-                ProjectorGlyph(size = 42.dp)
+                ProjectorGlyph(size = 38.dp)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -194,15 +203,7 @@ fun ProjectorCard(projector: DiscoveredProjector, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                ChevronRightIcon(tint = MaterialTheme.colorScheme.onPrimary)
-            }
+            ChevronRightIcon(tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -213,41 +214,35 @@ private val setupChecks = listOf(
     "Phone is on the same network" to null
 )
 
+// The numbered things to check when a search finds nothing; the caller puts it in a panel.
 @Composable
 fun SetupChecklist(modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-            setupChecks.forEachIndexed { index, (check, detail) ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                Row(modifier = Modifier.padding(vertical = 11.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+        setupChecks.forEachIndexed { index, (check, detail) ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
+            Row(modifier = Modifier.padding(vertical = 9.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "${index + 1}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(check, style = MaterialTheme.typography.bodyMedium)
+                    if (detail != null) {
                         Text(
-                            "${index + 1}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(check, style = MaterialTheme.typography.bodyMedium)
-                        if (detail != null) {
-                            Text(
-                                detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }
@@ -281,35 +276,78 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
+            PanelLabel("Projector IP address")
+            Spacer(modifier = Modifier.height(8.dp))
+            IpAddressField(
                 value = ipAddress,
                 onValueChange = { ipAddress = it },
-                label = { Text("Projector IP address") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { if (canConnect) onConnect(ipAddress.trim()) }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
+                onDone = { if (canConnect) onConnect(ipAddress.trim()) },
+                modifier = Modifier.focusRequester(focusRequester)
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { onConnect(ipAddress.trim()) },
-                enabled = canConnect,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-            ) {
-                Text("Connect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val keyModifier = Modifier.height(50.dp)
+                val shape = RoundedCornerShape(14.dp)
+                val label = @Composable { text: String ->
+                    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                RubberKey(onClick = onDismiss, modifier = keyModifier.weight(1f), shape = shape) { label("Cancel") }
+                RubberKey(
+                    onClick = { onConnect(ipAddress.trim()) },
+                    modifier = keyModifier.weight(1.4f),
+                    shape = shape,
+                    // Orange only once there's an address to connect to.
+                    tone = if (canConnect) KeyTone.Power else KeyTone.Rubber,
+                    enabled = canConnect
+                ) { label("Connect") }
             }
         }
     }
 
     // Open straight onto the number keyboard: typing the address is the only thing to do here.
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+}
+
+// A sunken entry well, like the panels on the tabs, instead of Material's outlined text field.
+// The border lights orange while it has focus.
+@Composable
+private fun IpAddressField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = "Projector IP address" },
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .clip(shape)
+                    .background(RecessWell)
+                    .border(
+                        if (focused) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                        else BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.Black, Color.White.copy(alpha = 0.04f)))),
+                        shape
+                    )
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart
+            ) { inner() }
+        }
+    )
 }
 
 @Composable

@@ -1,7 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -12,9 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.ui.components.KeyTone
+import com.mkonieczki.valerionremote.ui.components.RecessedPanel
+import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.theme.GlowCenter
 import com.mkonieczki.valerionremote.ui.theme.Ink
 
@@ -46,7 +51,7 @@ fun DiscoveryScreen(
     ) {
         val wide = maxWidth >= WideLayoutMinWidth
         Column(modifier = Modifier.fillMaxSize()) {
-            DiscoveryAppBar()
+            DiscoveryWordmark()
             val actions = @Composable {
                 DiscoveryActions(
                     uiState = uiState,
@@ -79,7 +84,9 @@ fun DiscoveryScreen(
 
 // Folded: one column. The middle scrolls and owns the leftover height, so the actions stay
 // pinned at thumb height however many projectors answer — and "Know the IP address?", the
-// one fallback for when discovery misbehaves, can never be pushed off the bottom.
+// one fallback for when discovery misbehaves, can never be pushed off the bottom. Inside it,
+// the radar and headline take whatever height the results panel leaves, centred in it, and
+// the panel is only as tall as its contents.
 @Composable
 private fun ColumnScope.CompactDiscovery(
     uiState: ConnectionUiState,
@@ -87,31 +94,36 @@ private fun ColumnScope.CompactDiscovery(
     onConnect: (String) -> Unit,
     actions: @Composable () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-    ) {
-        when (uiState) {
-            is ConnectionUiState.Found, ConnectionUiState.NothingFound -> {
-                ResultHeader(uiState)
-                StateDetails(uiState, onConnect, Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp))
-            }
-            else -> {
+    val hasResults = uiState is ConnectionUiState.Found || uiState is ConnectionUiState.NothingFound
+    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                // A minimum height (not a fixed one) gives the weighted radar area below real
+                // space to fill while everything fits, and lets the column grow and scroll once
+                // it doesn't (many projectors, or a large system font).
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
                 ProjectorRadar(
                     pulsing = uiState is ConnectionUiState.Searching,
-                    diameter = 220.dp,
-                    onClick = onSearch,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 30.dp, bottom = 10.dp)
+                    diameter = if (hasResults) 130.dp else 220.dp,
+                    onClick = if (hasResults) null else onSearch,
+                    dimmed = uiState is ConnectionUiState.NothingFound,
+                    modifier = Modifier.padding(bottom = 10.dp)
                 )
-                Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 28.dp))
+                Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 10.dp))
             }
+            StateDetails(uiState, onConnect)
         }
     }
-    Box(modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 16.dp, top = 12.dp)) {
+    Box(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp, top = 14.dp)) {
         actions()
     }
 }
@@ -159,16 +171,19 @@ private fun ColumnScope.WideDiscovery(
     }
 }
 
+// The app's name as a spaced-out wordmark, in the style of the Remote tab's "VALERION" but a
+// little larger, since here it stands in for the title bar.
 @Composable
-private fun DiscoveryAppBar() {
-    Row(
-        modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ProjectorGlyph(size = 34.dp)
-        Spacer(modifier = Modifier.width(6.dp))
-        Text("Valerion Remote", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    }
+private fun DiscoveryWordmark() {
+    Text(
+        "VMOTE",
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, letterSpacing = 5.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 6.dp)
+    )
 }
 
 private fun headlineFor(uiState: ConnectionUiState): Pair<String, String> = when (uiState) {
@@ -188,7 +203,7 @@ private fun Headline(uiState: ConnectionUiState, textAlign: TextAlign, modifier:
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             textAlign = textAlign,
             modifier = Modifier.fillMaxWidth()
@@ -204,35 +219,17 @@ private fun Headline(uiState: ConnectionUiState, textAlign: TextAlign, modifier:
     }
 }
 
-// Once a search has finished, the radar shrinks into this header to make room for results.
-@Composable
-private fun ResultHeader(uiState: ConnectionUiState) {
-    val (title, detail) = headlineFor(uiState)
-    Row(
-        modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 26.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ProjectorCore(diameter = 64.dp, dimmed = uiState is ConnectionUiState.NothingFound)
-        Spacer(modifier = Modifier.width(14.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
 @Composable
 private fun StateDetails(uiState: ConnectionUiState, onConnect: (String) -> Unit, modifier: Modifier = Modifier) {
     when (uiState) {
-        is ConnectionUiState.Found -> Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        is ConnectionUiState.Found -> RecessedPanel(modifier = modifier, label = "Found") {
             uiState.projectors.forEach { projector ->
-                ProjectorCard(projector, onClick = { onConnect(projector.ipAddress) })
+                ProjectorKey(projector, onClick = { onConnect(projector.ipAddress) })
             }
         }
-        is ConnectionUiState.NothingFound -> SetupChecklist(modifier)
+        is ConnectionUiState.NothingFound -> RecessedPanel(modifier = modifier, label = "Check these") {
+            SetupChecklist()
+        }
         else -> Unit
     }
 }
@@ -246,34 +243,29 @@ private fun DiscoveryActions(
 ) {
     val big = Modifier
         .fillMaxWidth()
-        .height(56.dp)
-    val outline = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
-    // Material 3's outlined button labels default to a neutral grey; keep them in the accent.
-    val outlinedColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-    val label = @Composable { text: String ->
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        .height(58.dp)
+    val shape = RoundedCornerShape(16.dp)
+    val key = @Composable { text: String, tone: KeyTone, onClick: () -> Unit, icon: (@Composable (Color) -> Unit)? ->
+        RubberKey(onClick = onClick, modifier = big, shape = shape, tone = tone) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    icon(LocalContentColor.current)
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
+                Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The main button keeps one position across every state, so nothing jumps under
-        // the user's thumb as a search starts and finishes.
+        // The main key keeps one position across every state, so nothing jumps under the
+        // user's thumb as a search starts and finishes. It's orange (like Power) when it's the
+        // thing to do next, and plain rubber while searching or once there's a result to tap.
         when (uiState) {
-            is ConnectionUiState.Searching -> OutlinedButton(onClick = onStop, modifier = big, border = outline, colors = outlinedColors) {
-                label("Stop")
-            }
-            is ConnectionUiState.Found -> OutlinedButton(onClick = onSearch, modifier = big, border = outline, colors = outlinedColors) {
-                label("Search again")
-            }
-            is ConnectionUiState.NothingFound -> Button(onClick = onSearch, modifier = big) {
-                RefreshIcon(tint = MaterialTheme.colorScheme.onPrimary)
-                Spacer(modifier = Modifier.width(10.dp))
-                label("Search again")
-            }
-            else -> Button(onClick = onSearch, modifier = big) {
-                SearchIcon(tint = MaterialTheme.colorScheme.onPrimary)
-                Spacer(modifier = Modifier.width(10.dp))
-                label("Search network")
-            }
+            is ConnectionUiState.Searching -> key("Stop", KeyTone.Rubber, onStop, null)
+            is ConnectionUiState.Found -> key("Search again", KeyTone.Rubber, onSearch, null)
+            is ConnectionUiState.NothingFound -> key("Search again", KeyTone.Power, onSearch) { RefreshIcon(tint = it) }
+            else -> key("Search network", KeyTone.Power, onSearch) { SearchIcon(tint = it) }
         }
         Spacer(modifier = Modifier.height(4.dp))
         TextButton(onClick = onManualEntry) {
