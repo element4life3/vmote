@@ -3,7 +3,7 @@ package com.mkonieczki.valerionremote.ui
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 
 /** An action a snackbar can offer. */
-enum class UiAction(val label: String) { PowerOn("Power On") }
+enum class UiAction(val label: String) { PowerOn("Power On"), EnterCode("Enter code") }
 
 /** A message for the snackbar, with an optional action button. */
 data class UiMessage(val text: String, val action: UiAction? = null)
@@ -15,6 +15,8 @@ data class UiMessage(val text: String, val action: UiAction? = null)
 fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when {
     !availability.blocksPresses -> null
     availability == ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
+    availability == ProjectorAvailability.CodeNeeded || availability == ProjectorAvailability.CodeWrong ->
+        UiMessage("Enter the projector's security code first", UiAction.EnterCode)
     else -> UiMessage("Turn the projector on first", UiAction.PowerOn)
 }
 /** Told after a background search silently switched to the projector's new address. */

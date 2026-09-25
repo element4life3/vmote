@@ -1,0 +1,22 @@
+package com.mkonieczki.valerionremote.ui
+
+import com.mkonieczki.valerionremote.net.ProjectorAvailability
+
+/** What pressing Power (the Remote key, a banner's Power On / Try again, a snackbar's Power On) does. */
+enum class PowerPress { POWER_ON, ASK_FOR_MAC, ASK_FOR_CODE }
+
+/**
+ * Nothing gets through while the security code is missing or wrong, so that comes first. With no
+ * MAC saved, Power can only reach a projector that's already on (in standby it's off the network),
+ * so unless it's known to be on, ask for the MAC instead of trying and failing first.
+ */
+fun powerPressAction(availability: ProjectorAvailability, hasMac: Boolean): PowerPress = when {
+    availability == ProjectorAvailability.CodeNeeded || availability == ProjectorAvailability.CodeWrong ->
+        PowerPress.ASK_FOR_CODE
+    !hasMac && availability != ProjectorAvailability.On -> PowerPress.ASK_FOR_MAC
+    else -> PowerPress.POWER_ON
+}
+
+/** Whether to show the one-time "Turn it on from VMote" MAC prompt after connecting. */
+fun shouldAskForMacAfterConnect(savedMac: String?, promptShown: Boolean): Boolean =
+    savedMac == null && !promptShown

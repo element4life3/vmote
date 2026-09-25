@@ -146,7 +146,7 @@ fun MainTabsScaffold(
                             onButtonClick = { action ->
                                 when (action) {
                                     BannerButtonAction.PowerOn -> viewModel.powerOn()
-                                    BannerButtonAction.OpenStatus -> selectedTab = AppTab.LensStatus
+                                    BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),

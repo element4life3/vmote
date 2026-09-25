@@ -19,7 +19,13 @@ class UiMessageTest {
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Off))
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Waking))
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.WakeFailed))
-        assertEquals(expected, blockedPressMessage(ProjectorAvailability.WakeFailedNoMac))
+    }
+
+    @Test
+    fun `a security code problem asks for the code`() {
+        val expected = UiMessage("Enter the projector's security code first", UiAction.EnterCode)
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.CodeNeeded))
+        assertEquals(expected, blockedPressMessage(ProjectorAvailability.CodeWrong))
     }
 
     @Test

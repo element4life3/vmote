@@ -52,37 +52,9 @@ class BannerContentTest {
     }
 
     @Test
-    fun `wake failed with no MAC is the warning tone and points at Status`() {
-        val content = bannerContent(ProjectorAvailability.WakeFailedNoMac)
-        assertEquals(
-            BannerContent(
-                "Couldn't wake it",
-                "Add its MAC address under Status",
-                warning = true,
-            ),
-            content,
-        )
-    }
-
-    @Test
     fun `the Remote tab's banner has no button for Off or WakeFailed`() {
         assertNull(bannerButton(ProjectorAvailability.Off, AppTab.Remote))
         assertNull(bannerButton(ProjectorAvailability.WakeFailed, AppTab.Remote))
-    }
-
-    @Test
-    fun `WakeFailedNoMac offers Open Status on every tab except Status itself`() {
-        val expected = BannerButton("Open Status", BannerButtonAction.OpenStatus)
-        assertEquals(expected, bannerButton(ProjectorAvailability.WakeFailedNoMac, AppTab.Remote))
-        assertEquals(expected, bannerButton(ProjectorAvailability.WakeFailedNoMac, AppTab.Picture))
-        assertEquals(expected, bannerButton(ProjectorAvailability.WakeFailedNoMac, AppTab.Advanced))
-    }
-
-    @Test
-    fun `no Open Status button while already on the Status tab`() {
-        // The banner sends people to Status to add the MAC; a button that just points at the
-        // screen it's already on would be pointless (and was, before this test's fix).
-        assertNull(bannerButton(ProjectorAvailability.WakeFailedNoMac, AppTab.LensStatus))
     }
 
     @Test
@@ -103,13 +75,39 @@ class BannerContentTest {
     }
 
     @Test
-    fun `the Power key pulses only for Off and WakeFailed, not WakeFailedNoMac`() {
+    fun `the Power key pulses only for Off and WakeFailed`() {
         assertTrue(powerKeyPulses(ProjectorAvailability.Off))
         assertTrue(powerKeyPulses(ProjectorAvailability.WakeFailed))
-        assertFalse(powerKeyPulses(ProjectorAvailability.WakeFailedNoMac))
         assertFalse(powerKeyPulses(ProjectorAvailability.Unknown))
         assertFalse(powerKeyPulses(ProjectorAvailability.On))
         assertFalse(powerKeyPulses(ProjectorAvailability.NoNetwork))
         assertFalse(powerKeyPulses(ProjectorAvailability.Waking))
+    }
+
+    @Test
+    fun `code states are the warning tone and point at the code`() {
+        assertEquals(
+            BannerContent("Needs a security code", "Enter the code set in AWOL Link", warning = true),
+            bannerContent(ProjectorAvailability.CodeNeeded),
+        )
+        assertEquals(
+            BannerContent("Security code didn't work", "Enter the code set in AWOL Link", warning = true),
+            bannerContent(ProjectorAvailability.CodeWrong),
+        )
+    }
+
+    @Test
+    fun `code states offer Enter code on every tab`() {
+        val expected = BannerButton("Enter code", BannerButtonAction.EnterCode)
+        for (tab in AppTab.entries) {
+            assertEquals(expected, bannerButton(ProjectorAvailability.CodeNeeded, tab))
+            assertEquals(expected, bannerButton(ProjectorAvailability.CodeWrong, tab))
+        }
+    }
+
+    @Test
+    fun `the Power key doesn't pulse while a code is needed`() {
+        assertFalse(powerKeyPulses(ProjectorAvailability.CodeNeeded))
+        assertFalse(powerKeyPulses(ProjectorAvailability.CodeWrong))
     }
 }

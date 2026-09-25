@@ -3,12 +3,13 @@ package com.mkonieczki.valerionremote.net
 import com.mkonieczki.valerionremote.net.PollOutcome.FAILED
 import com.mkonieczki.valerionremote.net.PollOutcome.NONE
 import com.mkonieczki.valerionremote.net.PollOutcome.SUCCEEDED
+import com.mkonieczki.valerionremote.net.ProjectorAvailability.CodeNeeded
+import com.mkonieczki.valerionremote.net.ProjectorAvailability.CodeWrong
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.NoNetwork
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.Off
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.On
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.Unknown
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.WakeFailed
-import com.mkonieczki.valerionremote.net.ProjectorAvailability.WakeFailedNoMac
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.Waking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +28,8 @@ class ProjectorAvailabilityTest {
         power: String? = null,
         wake: Wake? = null,
         nowMs: Long = pressedAt,
-    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake, nowMs)
+        code: CodeProblem? = null,
+    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake, nowMs, code)
 
     private fun availabilityWaking(elapsedMs: Long, lastPoll: PollOutcome = NONE, power: String? = null): ProjectorAvailability {
         val (wake, now) = waking(elapsedMs)
@@ -144,7 +146,7 @@ class ProjectorAvailabilityTest {
     @Test
     fun `sends that never got out still show Waking until the display window ends`() {
         // A slow projector may still wake (and report POWR=1) after Power On gave up sending.
-        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
+        for (status in listOf(WakeStatus.NO_ANSWER)) {
             assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = pressedAt + 18_000))
             assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = windowOver - 1))
         }
@@ -152,7 +154,7 @@ class ProjectorAvailabilityTest {
 
     @Test
     fun `power reading of 1 after the sends failed but inside the window is On`() {
-        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
+        for (status in listOf(WakeStatus.NO_ANSWER)) {
             assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt), nowMs = pressedAt + 20_000))
         }
     }
@@ -164,15 +166,8 @@ class ProjectorAvailabilityTest {
     }
 
     @Test
-    fun `no MAC saved and nothing answered is its own state once the window ends`() {
-        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
-        assertEquals(WakeFailedNoMac, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
-    }
-
-    @Test
     fun `a failed wake stays while it answers but reports standby`() {
         assertEquals(WakeFailed, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_ANSWER, pressedAt), nowMs = windowOver))
-        assertEquals(WakeFailedNoMac, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
     }
 
     @Test
@@ -221,10 +216,8 @@ class ProjectorAvailabilityTest {
     @Test
     fun `failed only once the sending has finished and the window has passed`() {
         val done = Wake(WakeStatus.NO_ANSWER, pressedAt, inFlight = false)
-        val noMac = Wake(WakeStatus.NO_MAC, pressedAt, inFlight = false)
         assertEquals(Waking, availability(lastPoll = FAILED, wake = done, nowMs = windowOver - 1))
         assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = done, nowMs = windowOver))
-        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = noMac, nowMs = windowOver))
     }
 
     @Test
@@ -235,7 +228,18 @@ class ProjectorAvailabilityTest {
         assertTrue(NoNetwork.blocksPresses)
         assertTrue(Waking.blocksPresses)
         assertTrue(WakeFailed.blocksPresses)
-        assertTrue(WakeFailedNoMac.blocksPresses)
+        assertTrue(CodeNeeded.blocksPresses)
+        assertTrue(CodeWrong.blocksPresses)
+    }
+
+    @Test
+    fun `a security code problem wins over everything but no network`() {
+        assertEquals(CodeNeeded, availability(lastPoll = FAILED, code = CodeProblem.NEEDED))
+        assertEquals(CodeWrong, availability(lastPoll = FAILED, code = CodeProblem.WRONG))
+        assertEquals(CodeNeeded, availability(lastPoll = SUCCEEDED, power = "1", code = CodeProblem.NEEDED))
+        val (wake, now) = waking()
+        assertEquals(CodeNeeded, availability(wake = wake, nowMs = now, code = CodeProblem.NEEDED))
+        assertEquals(NoNetwork, availability(onLocalNetwork = false, code = CodeProblem.NEEDED))
     }
 
     // --- Poll rounds are decided by replies, not by writes ---

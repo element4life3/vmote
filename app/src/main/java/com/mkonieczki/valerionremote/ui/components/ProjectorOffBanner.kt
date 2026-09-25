@@ -58,9 +58,9 @@ private val WarningBackground = Brush.verticalGradient(listOf(BannerWarningTop, 
 /**
  * The "projector is off" banner (docs/superpowers/mockups/2026-09-23-projector-off.html):
  * icon circle, bold title + small subtitle, and an optional button. [content] carries the text and
- * whether this is the reddish warning variant (WakeFailed/WakeFailedNoMac, using the theme's error
- * colour); [button] is null on the Remote tab (see BannerContent.bannerButton) and for states with
- * no action (NoNetwork, Waking).
+ * whether this is the reddish warning variant (WakeFailed/CodeNeeded/CodeWrong, using the theme's
+ * error colour); [button] is null on the Remote tab (see BannerContent.bannerButton) and for
+ * states with no action (NoNetwork, Waking).
  *
  * The banner is one fixed height in every state, on every tab, with or without a button: room for
  * a one-line title and a [BannerSubtitleMaxLines]-line subtitle (never under the button's touch
@@ -139,8 +139,8 @@ fun ProjectorOffBanner(
 }
 
 // The Power-tone, icon-plus-label button (Off's "Power On"); a plain rubber-tone, text-only key
-// for anything that isn't a fresh Power On (WakeFailed's "Try again", WakeFailedNoMac's "Open
-// Status") — pressing either of those doesn't, by itself, guarantee the projector will respond.
+// for anything that isn't a fresh Power On (WakeFailed's "Try again", the code states' "Enter
+// code") — pressing either of those doesn't, by itself, guarantee the projector will respond.
 @Composable
 private fun BannerButtonKey(button: BannerButton, warning: Boolean, onClick: () -> Unit) {
     val isPowerOn = !warning && button.action == BannerButtonAction.PowerOn

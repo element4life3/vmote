@@ -29,6 +29,7 @@ fun AppRoot(viewModel: ConnectionViewModel) {
             if (result == SnackbarResult.ActionPerformed) {
                 when (message.action) {
                     UiAction.PowerOn -> viewModel.powerOn()
+                    UiAction.EnterCode -> viewModel.openCodePrompt()
                     null -> Unit
                 }
             }

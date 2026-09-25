@@ -8,6 +8,7 @@ import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.AwolResponse
+import com.mkonieczki.valerionremote.net.CodeProblem
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.LocalNetworkMonitor
 import com.mkonieczki.valerionremote.net.PollOutcome
@@ -79,6 +80,9 @@ sealed class ConnectionUiState {
     data class Connected(val ipAddress: String) : ConnectionUiState()
 }
 
+/** The security code sheet: why it's open, and whether a code just entered is being checked. */
+data class CodePrompt(val problem: CodeProblem, val checking: Boolean = false)
+
 class ConnectionViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = ProjectorPrefs(application)
     private val connection = ProjectorConnection(viewModelScope)
@@ -128,6 +132,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _wakeWindowTick = MutableStateFlow(0)
     private var wakeWindowJob: Job? = null
 
+    // Set when the projector asks for its security code and VMote has none, or rejects the one it
+    // has; cleared by the next send that gets through. Wins over Off in projectorAvailability.
+    private val _codeProblem = MutableStateFlow<CodeProblem?>(null)
+
+    // The security code sheet, when open.
+    private val _codePrompt = MutableStateFlow<CodePrompt?>(null)
+    val codePrompt: StateFlow<CodePrompt?> = _codePrompt.asStateFlow()
+
     // When the projector last replied to anything (elapsed realtime), for pollRoundOutcome. Only
     // replies after this connection's first write count: see noteWrite.
     @Volatile private var lastReplyAtMs: Long? = null
@@ -152,10 +164,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             .catch { emit(true) },
         _pollOutcome,
         _readings.map { it[POWER_READING]?.value },
-        _wake,
-        _wakeWindowTick,
-    ) { onLocalNetwork, lastPoll, power, wake, _ ->
-        projectorAvailability(onLocalNetwork, lastPoll, power, wake, SystemClock.elapsedRealtime())
+        combine(_wake, _wakeWindowTick) { wake, tick -> wake to tick },
+        _codeProblem,
+    ) { onLocalNetwork, lastPoll, power, (wake, _), code ->
+        projectorAvailability(onLocalNetwork, lastPoll, power, wake, SystemClock.elapsedRealtime(), code)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ProjectorAvailability.Unknown)
 
     private val replyRouter = ReplyRouter()
@@ -258,6 +270,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** Opens the security code sheet (banner's Enter code, a snackbar, or Power while a code is needed). */
+    fun openCodePrompt() {
+        _codePrompt.value = CodePrompt(_codeProblem.value ?: CodeProblem.NEEDED)
+    }
+
+    fun dismissCodePrompt() {
+        _codePrompt.value = null
+    }
+
     // Back to Unknown: whatever was known was about the previous connection.
     private fun resetAvailability() {
         pollGeneration++
@@ -269,6 +290,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         backgroundSearchJob?.cancel()
         lastBackgroundSearchAtMs = null
         _wake.value = null
+        _codeProblem.value = null
+        _codePrompt.value = null
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
@@ -417,8 +440,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // the projector is listening, covering both.
     //
     // Never held back by availability: it's the way out of Off. It drives Waking until the
-    // projector reports power on; WakeFailed / WakeFailedNoMac only once WAKE_DISPLAY_WINDOW_MS
-    // passes without that. No failure snackbars: a slow projector can wake after the sends
+    // projector reports power on; WakeFailed only once WAKE_DISPLAY_WINDOW_MS passes without
+    // that. No failure snackbars: a slow projector can wake after the sends
     // gave up, and a "didn't wake up" message followed by it waking is just wrong. The banner
     // is the only failure report.
     fun powerOn() {
@@ -451,8 +474,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun sendPowerOn(): WakeStatus? {
         val mac = _wakeMacAddress.value
         if (mac == null) {
-            // No snackbar on failure: WakeFailedNoMac's banner already says to add the MAC.
-            return if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_MAC
+            // Only reached while the projector is known to be on (see powerPressAction): the
+            // command alone is enough then.
+            return if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER
         }
         try {
             WakeOnLan.send(mac)

@@ -165,8 +165,8 @@ private fun ConnectionCard(
             color = OnInkVariant,
         )
         // Disconnect and the MAC dialog aren't projector commands — they work while off (design.md),
-        // and WakeFailedNoMac's banner sends people here specifically to set the MAC, so these two
-        // keys must not look inactive like the rest of the (genuinely blocked) UI.
+        // and they are how the MAC and security code get changed, so these two keys must not look
+        // inactive like the rest of the (genuinely blocked) UI.
         CompositionLocalProvider(LocalKeysDimmed provides false) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextKey("Disconnect", { viewModel.disconnect() }, Modifier.weight(1f), height = 40.dp)

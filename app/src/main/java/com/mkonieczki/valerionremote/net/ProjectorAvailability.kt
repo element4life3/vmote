@@ -18,8 +18,10 @@ enum class ProjectorAvailability {
     Waking,
     /** Power On came to nothing: nothing answered, or it never reported power on in time. */
     WakeFailed,
-    /** Power On with no MAC saved reached nothing: it needs the MAC to wake from standby. */
-    WakeFailedNoMac;
+    /** The projector wants its AWOL Link security code and VMote has none. */
+    CodeNeeded,
+    /** The projector rejected the security code VMote has. */
+    CodeWrong;
 
     /** Whether a key press (other than Power On) should be held back instead of sent. */
     val blocksPresses: Boolean
@@ -35,8 +37,6 @@ enum class WakeStatus {
     WAKING,
     /** Every attempt to send it failed: nothing answered. */
     NO_ANSWER,
-    /** No MAC saved, and the plain command reached nothing. */
-    NO_MAC,
 }
 
 /**
@@ -75,17 +75,22 @@ const val WAKE_DISPLAY_WINDOW_MS = 30_000L
 private val POWER_NOT_ON = setOf("0", "2")
 private const val POWER_ON = "1"
 
+/** Why the projector won't take commands although it answers: its AWOL Link security code. */
+enum class CodeProblem { NEEDED, WRONG }
+
 /**
  * The projector's availability from: whether the phone is on a local network, how the last poll
  * round went, the latest still-fresh POWR reading (null if none), Power On's progress ([wake],
- * null if not pressed since connecting) and the time now ([nowMs], same clock as the press).
+ * null if not pressed since connecting), the time now ([nowMs], same clock as the press), and
+ * whether the projector answered but wants or rejected a security code ([code]).
  *
- * No network wins. After Power On, a power reading of 1 is On straight away; otherwise it's
- * Waking for [WAKE_DISPLAY_WINDOW_MS] after the press, and for as long as the sending still runs,
- * whatever it did (standby replies are expected while it warms up, and a slow projector can wake
- * after the sends gave up). Only then WakeFailed / WakeFailedNoMac, which stay until the projector answers and isn't
- * reporting standby. Otherwise a failed round means Off even if
- * a power reading hasn't aged out yet.
+ * No network wins. A security code problem wins over everything but no network: the projector is
+ * answering, so it is neither off nor unreachable. After Power On, a power reading of 1 is On
+ * straight away; otherwise it's Waking for [WAKE_DISPLAY_WINDOW_MS] after the press, and for as
+ * long as the sending still runs, whatever it did (standby replies are expected while it warms
+ * up, and a slow projector can wake after the sends gave up). Only then WakeFailed, which stays
+ * until the projector answers and isn't reporting standby. Otherwise a failed round means Off
+ * even if a power reading hasn't aged out yet.
  */
 fun projectorAvailability(
     onLocalNetwork: Boolean,
@@ -93,8 +98,14 @@ fun projectorAvailability(
     power: String?,
     wake: Wake?,
     nowMs: Long,
+    code: CodeProblem? = null,
 ): ProjectorAvailability {
     if (!onLocalNetwork) return ProjectorAvailability.NoNetwork
+    when (code) {
+        CodeProblem.NEEDED -> return ProjectorAvailability.CodeNeeded
+        CodeProblem.WRONG -> return ProjectorAvailability.CodeWrong
+        null -> Unit
+    }
     val reportsNotOn = power in POWER_NOT_ON
     val answeredOn = lastPoll != PollOutcome.FAILED &&
         (lastPoll == PollOutcome.SUCCEEDED || power != null) && !reportsNotOn
@@ -107,11 +118,7 @@ fun projectorAvailability(
         // Answering and not saying it's off is On even after a failed wake: it was turned on
         // some other way (e.g. its own remote).
         if (answeredOn) return ProjectorAvailability.On
-        return if (wake.status == WakeStatus.NO_MAC) {
-            ProjectorAvailability.WakeFailedNoMac
-        } else {
-            ProjectorAvailability.WakeFailed
-        }
+        return ProjectorAvailability.WakeFailed
     }
     return when {
         lastPoll == PollOutcome.FAILED -> ProjectorAvailability.Off
