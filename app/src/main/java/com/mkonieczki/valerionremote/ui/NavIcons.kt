@@ -8,10 +8,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun RemoteIcon(tint: Color, modifier: Modifier = Modifier) {
@@ -54,21 +53,23 @@ fun PictureIcon(tint: Color, modifier: Modifier = Modifier) {
 @Composable
 fun AdvancedIcon(tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(22.dp)) {
-        drawCircle(color = tint, radius = size.minDimension * 0.16f, style = Stroke(width = size.minDimension * 0.09f))
-        val center = Offset(size.width * 0.5f, size.height * 0.5f)
-        val outerRadius = size.minDimension * 0.44f
-        val innerRadius = size.minDimension * 0.34f
-        for (i in 0 until 8) {
-            val angle = (i * 45.0) * (Math.PI / 180.0)
-            val start = Offset(
-                center.x + (innerRadius * cos(angle)).toFloat(),
-                center.y + (innerRadius * sin(angle)).toFloat()
+        // Faders: three vertical slider tracks, each with a knob at a different level. Vertical so
+        // it doesn't echo the Remote tab's horizontal-sliders Settings key.
+        val unit = size.minDimension / 24f
+        listOf(5.5f to 13.2f, 12f to 5.6f, 18.5f to 10.4f).forEach { (x, knobTop) ->
+            drawLine(
+                color = tint,
+                start = Offset(x * unit, 2.6f * unit),
+                end = Offset(x * unit, 21.4f * unit),
+                strokeWidth = size.minDimension * 0.09f,
+                cap = StrokeCap.Round,
             )
-            val end = Offset(
-                center.x + (outerRadius * cos(angle)).toFloat(),
-                center.y + (outerRadius * sin(angle)).toFloat()
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset((x - 2.9f) * unit, knobTop * unit),
+                size = Size(5.8f * unit, 3.6f * unit),
+                cornerRadius = CornerRadius(1.2f * unit),
             )
-            drawLine(color = tint, start = start, end = end, strokeWidth = size.minDimension * 0.09f)
         }
     }
 }
