@@ -15,6 +15,9 @@ import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.net.REPLY_TIMEOUT_MS
 import com.mkonieczki.valerionremote.net.RoundVerdict
 import com.mkonieczki.valerionremote.net.SendReceipt
+import com.mkonieczki.valerionremote.net.UnansweredRoundAction
+import com.mkonieczki.valerionremote.net.backgroundReconnectAddress
+import com.mkonieczki.valerionremote.net.unansweredRoundAction
 import com.mkonieczki.valerionremote.net.pollRoundVerdict
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
@@ -125,6 +128,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     @Volatile private var lastReplyAtMs: Long? = null
     @Volatile private var wroteSinceReset = false
 
+    // The quiet search for a projector that moved (design.md, Amendment 2): the running one, and
+    // when the last one finished (null: none since the projector last answered).
+    private var backgroundSearchJob: Job? = null
+    @Volatile private var lastBackgroundSearchAtMs: Long? = null
+
     // Bumped by connectTo/disconnect, so a poll round or Power On that finishes after one of
     // those can't overwrite the state that replaced it. wakeAttempt is also bumped per press:
     // only the latest press decides the wake status.
@@ -169,6 +177,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // Waking, though: that takes it reporting power on (see projectorAvailability).
                 lastReplyAtMs = SystemClock.elapsedRealtime()
                 _pollOutcome.value = PollOutcome.SUCCEEDED
+                // Next time it goes quiet, look for it straight away.
+                lastBackgroundSearchAtMs = null
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -248,6 +258,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         lastReplyAtMs = null
         wroteSinceReset = false
         wakeWindowJob?.cancel()
+        backgroundSearchJob?.cancel()
+        lastBackgroundSearchAtMs = null
         _wake.value = null
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
@@ -400,6 +412,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // projector reports power on (or WAKE_DISPLAY_WINDOW_MS passes), and WakeFailed /
     // WakeFailedNoMac as soon as every attempt to send it came to nothing.
     fun powerOn() {
+        // Power On's own flow searches if it must; don't hold the recovery lock against it.
+        backgroundSearchJob?.cancel()
         val attempt = ++wakeAttempt
         val pressedAt = SystemClock.elapsedRealtime()
         // Only a reading that arrives after the press can say it woke.
@@ -483,6 +497,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         if (pollJob === job) {
             pollJob = null
             pollQueries = emptyList()
+            // Nothing is polling any more (tab hidden, app in the background): no searching either.
+            backgroundSearchJob?.cancel()
         }
     }
 
@@ -543,7 +559,23 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         ) ?: return
         when (verdict) {
             RoundVerdict.SUCCEEDED -> Unit  // the collector already said so
-            RoundVerdict.FAILED -> _pollOutcome.value = PollOutcome.FAILED
+            RoundVerdict.FAILED -> when (
+                unansweredRoundAction(
+                    waking = _wake.value?.status == WakeStatus.WAKING,
+                    searching = backgroundSearchJob?.isActive == true,
+                    lastSearchAtMs = lastBackgroundSearchAtMs,
+                    nowMs = now,
+                )
+            ) {
+                UnansweredRoundAction.OFF -> _pollOutcome.value = PollOutcome.FAILED
+                // Stay in the state shown until the search decides, rather than flash Off for
+                // the ~3 s it takes and then clear it again if the projector turns up.
+                UnansweredRoundAction.SEARCH_FIRST -> {
+                    startBackgroundSearch(generation)
+                    return
+                }
+                UnansweredRoundAction.AWAIT_SEARCH -> return
+            }
             // Dead or just slow: not Off yet. The next round's send reconnects, and that
             // round decides — a failed connect in the connect timeout, a silent fresh session
             // after the reply timeout.
@@ -557,7 +589,53 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         _readings.update { pruneStale(it, now) }
     }
 
-    // Background reads never show an error and never start an address search: in standby the
+    // Nothing answered at the saved address: before calling it Off, look for the projector
+    // somewhere else (its DHCP lease may have changed). A single projector at a new address is
+    // reconnected to silently, as a key press's recovery would (new address saved, Status tab
+    // updated); anything else is Off. Never pops the chooser or a snackbar.
+    private fun startBackgroundSearch(generation: Int) {
+        backgroundSearchJob = viewModelScope.launch {
+            val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return@launch
+            // One search at a time: a key press's recovery already searching will act on what
+            // it finds, and the next unanswered round decides again.
+            if (!recoveryMutex.tryLock()) return@launch
+            try {
+                val results = try {
+                    ProjectorDiscovery.search()
+                } catch (e: IOException) {
+                    emptyList()
+                }
+                val now = SystemClock.elapsedRealtime()
+                lastBackgroundSearchAtMs = now
+                if (generation != pollGeneration) return@launch
+                val moved = backgroundReconnectAddress(current, results)
+                if (moved != null && uiState.value == ConnectionUiState.Connected(current)) {
+                    try {
+                        connection.connect(moved)
+                    } catch (e: IOException) {
+                        _pollOutcome.value = PollOutcome.FAILED
+                        return@launch
+                    }
+                    _uiState.value = ConnectionUiState.Connected(moved)
+                    // The state shown stays as it was; the next round, at the new address,
+                    // decides.
+                    try {
+                        prefs.saveIpAddress(moved)
+                    } catch (e: IOException) {
+                        // Best-effort: this session already uses the new address.
+                    }
+                } else {
+                    _pollOutcome.value = PollOutcome.FAILED
+                    _readings.update { pruneStale(it, now) }
+                }
+            } finally {
+                recoveryMutex.unlock()
+            }
+        }
+    }
+
+    // Background reads never show an error and never start the key-press recovery (an
+    // unanswered round runs its own quiet search, see decideRound): in standby the
     // projector is simply off the network, and the keys going dark says so. Null if it
     // didn't go out.
     private suspend fun quietQuery(query: AwolCommand): SendReceipt? {
