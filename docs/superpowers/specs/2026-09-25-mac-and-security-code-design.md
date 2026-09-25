@@ -59,17 +59,26 @@ Settings → System → About → Status" note, a recessed MAC field, two rubber
 
 ### 2. Security code
 
-**Protocol (to be verified first — see Verification).** Standard PJLink class-1 authentication: on connect the
-projector sends `PJLINK 1 <random>`; the client prefixes its first command in that session with
-`md5(<random> + <code>)` as 32 lowercase hex characters; later commands in the session need nothing extra. A wrong
-code gets `PJLINK ERRA` and the session is closed. The code itself never goes over the network.
+**Protocol (verified on the real projector, 2026-09-25).** Valerion's scheme is *not* standard PJLink class-1
+authentication (the standard form, `md5(random + code)` prefixed to the first command, was rejected with the right
+code). What works, matching the open-source Unfolded Circle integration (tinogo/uc-intg-awol-valerion, `pjlink.py`):
+
+1. On connect the projector sends `PJLINK 1 <random>` (8 hex characters), instead of `PJLINK 0`.
+2. The client sends `md5(<code> + <random>)` — code first — as 32 lowercase hex characters, **on its own line**
+   (`\r`-terminated), before any command.
+3. The projector answers `PJLINK 1 OK` (accepted) or `PJLINK ERRA` (rejected, then it closes the session).
+4. After `PJLINK 1 OK`, commands and replies work exactly as in an unauthenticated session.
+
+Also verified: `%2SRCH` discovery still answers (`%2ACKN=<name>`) with a code set; a session with no code or a wrong
+code gets `PJLINK ERRA` to whatever it sends. The code itself never goes over the network.
 
 **Connection layer (`ProjectorConnection`).**
 - Holds the security code to use (`setSecurityCode(code: String?)`).
-- `openSession`: `PJLINK 0` → as today. `PJLINK 1 <random>` with a code → remember the digest and prefix it to the
-  first write of that session. `PJLINK 1` with no code → throw `ProjectorSecurityCodeNeededException`.
-- The listener recognises a `PJLINK ERRA` line and reports it (a new `authFailures` signal / exception on the next
-  send), then the session is dropped.
+- `openSession`: `PJLINK 0` → as today. `PJLINK 1 <random>` with a code → send the digest line and read the answer
+  inside `openSession` (still under the greeting timeout): `PJLINK 1 OK` → the session is ready; `PJLINK ERRA` →
+  throw `ProjectorSecurityCodeWrongException`. `PJLINK 1` with no code → throw
+  `ProjectorSecurityCodeNeededException`. Because the answer is read before the session is handed out, a wrong
+  code is known at once, not from a later reply.
 - `ProjectorPasswordRequiredException` is renamed `ProjectorSecurityCodeNeededException`, plus
   `ProjectorSecurityCodeWrongException`. Both stay `IOException` subclasses (callers still catch `IOException`) but
   **every** send path checks for them first — the root of today's bug is that the generic catch runs first.
@@ -105,11 +114,8 @@ These keys never dim, as today.
 
 ## Verification plan (first, before building on the assumption)
 
-1. **Security code protocol spike, on the real projector.** The user sets a temporary code in AWOL Link. From the
-   Mac: open TCP 4352, read the greeting, send `md5(random+code)` + `%1POWR ?\r`, and check for `%1POWR=…`; repeat
-   with a wrong code and check for `PJLINK ERRA`; and check whether `%2SRCH` discovery still answers with a code
-   set. If Valerion's scheme differs, stop and revise this spec before implementing section 2.
-2. Unit tests (JVM) for: digest computation against PJLink's published example; greeting parsing (`PJLINK 0`,
+1. ~~Security code protocol spike~~ — done 2026-09-25, see "Protocol" in section 2.
+2. Unit tests (JVM) for: digest computation (`md5("1234" + "9c3d2438")` style fixtures, code first); greeting parsing (`PJLINK 0`,
    `PJLINK 1 <random>`, missing random); `PJLINK ERRA` detection; availability precedence (CodeNeeded/CodeWrong over
    Off); MAC prompt rules (first-connection flag, Power with/without MAC by availability); banner content/buttons.
 3. On the phone against the projector: code needed → prompt → correct code → keys work; wrong code → red field;
