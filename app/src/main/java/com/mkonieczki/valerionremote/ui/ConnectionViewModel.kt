@@ -82,9 +82,6 @@ sealed class ConnectionUiState {
     data class Connected(val ipAddress: String) : ConnectionUiState()
 }
 
-/** The security code sheet: why it's open, and whether a code just entered is being checked. */
-data class CodePrompt(val problem: CodeProblem, val checking: Boolean = false)
-
 /** Why the MAC sheet is open; each has its own wording (see macSheetCopy). */
 enum class MacPromptReason { FIRST_CONNECTION, POWER, SETTINGS }
 

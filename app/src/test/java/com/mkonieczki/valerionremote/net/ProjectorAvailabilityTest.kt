@@ -313,4 +313,17 @@ class ProjectorAvailabilityTest {
         // the pause plus that reading is still Off, not a flash of On.
         assertEquals(Off, availability(lastPoll = SUCCEEDED, power = "0"))
     }
+
+    @Test
+    fun `after a send, the code problem is whatever that send found, from any previous one`() {
+        for (previous in listOf(null, CodeProblem.NEEDED, CodeProblem.WRONG)) {
+            val why = "previous $previous"
+            assertEquals(why, null, codeProblemAfterSend(previous, SendOutcome.GOT_THROUGH))
+            assertEquals(why, CodeProblem.NEEDED, codeProblemAfterSend(previous, SendOutcome.CODE_NEEDED))
+            assertEquals(why, CodeProblem.WRONG, codeProblemAfterSend(previous, SendOutcome.CODE_WRONG))
+            // Nothing answered, so nothing is asking for a code: a projector that left the
+            // network mustn't stay CodeNeeded/CodeWrong (that locked Power On out).
+            assertEquals(why, null, codeProblemAfterSend(previous, SendOutcome.NOTHING_ANSWERED))
+        }
+    }
 }

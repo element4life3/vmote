@@ -8,12 +8,15 @@ enum class PowerPress { POWER_ON, ASK_FOR_MAC, ASK_FOR_CODE }
 /**
  * Nothing gets through while the security code is missing or wrong, so that comes first. With no
  * MAC saved, Power can only reach a projector that's already on (in standby it's off the network),
- * so unless it's known to be on, ask for the MAC instead of trying and failing first.
+ * so unless it's known to be on, ask for the MAC instead of trying and failing first — except with
+ * no network, where the MAC sheet's "it's in standby" would be wrong and the NoNetwork banner
+ * already explains: Power just tries.
  */
 fun powerPressAction(availability: ProjectorAvailability, hasMac: Boolean): PowerPress = when {
     availability == ProjectorAvailability.CodeNeeded || availability == ProjectorAvailability.CodeWrong ->
         PowerPress.ASK_FOR_CODE
-    !hasMac && availability != ProjectorAvailability.On -> PowerPress.ASK_FOR_MAC
+    !hasMac && availability != ProjectorAvailability.On && availability != ProjectorAvailability.NoNetwork ->
+        PowerPress.ASK_FOR_MAC
     else -> PowerPress.POWER_ON
 }
 

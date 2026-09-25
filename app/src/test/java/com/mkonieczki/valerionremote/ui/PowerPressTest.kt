@@ -26,6 +26,12 @@ class PowerPressTest {
     }
 
     @Test
+    fun `with no network, Power just tries even without a MAC - the banner explains`() {
+        // The MAC sheet's "the projector is in standby" would be wrong: the phone is off the network.
+        assertEquals(PowerPress.POWER_ON, powerPressAction(ProjectorAvailability.NoNetwork, hasMac = false))
+    }
+
+    @Test
     fun `while a code is needed or wrong, Power asks for the code first`() {
         for (hasMac in listOf(true, false)) {
             assertEquals(PowerPress.ASK_FOR_CODE, powerPressAction(ProjectorAvailability.CodeNeeded, hasMac))

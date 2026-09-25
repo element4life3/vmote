@@ -78,6 +78,32 @@ private const val POWER_ON = "1"
 /** Why the projector won't take commands although it answers: its AWOL Link security code. */
 enum class CodeProblem { NEEDED, WRONG }
 
+/** How a send to the projector went, as far as its security code is concerned. */
+enum class SendOutcome {
+    /** It went out: the projector took it, so any code it wanted was accepted. */
+    GOT_THROUGH,
+    /** It answered and asked for a code VMote doesn't have. */
+    CODE_NEEDED,
+    /** It answered and rejected VMote's code. */
+    CODE_WRONG,
+    /** Nothing answered at all (no connection, no greeting). */
+    NOTHING_ANSWERED,
+}
+
+/**
+ * The security code problem once a send has gone as [outcome], whatever it was before
+ * ([previous]): only the latest send says what the projector wants. Nothing answering clears it
+ * too — nothing is asking for a code right now, and a problem kept while the projector is off the
+ * network would keep availability at CodeNeeded/CodeWrong and Power asking for the code instead
+ * of waking it. If it still wants one when it's back, the next send says so again.
+ */
+@Suppress("UNUSED_PARAMETER")
+fun codeProblemAfterSend(previous: CodeProblem?, outcome: SendOutcome): CodeProblem? = when (outcome) {
+    SendOutcome.GOT_THROUGH, SendOutcome.NOTHING_ANSWERED -> null
+    SendOutcome.CODE_NEEDED -> CodeProblem.NEEDED
+    SendOutcome.CODE_WRONG -> CodeProblem.WRONG
+}
+
 /**
  * The projector's availability from: whether the phone is on a local network, how the last poll
  * round went, the latest still-fresh POWR reading (null if none), Power On's progress ([wake],
