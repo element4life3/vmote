@@ -44,7 +44,7 @@ class BannerContentTest {
         assertEquals(
             BannerContent(
                 "Couldn't wake it",
-                "Turn it on with its own remote once, then try again",
+                "Use its own remote once, then try again",
                 warning = true,
             ),
             content,
@@ -57,7 +57,7 @@ class BannerContentTest {
         assertEquals(
             BannerContent(
                 "Couldn't wake it",
-                "Add the projector's MAC address under Status so the app can wake it",
+                "Add its MAC address under Status",
                 warning = true,
             ),
             content,

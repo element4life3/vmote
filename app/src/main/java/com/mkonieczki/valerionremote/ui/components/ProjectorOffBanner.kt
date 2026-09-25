@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,9 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.BannerButton
@@ -46,23 +47,11 @@ private val BannerIconSize = 34.dp
 // The button's own drawn height (see BannerButtonKey below).
 private val BannerButtonHeight = 40.dp
 // Every RubberKey — including the banner's button — pads itself out to Material's 48dp minimum
-// touch target (minimumInteractiveComponentSize), so a WITH-button banner actually occupies 48dp
-// of Row height even though the button only draws at BannerButtonHeight (40dp). Flooring the
-// banner's content row at that same 48dp, not at 40dp, is what actually makes a no-button state
-// (Remote's Off/WakeFailed) match a with-button one — flooring at 40dp alone left the no-button
-// banner a few dp shorter, since nothing in it hits the touch-target floor.
+// touch target (minimumInteractiveComponentSize), so the content row can never be shorter than
+// that when a button is shown; the fixed height below never drops under it.
 private val BannerContentMinHeight = MinTouchTarget.dp
-// A fixed-width slot for the trailing button, reserved whether or not [button] is actually shown
-// (and however wide its own label happens to be — "Power On" is the widest of the three at about
-// 115dp; this leaves headroom). Without this, the text column's available width — and so how many
-// lines its subtitle wraps to, and so the banner's height — depended on both the tab (a button
-// takes space; Remote's Off/WakeFailed don't show one) and the label (different labels are
-// different widths). That was the actual cause of WakeFailedNoMac coming out visibly taller on
-// Remote/Advanced (button present, subtitle wraps to 2 lines) than on Status (no button there —
-// see BannerContent.bannerButton — subtitle fits on 1 line): same text, different available width,
-// different wrap. Reserving one constant width for every banner, on every tab, in every state,
-// means the same [content] always wraps the same way and so is always the same height everywhere.
-private val BannerTrailingSlotWidth = 128.dp
+// The banner shows at most this many subtitle lines; its fixed height is sized to fit them.
+private const val BannerSubtitleMaxLines = 2
 private val AmberBackground = Brush.verticalGradient(listOf(BannerAmberTop, BannerAmberBottom))
 private val WarningBackground = Brush.verticalGradient(listOf(BannerWarningTop, BannerWarningBottom))
 
@@ -73,13 +62,12 @@ private val WarningBackground = Brush.verticalGradient(listOf(BannerWarningTop, 
  * colour); [button] is null on the Remote tab (see BannerContent.bannerButton) and for states with
  * no action (NoNetwork, Waking).
  *
- * The content row is held to at least [BannerContentMinHeight], and the trailing button — or the
- * empty space where it would go — is always [BannerTrailingSlotWidth] wide, regardless of whether
- * [button] is present or which label it has. Together these mean the same [content] renders at
- * exactly the same height on every tab: a state with a two-line subtitle (WakeFailedNoMac) is
- * taller than the floor, but taller identically everywhere, not just on the tabs with a button.
- * [Alignment.CenterVertically] then centres the icon, text and button within that height, and the
- * button is end-aligned within its slot so it still sits flush against the banner's edge.
+ * The banner is one fixed height in every state, on every tab, with or without a button: room for
+ * a one-line title and a [BannerSubtitleMaxLines]-line subtitle (never under the button's touch
+ * target). The height comes from measuring placeholder text in the banner's styles, so it follows
+ * the user's font size but never the text actually shown. Text that would need more room is ellipsized rather than
+ * growing the banner, and with no button the text takes the full width.
+ * [Alignment.CenterVertically] centres the icon, text and button within that height.
  */
 @Composable
 fun ProjectorOffBanner(
@@ -90,6 +78,16 @@ fun ProjectorOffBanner(
 ) {
     val accent = if (content.warning) MaterialTheme.colorScheme.error else LampOrange
     val background = if (content.warning) WarningBackground else AmberBackground
+    val titleStyle = MaterialTheme.typography.titleSmall
+    val subtitleStyle = MaterialTheme.typography.bodySmall
+    // Measured, not summed from lineHeight: a laid-out Text comes out a little taller than its line
+    // heights, and a height sized from them alone left no room for the subtitle's second line.
+    val textMeasurer = rememberTextMeasurer()
+    val contentHeight = with(LocalDensity.current) {
+        val titleHeight = textMeasurer.measure("A", titleStyle).size.height
+        val subtitleHeight = textMeasurer.measure(List(BannerSubtitleMaxLines) { "A" }.joinToString("\n"), subtitleStyle).size.height
+        maxOf((titleHeight + subtitleHeight).toDp(), BannerContentMinHeight)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -97,7 +95,7 @@ fun ProjectorOffBanner(
             .background(background)
             .border(BorderStroke(1.dp, accent.copy(alpha = 0.45f)), BannerShape)
             .padding(horizontal = 14.dp, vertical = 12.dp)
-            .heightIn(min = BannerContentMinHeight),
+            .height(contentHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -125,13 +123,17 @@ fun ProjectorOffBanner(
                 // utterance rather than two separate announcements.
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(content.title, style = MaterialTheme.typography.titleSmall, color = OnInk)
-            Text(content.subtitle, style = MaterialTheme.typography.bodySmall, color = OnInkVariant)
+            Text(content.title, style = titleStyle, color = OnInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                content.subtitle,
+                style = subtitleStyle,
+                color = OnInkVariant,
+                maxLines = BannerSubtitleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Box(modifier = Modifier.width(BannerTrailingSlotWidth), contentAlignment = Alignment.CenterEnd) {
-            if (button != null) {
-                BannerButtonKey(button, content.warning, onClick = { onButtonClick(button.action) })
-            }
+        if (button != null) {
+            BannerButtonKey(button, content.warning, onClick = { onButtonClick(button.action) })
         }
     }
 }

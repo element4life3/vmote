@@ -48,20 +48,15 @@ import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
 private class MutableRef<T>(var value: T)
 
 /**
- * The banner's rough total height (icon circle/title/subtitle/button, its own internal padding,
- * and the margin above/below it) — for CompactLayoutFitTest to size the compact Remote's
- * available height around when the banner is up, alongside `SystemAndTabBarChrome`.
+ * The banner's total height, including the margin above/below it — for CompactLayoutFitTest to
+ * size the compact Remote's available height around when the banner is up, alongside
+ * `SystemAndTabBarChrome`.
  *
- * The banner reserves the same width for its trailing button slot on every tab and in every state
- * (see ProjectorOffBanner's `BannerTrailingSlotWidth`), and floors its content at the same minimum
- * height (`BannerContentMinHeight`) whether or not a button is actually shown — so a given state's
- * title/subtitle wraps, and so renders, at the same height on every tab. Measured via
- * `adb shell uiautomator dump` on the emulator (1080x2424, density 390) while showing
- * WakeFailedNoMac's two-line subtitle — the tallest banner state, and so the right one to size a
- * fit test around, confirmed identical on Status, Remote and Advanced: outer bounds y:[152,367],
- * i.e. 215px / (390/160 dpi-per-dp) ≈ 88dp. One-line-subtitle states (Off, NoNetwork, Waking, and
- * WakeFailed when its subtitle fits on one line) come out a few dp shorter, but identically so on
- * every tab.
+ * The banner is one fixed height in every state and on every tab (see ProjectorOffBanner): room
+ * for a one-line title and a two-line subtitle (~52dp), + 24dp of its own vertical padding, + 12dp
+ * of margin here. Measured on the emulator at the default font size: 222px at density 468 = 76dp
+ * of banner, so 88dp with the margin — identical for Off, Waking and Couldn't wake it, with and
+ * without a button.
  */
 internal const val BannerHeight = 88f
 

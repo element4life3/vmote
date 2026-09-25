@@ -23,12 +23,12 @@ fun bannerContent(availability: ProjectorAvailability): BannerContent? = when (a
     ProjectorAvailability.Waking -> BannerContent("Waking the projector…", "This takes a few seconds", spinner = true)
     ProjectorAvailability.WakeFailed -> BannerContent(
         "Couldn't wake it",
-        "Turn it on with its own remote once, then try again",
+        "Use its own remote once, then try again",
         warning = true,
     )
     ProjectorAvailability.WakeFailedNoMac -> BannerContent(
         "Couldn't wake it",
-        "Add the projector's MAC address under Status so the app can wake it",
+        "Add its MAC address under Status",
         warning = true,
     )
 }
