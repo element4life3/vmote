@@ -139,30 +139,68 @@ class ProjectorAvailabilityTest {
         assertEquals(30_000L, WAKE_DISPLAY_WINDOW_MS)
     }
 
+    private val windowOver = pressedAt + WAKE_DISPLAY_WINDOW_MS
+
     @Test
-    fun `sends that never got out are WakeFailed at once`() {
-        assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
-        assertEquals(WakeFailed, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
+    fun `sends that never got out still show Waking until the display window ends`() {
+        // A slow projector may still wake (and report POWR=1) after Power On gave up sending.
+        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
+            assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = pressedAt + 18_000))
+            assertEquals(Waking, availability(lastPoll = FAILED, wake = Wake(status, pressedAt), nowMs = windowOver - 1))
+        }
     }
 
     @Test
-    fun `no MAC saved and nothing answered is its own state`() {
-        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_MAC, pressedAt)))
-        assertEquals(WakeFailedNoMac, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_MAC, pressedAt)))
+    fun `power reading of 1 after the sends failed but inside the window is On`() {
+        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
+            assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt), nowMs = pressedAt + 20_000))
+        }
+    }
+
+    @Test
+    fun `sends that never got out are WakeFailed once the window ends`() {
+        assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_ANSWER, pressedAt), nowMs = windowOver))
+        assertEquals(WakeFailed, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_ANSWER, pressedAt), nowMs = windowOver))
+    }
+
+    @Test
+    fun `no MAC saved and nothing answered is its own state once the window ends`() {
+        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
+        assertEquals(WakeFailedNoMac, availability(lastPoll = NONE, wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
     }
 
     @Test
     fun `a failed wake stays while it answers but reports standby`() {
-        assertEquals(WakeFailed, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_ANSWER, pressedAt)))
-        assertEquals(WakeFailedNoMac, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_MAC, pressedAt)))
+        assertEquals(WakeFailed, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_ANSWER, pressedAt), nowMs = windowOver))
+        assertEquals(WakeFailedNoMac, availability(lastPoll = SUCCEEDED, power = "0", wake = Wake(WakeStatus.NO_MAC, pressedAt), nowMs = windowOver))
     }
 
     @Test
     fun `answering and powered on clears a failed wake`() {
         // e.g. the user turned it on with its own remote after the wake failed.
-        for (status in listOf(WakeStatus.NO_ANSWER, WakeStatus.NO_MAC)) {
-            assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt)))
+        for (status in WakeStatus.entries) {
+            assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = Wake(status, pressedAt), nowMs = windowOver + 60_000))
         }
+    }
+
+    @Test
+    fun `a wake counts as in progress only inside the display window`() {
+        assertEquals(false, wakeInProgress(null, pressedAt))
+        for (status in WakeStatus.entries) {
+            assertEquals(true, wakeInProgress(Wake(status, pressedAt), pressedAt))
+            assertEquals(true, wakeInProgress(Wake(status, pressedAt), windowOver - 1))
+            // A write that went through but never produced POWR=1 must not block the
+            // background search forever.
+            assertEquals(false, wakeInProgress(Wake(status, pressedAt), windowOver))
+        }
+    }
+
+    @Test
+    fun `Power On keeps retrying long enough for a slow projector, and finishes inside the window`() {
+        assertTrue(POWER_ON_RETRY_WINDOW_MS > 15_000L)
+        // Its last attempt, then the address search and one more send, still land before the
+        // banner can say it failed.
+        assertTrue(POWER_ON_RETRY_WINDOW_MS + POWER_ON_RECOVERY_ALLOWANCE_MS <= WAKE_DISPLAY_WINDOW_MS)
     }
 
     @Test

@@ -44,9 +44,9 @@ class BackgroundSearchTest {
         assertEquals(UnansweredRoundAction.AWAIT_SEARCH, action(searching = true, lastSearchAtMs = now - 1))
     }
 
-    private val home = DiscoveredProjector("192.168.68.78", "%2ACKN=00:11:22:33:44:55")
-    private val moved = DiscoveredProjector("192.168.68.69", "%2ACKN=00:11:22:33:44:55")
-    private val other = DiscoveredProjector("192.168.68.70", "%2ACKN=66:77:88:99:AA:BB")
+    private val home = DiscoveredProjector("192.168.68.78", "%2ACKN=VisionMaster Max")
+    private val moved = DiscoveredProjector("192.168.68.69", "%2ACKN=VisionMaster Max")
+    private val other = DiscoveredProjector("192.168.68.70", "%2ACKN=Living Room Projector")
 
     @Test
     fun `a single projector at a new address is reconnected to silently`() {

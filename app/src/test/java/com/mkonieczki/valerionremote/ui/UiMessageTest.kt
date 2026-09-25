@@ -36,4 +36,12 @@ class UiMessageTest {
             assertEquals(availability.name, availability.blocksPresses, blockedPressMessage(availability) != null)
         }
     }
+
+    @Test
+    fun `a background reconnect says where it's connected now, with no action`() {
+        assertEquals(
+            UiMessage("Now connected to the projector at 192.168.68.69"),
+            backgroundReconnectMessage("192.168.68.69")
+        )
+    }
 }

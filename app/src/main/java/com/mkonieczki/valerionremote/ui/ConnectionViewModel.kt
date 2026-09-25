@@ -33,13 +33,17 @@ import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorPasswordRequiredException
 import com.mkonieczki.valerionremote.net.WakeOnLan
+import com.mkonieczki.valerionremote.net.POWER_ON_RETRY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
+import com.mkonieczki.valerionremote.net.wakeInProgress
 import com.mkonieczki.valerionremote.net.Wake
 import com.mkonieczki.valerionremote.net.WakeStatus
 import com.mkonieczki.valerionremote.net.projectorAvailability
 import com.mkonieczki.valerionremote.net.retryOnIoError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -409,8 +413,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // the projector is listening, covering both.
     //
     // Never held back by availability: it's the way out of Off. It drives Waking until the
-    // projector reports power on (or WAKE_DISPLAY_WINDOW_MS passes), and WakeFailed /
-    // WakeFailedNoMac as soon as every attempt to send it came to nothing.
+    // projector reports power on; WakeFailed / WakeFailedNoMac only once WAKE_DISPLAY_WINDOW_MS
+    // passes without that. No failure snackbars: a slow projector can wake after the sends
+    // gave up, and a "didn't wake up" message followed by it waking is just wrong. The banner
+    // is the only failure report.
     fun powerOn() {
         // Power On's own flow searches if it must; don't hold the recovery lock against it.
         backgroundSearchJob?.cancel()
@@ -442,12 +448,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         try {
             WakeOnLan.send(mac)
         } catch (e: IOException) {
-            showMessage("Couldn't send the wake-up signal — check Wi-Fi")
+            // No network to send it on; the NoNetwork banner or the wake window says so.
             return WakeStatus.NO_ANSWER
         }
         val name = AwolCommands.POWER_ON.commandName
         return try {
-            retryOnIoError(windowMs = 15_000, intervalMs = 1_000) {
+            retryOnIoError(windowMs = POWER_ON_RETRY_WINDOW_MS, intervalMs = 1_000) {
                 // Registered per attempt, so the Status tab's POWR query can't be answered by
                 // Power On's reply (or the other way round); a failed attempt reached nothing.
                 replyRouter.sent(name, SentKind.SETTING)
@@ -468,12 +474,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         } catch (e: IOException) {
             // It may have woken at a different address than the one we have saved; now that
             // it's awake, a search can find it.
-            if (sendOrRecoverSetting(AwolCommands.POWER_ON)) {
-                null
-            } else {
-                showMessage("The projector didn't wake up. Check its MAC address under Lens & Status.")
-                WakeStatus.NO_ANSWER
-            }
+            if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER
         }
     }
 
@@ -561,7 +562,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             RoundVerdict.SUCCEEDED -> Unit  // the collector already said so
             RoundVerdict.FAILED -> when (
                 unansweredRoundAction(
-                    waking = _wake.value?.status == WakeStatus.WAKING,
+                    waking = wakeInProgress(_wake.value, now),
                     searching = backgroundSearchJob?.isActive == true,
                     lastSearchAtMs = lastBackgroundSearchAtMs,
                     nowMs = now,
@@ -571,6 +572,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // Stay in the state shown until the search decides, rather than flash Off for
                 // the ~3 s it takes and then clear it again if the projector turns up.
                 UnansweredRoundAction.SEARCH_FIRST -> {
+                    // This runs REPLY_TIMEOUT_MS after the round, in viewModelScope: polling
+                    // may have stopped since (tab hidden, app backgrounded). No search then;
+                    // the next round after it resumes decides.
+                    if (pollJob?.isActive != true) return
                     startBackgroundSearch(generation)
                     return
                 }
@@ -596,6 +601,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private fun startBackgroundSearch(generation: Int) {
         backgroundSearchJob = viewModelScope.launch {
             val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return@launch
+            if (pollJob?.isActive != true) return@launch
             // One search at a time: a key press's recovery already searching will act on what
             // it finds, and the next unanswered round decides again.
             if (!recoveryMutex.tryLock()) return@launch
@@ -609,22 +615,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 lastBackgroundSearchAtMs = now
                 if (generation != pollGeneration) return@launch
                 val moved = backgroundReconnectAddress(current, results)
-                if (moved != null && uiState.value == ConnectionUiState.Connected(current)) {
-                    try {
-                        connection.connect(moved)
-                    } catch (e: IOException) {
-                        _pollOutcome.value = PollOutcome.FAILED
-                        return@launch
-                    }
-                    _uiState.value = ConnectionUiState.Connected(moved)
-                    // The state shown stays as it was; the next round, at the new address,
-                    // decides.
-                    try {
-                        prefs.saveIpAddress(moved)
-                    } catch (e: IOException) {
-                        // Best-effort: this session already uses the new address.
-                    }
-                } else {
+                val reconnected = moved != null &&
+                    uiState.value == ConnectionUiState.Connected(current) &&
+                    // Past this point connection, uiState and prefs must end up agreeing, so a
+                    // cancellation (polling stopping) waits for it.
+                    withContext(NonCancellable) { switchAddressQuietly(moved) }
+                if (!reconnected) {
                     _pollOutcome.value = PollOutcome.FAILED
                     _readings.update { pruneStale(it, now) }
                 }
@@ -632,6 +628,25 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 recoveryMutex.unlock()
             }
         }
+    }
+
+    // The background search's reconnect: the new address in use, shown and saved, and a word to
+    // the user — with two projectors on the network it may be the other one. True if connected.
+    // The state shown stays as it was; the next round, at the new address, decides.
+    private suspend fun switchAddressQuietly(ipAddress: String): Boolean {
+        try {
+            connection.connect(ipAddress)
+        } catch (e: IOException) {
+            return false
+        }
+        _uiState.value = ConnectionUiState.Connected(ipAddress)
+        _messages.tryEmit(backgroundReconnectMessage(ipAddress))
+        try {
+            prefs.saveIpAddress(ipAddress)
+        } catch (e: IOException) {
+            // Best-effort: this session already uses the new address.
+        }
+        return true
     }
 
     // Background reads never show an error and never start the key-press recovery (an

@@ -17,3 +17,6 @@ fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when 
     availability == ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
     else -> UiMessage("Turn the projector on first", UiAction.PowerOn)
 }
+/** Told after a background search silently switched to the projector's new address. */
+fun backgroundReconnectMessage(ipAddress: String): UiMessage =
+    UiMessage("Now connected to the projector at $ipAddress")

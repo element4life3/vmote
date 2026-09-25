@@ -43,8 +43,29 @@ enum class WakeStatus {
 data class Wake(val status: WakeStatus, val pressedAtMs: Long)
 
 /**
- * How long after Power On the app shows Waking before giving up. Longer than the 15 s send
- * window: the command can get out late in it, and warming up takes a while after that.
+ * Whether Power On is still in progress: pressed less than [WAKE_DISPLAY_WINDOW_MS] ago and not
+ * yet reported on (a POWR=1 clears [wake]). After the window it's over whatever its status says,
+ * so a send that went through but never produced POWR=1 can't block anything for good.
+ */
+fun wakeInProgress(wake: Wake?, nowMs: Long): Boolean =
+    wake != null && nowMs - wake.pressedAtMs < WAKE_DISPLAY_WINDOW_MS
+
+/**
+ * How long Power On keeps retrying its command. Past the old 15 s, because a projector was seen
+ * to take longer than that to come up (and with "Network IP Control Port" on, the network-only
+ * wake sleeps again unless a power command follows); short enough that the address search and
+ * one more send after it ([POWER_ON_RECOVERY_ALLOWANCE_MS]) still finish inside the display
+ * window, so nothing it does lands after the banner has said it failed.
+ */
+const val POWER_ON_RETRY_WINDOW_MS = 22_000L
+
+/** Room for Power On's last step: a ~3 s search, a 1.5 s connect, up to 3 s for the greeting. */
+const val POWER_ON_RECOVERY_ALLOWANCE_MS = 8_000L
+
+/**
+ * How long after Power On the app shows Waking before giving up. Longer than Power On's
+ * sending ([POWER_ON_RETRY_WINDOW_MS] plus its recovery): the command can get out late in it,
+ * and warming up takes a while after that. The only place a failed wake is reported.
  */
 const val WAKE_DISPLAY_WINDOW_MS = 30_000L
 
@@ -57,9 +78,11 @@ private const val POWER_ON = "1"
  * round went, the latest still-fresh POWR reading (null if none), Power On's progress ([wake],
  * null if not pressed since connecting) and the time now ([nowMs], same clock as the press).
  *
- * No network wins. While waking, only a power reading of 1 ends it (standby replies are expected
- * while it warms up), until [WAKE_DISPLAY_WINDOW_MS] after the press. A failed wake stays until
- * the projector answers and isn't reporting standby. Otherwise a failed round means Off even if
+ * No network wins. After Power On, a power reading of 1 is On straight away; otherwise it's
+ * Waking for [WAKE_DISPLAY_WINDOW_MS] after the press whatever the sending did (standby replies
+ * are expected while it warms up, and a slow projector can wake after the sends gave up). Only
+ * then WakeFailed / WakeFailedNoMac, which stay until the projector answers and isn't
+ * reporting standby. Otherwise a failed round means Off even if
  * a power reading hasn't aged out yet.
  */
 fun projectorAvailability(
@@ -73,19 +96,20 @@ fun projectorAvailability(
     val reportsNotOn = power in POWER_NOT_ON
     val answeredOn = lastPoll != PollOutcome.FAILED &&
         (lastPoll == PollOutcome.SUCCEEDED || power != null) && !reportsNotOn
-    when (wake?.status) {
-        WakeStatus.WAKING -> return when {
-            power == POWER_ON -> ProjectorAvailability.On
-            nowMs - wake.pressedAtMs >= WAKE_DISPLAY_WINDOW_MS -> ProjectorAvailability.WakeFailed
-            else -> ProjectorAvailability.Waking
-        }
+    if (wake != null) {
+        // Reported on: that's the answer, however Power On's sending went.
+        if (power == POWER_ON) return ProjectorAvailability.On
+        // Inside the window it's Waking whatever the sending did: a slow projector can still
+        // wake after Power On gave up, and the banner is the only failure report.
+        if (wakeInProgress(wake, nowMs)) return ProjectorAvailability.Waking
         // Answering and not saying it's off is On even after a failed wake: it was turned on
         // some other way (e.g. its own remote).
-        WakeStatus.NO_ANSWER ->
-            return if (answeredOn) ProjectorAvailability.On else ProjectorAvailability.WakeFailed
-        WakeStatus.NO_MAC ->
-            return if (answeredOn) ProjectorAvailability.On else ProjectorAvailability.WakeFailedNoMac
-        null -> Unit
+        if (answeredOn) return ProjectorAvailability.On
+        return if (wake.status == WakeStatus.NO_MAC) {
+            ProjectorAvailability.WakeFailedNoMac
+        } else {
+            ProjectorAvailability.WakeFailed
+        }
     }
     return when {
         lastPoll == PollOutcome.FAILED -> ProjectorAvailability.Off
