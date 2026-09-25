@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -34,14 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,11 +45,11 @@ import com.mkonieczki.valerionremote.R
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
+import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.theme.CoreInner
 import com.mkonieczki.valerionremote.ui.theme.CoreOuter
 import com.mkonieczki.valerionremote.ui.theme.CoreRim
-import com.mkonieczki.valerionremote.ui.theme.RecessWell
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -278,11 +271,13 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             PanelLabel("Projector IP address")
             Spacer(modifier = Modifier.height(8.dp))
-            IpAddressField(
+            RecessedTextField(
                 value = ipAddress,
                 onValueChange = { ipAddress = it },
+                description = "Projector IP address",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 onDone = { if (canConnect) onConnect(ipAddress.trim()) },
-                modifier = Modifier.focusRequester(focusRequester)
+                modifier = Modifier.focusRequester(focusRequester),
             )
             Spacer(modifier = Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -306,48 +301,6 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
 
     // Open straight onto the number keyboard: typing the address is the only thing to do here.
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-}
-
-// A sunken entry well, like the panels on the tabs, instead of Material's outlined text field.
-// The border lights orange while it has focus.
-@Composable
-private fun IpAddressField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .semantics { contentDescription = "Projector IP address" },
-        decorationBox = { inner ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .clip(shape)
-                    .background(RecessWell)
-                    .border(
-                        if (focused) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-                        else BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.Black, Color.White.copy(alpha = 0.04f)))),
-                        shape
-                    )
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart
-            ) { inner() }
-        }
-    )
 }
 
 @Composable

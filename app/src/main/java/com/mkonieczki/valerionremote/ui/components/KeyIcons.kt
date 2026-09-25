@@ -56,4 +56,9 @@ object KeyIcons {
     // The projector-off banner's warning variant (WakeFailed/CodeNeeded/CodeWrong): a circled
     // exclamation mark, matching the mockup's reddish "Couldn't wake it" icon.
     val Warning = strokeIcon("Warning", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 7v6", "M12 16.5v.5")
+    // The security code sheet's show/hide toggle.
+    val Eye = strokeIcon("Eye", "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
+    val EyeOff = strokeIcon("EyeOff", "M3 3l18 18", "M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2", "M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2")
+    // The MAC and security code sheets' "where to find it" note.
+    val Info = strokeIcon("Info", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 11v5", "M12 7.5v.5")
 }

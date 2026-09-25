@@ -42,4 +42,28 @@ fun AppRoot(viewModel: ConnectionViewModel) {
         is ConnectionUiState.Connected -> MainTabsScaffold(viewModel, state.ipAddress, snackbarHostState)
         else -> DiscoveryScreen(viewModel, uiState, snackbarHostState)
     }
+
+    // Over whichever screen is showing. The security code comes first: nothing works until it's right.
+    val codePrompt by viewModel.codePrompt.collectAsState()
+    val codeSettingsOpen by viewModel.codeSettingsOpen.collectAsState()
+    val securityCodeSaved by viewModel.securityCodeSaved.collectAsState()
+    val macPrompt by viewModel.macPrompt.collectAsState()
+    val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
+    val code = codePrompt
+    val mac = macPrompt
+    when {
+        code != null -> SecurityCodeSheet(
+            prompt = code,
+            onDismiss = viewModel::dismissCodePrompt,
+            onSubmit = viewModel::submitSecurityCode,
+            onRemove = if (codeSettingsOpen && securityCodeSaved) viewModel::removeSecurityCode else null,
+        )
+        mac != null -> MacAddressSheet(
+            reason = mac,
+            currentMac = wakeMacAddress,
+            onDismiss = viewModel::dismissMacPrompt,
+            onSave = viewModel::saveMacFromPrompt,
+            onRemove = if (mac == MacPromptReason.SETTINGS && wakeMacAddress != null) viewModel::removeMacFromPrompt else null,
+        )
+    }
 }
