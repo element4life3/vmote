@@ -254,7 +254,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
             label = "powerPulsePhase",
         )
     } else {
-        remember { mutableStateOf(0f) }
+        remember { mutableFloatStateOf(0f) }
     }
     // Purely visual, and purely draw-phase: drawBehind and graphicsLayer{} both defer reading
     // `phase` to the draw phase instead of the composable body, so the 60fps animation never
