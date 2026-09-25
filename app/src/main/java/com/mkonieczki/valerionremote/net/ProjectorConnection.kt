@@ -76,6 +76,25 @@ class ProjectorConnection(
      * which session it went out on, and whether that session was opened (greeted with
      * "PJLINK 0") for this send — a sign of life that a write into a reused session isn't.
      */
+    /**
+     * connect(), but only if [condition] still holds once the session lock is taken: a
+     * background reconnect that waited behind other sends must not retarget the connection
+     * after the user disconnected or picked another projector. True if it retargeted.
+     */
+    suspend fun connectIf(
+        ipAddress: String,
+        port: Int = AwolCommands.PORT,
+        condition: () -> Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val resolved = InetSocketAddress(InetAddress.getByName(ipAddress), port)
+        sessionMutex.withLock {
+            if (!condition()) return@withLock false
+            closeSession()
+            target = resolved
+            true
+        }
+    }
+
     suspend fun send(command: AwolCommand): SendReceipt = withContext(Dispatchers.IO) {
         // IOException, not IllegalStateException: callers guard sends with catch(IOException)
         // and a background-thread crash is far worse than a "can't reach projector" message.

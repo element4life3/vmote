@@ -196,11 +196,35 @@ class ProjectorAvailabilityTest {
     }
 
     @Test
-    fun `Power On keeps retrying long enough for a slow projector, and finishes inside the window`() {
+    fun `Power On retries for longer than the old 15 s`() {
         assertTrue(POWER_ON_RETRY_WINDOW_MS > 15_000L)
-        // Its last attempt, then the address search and one more send, still land before the
-        // banner can say it failed.
-        assertTrue(POWER_ON_RETRY_WINDOW_MS + POWER_ON_RECOVERY_ALLOWANCE_MS <= WAKE_DISPLAY_WINDOW_MS)
+    }
+
+    @Test
+    fun `while Power On is still sending it stays Waking past the display window`() {
+        // Its last retry, the address search and a send queued behind polls can run past 30 s;
+        // "Couldn't wake it" then flipping to On is exactly what must not happen.
+        for (status in WakeStatus.entries) {
+            val sending = Wake(status, pressedAt, inFlight = true)
+            assertEquals(Waking, availability(lastPoll = FAILED, wake = sending, nowMs = windowOver + 8_000))
+            assertEquals(true, wakeInProgress(sending, windowOver + 8_000))
+        }
+    }
+
+    @Test
+    fun `power reading of 1 while Power On is still sending is On`() {
+        val sending = Wake(WakeStatus.WAKING, pressedAt, inFlight = true)
+        assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = sending, nowMs = pressedAt + 5_000))
+        assertEquals(On, availability(lastPoll = SUCCEEDED, power = "1", wake = sending, nowMs = windowOver + 5_000))
+    }
+
+    @Test
+    fun `failed only once the sending has finished and the window has passed`() {
+        val done = Wake(WakeStatus.NO_ANSWER, pressedAt, inFlight = false)
+        val noMac = Wake(WakeStatus.NO_MAC, pressedAt, inFlight = false)
+        assertEquals(Waking, availability(lastPoll = FAILED, wake = done, nowMs = windowOver - 1))
+        assertEquals(WakeFailed, availability(lastPoll = FAILED, wake = done, nowMs = windowOver))
+        assertEquals(WakeFailedNoMac, availability(lastPoll = FAILED, wake = noMac, nowMs = windowOver))
     }
 
     @Test

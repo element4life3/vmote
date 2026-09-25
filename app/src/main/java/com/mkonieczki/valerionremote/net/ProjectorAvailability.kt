@@ -39,33 +39,35 @@ enum class WakeStatus {
     NO_MAC,
 }
 
-/** Power On's progress since it was pressed at [pressedAtMs] (elapsed-realtime milliseconds). */
-data class Wake(val status: WakeStatus, val pressedAtMs: Long)
+/**
+ * Power On's progress since it was pressed at [pressedAtMs] (elapsed-realtime milliseconds).
+ * [inFlight]: its sending (retries, address search, last send) is still running.
+ */
+data class Wake(val status: WakeStatus, val pressedAtMs: Long, val inFlight: Boolean = false)
 
 /**
- * Whether Power On is still in progress: pressed less than [WAKE_DISPLAY_WINDOW_MS] ago and not
- * yet reported on (a POWR=1 clears [wake]). After the window it's over whatever its status says,
- * so a send that went through but never produced POWR=1 can't block anything for good.
+ * Whether Power On is still in progress (not yet reported on: a POWR=1 clears [wake]): its
+ * sending is still running, or it was pressed less than [WAKE_DISPLAY_WINDOW_MS] ago. Once both
+ * are over it's over whatever its status says, so a send that went through but never produced
+ * POWR=1 can't block anything for good — and "Couldn't wake it" can't appear while a retry or
+ * the address search might still get the command through.
  */
 fun wakeInProgress(wake: Wake?, nowMs: Long): Boolean =
-    wake != null && nowMs - wake.pressedAtMs < WAKE_DISPLAY_WINDOW_MS
+    wake != null && (wake.inFlight || nowMs - wake.pressedAtMs < WAKE_DISPLAY_WINDOW_MS)
 
 /**
  * How long Power On keeps retrying its command. Past the old 15 s, because a projector was seen
  * to take longer than that to come up (and with "Network IP Control Port" on, the network-only
- * wake sleeps again unless a power command follows); short enough that the address search and
- * one more send after it ([POWER_ON_RECOVERY_ALLOWANCE_MS]) still finish inside the display
- * window, so nothing it does lands after the banner has said it failed.
+ * wake sleeps again unless a power command follows). Usually over, with the address search and
+ * last send after it, around the end of the display window; when it runs longer, the banner
+ * waits for it (see [Wake.inFlight]).
  */
 const val POWER_ON_RETRY_WINDOW_MS = 22_000L
 
-/** Room for Power On's last step: a ~3 s search, a 1.5 s connect, up to 3 s for the greeting. */
-const val POWER_ON_RECOVERY_ALLOWANCE_MS = 8_000L
-
 /**
- * How long after Power On the app shows Waking before giving up. Longer than Power On's
- * sending ([POWER_ON_RETRY_WINDOW_MS] plus its recovery): the command can get out late in it,
- * and warming up takes a while after that. The only place a failed wake is reported.
+ * How long after Power On the app shows Waking at least, before giving up (and never while its
+ * sending is still running): the command can get out late, and warming up takes a while after
+ * that. The only place a failed wake is reported.
  */
 const val WAKE_DISPLAY_WINDOW_MS = 30_000L
 
@@ -79,9 +81,9 @@ private const val POWER_ON = "1"
  * null if not pressed since connecting) and the time now ([nowMs], same clock as the press).
  *
  * No network wins. After Power On, a power reading of 1 is On straight away; otherwise it's
- * Waking for [WAKE_DISPLAY_WINDOW_MS] after the press whatever the sending did (standby replies
- * are expected while it warms up, and a slow projector can wake after the sends gave up). Only
- * then WakeFailed / WakeFailedNoMac, which stay until the projector answers and isn't
+ * Waking for [WAKE_DISPLAY_WINDOW_MS] after the press, and for as long as the sending still runs,
+ * whatever it did (standby replies are expected while it warms up, and a slow projector can wake
+ * after the sends gave up). Only then WakeFailed / WakeFailedNoMac, which stay until the projector answers and isn't
  * reporting standby. Otherwise a failed round means Off even if
  * a power reading hasn't aged out yet.
  */

@@ -102,6 +102,19 @@ class ProjectorReadingsTest {
     }
 
     @Test
+    fun `a power command's error is not shown while waking - the banner covers it`() {
+        // e.g. an "unavailable" ERR while it warms up, next to a banner saying Waking.
+        assertEquals(false, replyErrorShown(command = "POWR", waking = true))
+    }
+
+    @Test
+    fun `other errors, and power errors when not waking, are shown`() {
+        assertEquals(true, replyErrorShown(command = "POWR", waking = false))
+        assertEquals(true, replyErrorShown(command = "INPT", waking = true))
+        assertEquals(true, replyErrorShown(command = null, waking = true))
+    }
+
+    @Test
     fun `readings named in keep survive pruning however old`() {
         val readings = mapOf(
             "POWR" to Reading("0", receivedAtMs = 0L),

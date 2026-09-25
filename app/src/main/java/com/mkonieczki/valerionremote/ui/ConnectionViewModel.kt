@@ -28,6 +28,7 @@ import com.mkonieczki.valerionremote.net.ReplyRouter
 import com.mkonieczki.valerionremote.net.SentKind
 import com.mkonieczki.valerionremote.net.commandName
 import com.mkonieczki.valerionremote.net.pruneStale
+import com.mkonieczki.valerionremote.net.replyErrorShown
 import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.replyEffect
@@ -193,7 +194,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         }
                     }
                     is ReplyEffect.Forget -> _readings.update { it - effect.command }
-                    is ReplyEffect.ShowError -> showMessage(effect.message)
+                    is ReplyEffect.ShowError ->
+                        if (replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
+                            showMessage(effect.message)
+                        }
                     ReplyEffect.Ignore -> Unit
                 }
             }
@@ -424,17 +428,22 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         val pressedAt = SystemClock.elapsedRealtime()
         // Only a reading that arrives after the press can say it woke.
         _readings.update { it - POWER_READING }
-        _wake.value = Wake(WakeStatus.WAKING, pressedAt)
+        _wake.value = Wake(WakeStatus.WAKING, pressedAt, inFlight = true)
         wakeWindowJob?.cancel()
         wakeWindowJob = viewModelScope.launch {
             delay(WAKE_DISPLAY_WINDOW_MS)
             _wakeWindowTick.update { it + 1 }
         }
         viewModelScope.launch {
-            val failure = sendPowerOn() ?: return@launch
+            val failure = sendPowerOn()
             // A later press or a connect/disconnect owns the wake status now.
             if (attempt != wakeAttempt) return@launch
-            _wake.update { if (it?.status == WakeStatus.WAKING) Wake(failure, pressedAt) else it }
+            // Sending's over: from here the display window alone decides (a POWR=1 may already
+            // have cleared the wake).
+            _wake.update { wake ->
+                wake?.takeIf { it.pressedAtMs == pressedAt }?.copy(status = failure ?: wake.status, inFlight = false)
+                    ?: wake
+            }
         }
     }
 
@@ -453,7 +462,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
         val name = AwolCommands.POWER_ON.commandName
         return try {
-            retryOnIoError(windowMs = POWER_ON_RETRY_WINDOW_MS, intervalMs = 1_000) {
+            retryOnIoError(
+                windowMs = POWER_ON_RETRY_WINDOW_MS,
+                intervalMs = 1_000,
+                // It answered and wants a password: another 22 s of asking won't change that.
+                giveUpOn = { it is ProjectorPasswordRequiredException },
+            ) {
                 // Registered per attempt, so the Status tab's POWR query can't be answered by
                 // Power On's reply (or the other way round); a failed attempt reached nothing.
                 replyRouter.sent(name, SentKind.SETTING)
@@ -615,15 +629,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 lastBackgroundSearchAtMs = now
                 if (generation != pollGeneration) return@launch
                 val moved = backgroundReconnectAddress(current, results)
-                val reconnected = moved != null &&
-                    uiState.value == ConnectionUiState.Connected(current) &&
+                if (moved != null && uiState.value == ConnectionUiState.Connected(current)) {
                     // Past this point connection, uiState and prefs must end up agreeing, so a
                     // cancellation (polling stopping) waits for it.
-                    withContext(NonCancellable) { switchAddressQuietly(moved) }
-                if (!reconnected) {
-                    _pollOutcome.value = PollOutcome.FAILED
-                    _readings.update { pruneStale(it, now) }
+                    val switched = withContext(NonCancellable) { switchAddressQuietly(moved, generation) }
+                    // Switched, or the user disconnected / picked a projector meanwhile: either
+                    // way not this search's call to say Off.
+                    if (switched != false) return@launch
                 }
+                _pollOutcome.value = PollOutcome.FAILED
+                _readings.update { pruneStale(it, now) }
             } finally {
                 recoveryMutex.unlock()
             }
@@ -631,14 +646,20 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // The background search's reconnect: the new address in use, shown and saved, and a word to
-    // the user — with two projectors on the network it may be the other one. True if connected.
-    // The state shown stays as it was; the next round, at the new address, decides.
-    private suspend fun switchAddressQuietly(ipAddress: String): Boolean {
-        try {
-            connection.connect(ipAddress)
+    // the user — with two projectors on the network it may be the other one. True if switched;
+    // false if the connect failed; null if the user disconnected or connected elsewhere since
+    // [generation] (their choice stands: nothing is retargeted, shown or saved). The state shown
+    // stays as it was; the next round, at the new address, decides.
+    private suspend fun switchAddressQuietly(ipAddress: String, generation: Int): Boolean? {
+        val retargeted = try {
+            // Checked under the session lock: connecting can wait seconds behind other sends.
+            connection.connectIf(ipAddress) { generation == pollGeneration }
         } catch (e: IOException) {
             return false
         }
+        // Not retargeted: the user acted first. Retargeted but stale now: they acted just
+        // after, and their own disconnect/connect retargets the connection again.
+        if (!retargeted || generation != pollGeneration) return null
         _uiState.value = ConnectionUiState.Connected(ipAddress)
         _messages.tryEmit(backgroundReconnectMessage(ipAddress))
         try {

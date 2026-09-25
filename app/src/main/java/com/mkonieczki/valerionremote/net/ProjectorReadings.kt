@@ -183,3 +183,10 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
         if (response.value == "OK") ReplyEffect.Ignore else ReplyEffect.Store(response.command, response.value)
     is AwolResponse.Unrecognized -> ReplyEffect.Ignore
 }
+
+/**
+ * Whether an error reply to [command] (null if unparsed) should be shown. Not a power command's
+ * error while Power On is [waking] (e.g. "unavailable" while it warms up): the banner already
+ * says what's going on, and a snackbar beside it would contradict it.
+ */
+fun replyErrorShown(command: String?, waking: Boolean): Boolean = !(waking && command == "POWR")

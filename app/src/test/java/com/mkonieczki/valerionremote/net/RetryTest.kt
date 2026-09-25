@@ -56,4 +56,26 @@ class RetryTest {
         assertTrue("was $error", error is IllegalStateException)
         assertEquals(1, attempts)
     }
+
+    @Test
+    fun `a failure it's told to give up on is rethrown at once`() = runTest {
+        // A password-protected projector won't stop asking for one: retrying for the whole
+        // window only delays saying so.
+        var attempts = 0
+        val error = runCatching {
+            retryOnIoError(
+                windowMs = 22_000,
+                intervalMs = 1_000,
+                now = { currentTime },
+                giveUpOn = { it is ProjectorPasswordRequiredException },
+            ) {
+                attempts++
+                throw ProjectorPasswordRequiredException()
+            }
+        }.exceptionOrNull()
+
+        assertTrue("was $error", error is ProjectorPasswordRequiredException)
+        assertEquals(1, attempts)
+        assertEquals(0L, currentTime)
+    }
 }

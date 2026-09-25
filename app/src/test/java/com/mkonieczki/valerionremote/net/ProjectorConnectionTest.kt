@@ -218,6 +218,44 @@ class ProjectorConnectionTest {
     }
 
     @Test
+    fun `connectIf leaves the target alone when its condition no longer holds`() = runTest {
+        FakeProjector().use { current ->
+            FakeProjector().use { other ->
+                val connection = ProjectorConnection(backgroundScope)
+                connection.connect("127.0.0.1", current.port)
+
+                // The user picked another projector (or disconnected) while a background
+                // reconnect waited: it must not retarget.
+                val switched = connection.connectIf("127.0.0.1", other.port) { false }
+                val received = async(Dispatchers.IO) { current.accept().use { current.readCommand(it) } }
+                connection.send(AwolCommands.POWER_QUERY)
+
+                assertFalse(switched)
+                assertEquals("%1POWR ?\r", received.await())
+                connection.disconnect()
+            }
+        }
+    }
+
+    @Test
+    fun `connectIf retargets when its condition holds`() = runTest {
+        FakeProjector().use { current ->
+            FakeProjector().use { other ->
+                val connection = ProjectorConnection(backgroundScope)
+                connection.connect("127.0.0.1", current.port)
+
+                val switched = connection.connectIf("127.0.0.1", other.port) { true }
+                val received = async(Dispatchers.IO) { other.accept().use { other.readCommand(it) } }
+                connection.send(AwolCommands.POWER_QUERY)
+
+                assertTrue(switched)
+                assertEquals("%1POWR ?\r", received.await())
+                connection.disconnect()
+            }
+        }
+    }
+
+    @Test
     fun `a session idle past the limit is replaced before the projector drops it`() = runTest {
         FakeProjector().use { fake ->
             val connection = ProjectorConnection(backgroundScope, sessionIdleLimitMs = 100)
