@@ -41,26 +41,23 @@ data class BannerButton(val label: String, val action: BannerButtonAction)
 
 /**
  * The banner's button for [availability] on this tab, or null for no button. Per the design's
- * amendment, the Remote tab's banner never has a button (the Power key pulses instead), so
- * [isRemoteTab] always yields null there. Off and WakeFailed both call Power On (labelled "Try
- * again" once a wake has already failed); WakeFailedNoMac's button sends the user to add the MAC
- * on the Status tab instead, since Power On alone can't fix a missing MAC.
+ * amendment, the Remote tab's banner has no button for Off/WakeFailed (the Power key pulses
+ * instead, since pressing it is exactly what those two need). WakeFailedNoMac is the one
+ * exception, on every tab including Remote: pressing Power can't fix a missing MAC, so its button
+ * always sends the user to add one on the Status tab instead, regardless of [isRemoteTab].
  */
-fun bannerButton(availability: ProjectorAvailability, isRemoteTab: Boolean): BannerButton? {
-    if (isRemoteTab) return null
-    return when (availability) {
-        ProjectorAvailability.Off -> BannerButton("Power On", BannerButtonAction.PowerOn)
-        ProjectorAvailability.WakeFailed -> BannerButton("Try again", BannerButtonAction.PowerOn)
-        ProjectorAvailability.WakeFailedNoMac -> BannerButton("Open Status", BannerButtonAction.OpenStatus)
-        else -> null
-    }
+fun bannerButton(availability: ProjectorAvailability, isRemoteTab: Boolean): BannerButton? = when (availability) {
+    ProjectorAvailability.Off -> if (isRemoteTab) null else BannerButton("Power On", BannerButtonAction.PowerOn)
+    ProjectorAvailability.WakeFailed -> if (isRemoteTab) null else BannerButton("Try again", BannerButtonAction.PowerOn)
+    ProjectorAvailability.WakeFailedNoMac -> BannerButton("Open Status", BannerButtonAction.OpenStatus)
+    else -> null
 }
 
 /**
- * Whether the Remote tab's Power key should pulse: Off, WakeFailed or WakeFailedNoMac, all of
- * which mean "the projector needs a hand" and have no banner button of their own on that tab to
- * draw the eye instead.
+ * Whether the Remote tab's Power key should pulse: Off or WakeFailed, both of which mean "press
+ * Power" and have no banner button of their own on that tab to draw the eye instead.
+ * WakeFailedNoMac doesn't pulse — pressing Power can't fix a missing MAC, and that state's banner
+ * has an "Open Status" button on the Remote tab instead (see [bannerButton]).
  */
-fun powerKeyPulses(availability: ProjectorAvailability): Boolean = availability == ProjectorAvailability.Off ||
-    availability == ProjectorAvailability.WakeFailed ||
-    availability == ProjectorAvailability.WakeFailedNoMac
+fun powerKeyPulses(availability: ProjectorAvailability): Boolean =
+    availability == ProjectorAvailability.Off || availability == ProjectorAvailability.WakeFailed

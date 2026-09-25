@@ -65,39 +65,39 @@ class BannerContentTest {
     }
 
     @Test
-    fun `the Remote tab's banner never has a button`() {
-        for (state in ProjectorAvailability.entries) {
-            assertNull(bannerButton(state, isRemoteTab = true))
-        }
+    fun `the Remote tab's banner has no button for Off or WakeFailed`() {
+        assertNull(bannerButton(ProjectorAvailability.Off, isRemoteTab = true))
+        assertNull(bannerButton(ProjectorAvailability.WakeFailed, isRemoteTab = true))
     }
 
     @Test
-    fun `off offers Power On, wake failed offers Try again, both call Power On`() {
+    fun `WakeFailedNoMac offers Open Status even on the Remote tab`() {
+        val expected = BannerButton("Open Status", BannerButtonAction.OpenStatus)
+        assertEquals(expected, bannerButton(ProjectorAvailability.WakeFailedNoMac, isRemoteTab = true))
+        assertEquals(expected, bannerButton(ProjectorAvailability.WakeFailedNoMac, isRemoteTab = false))
+    }
+
+    @Test
+    fun `off offers Power On, wake failed offers Try again, both call Power On, off the Remote tab`() {
         assertEquals(BannerButton("Power On", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.Off, isRemoteTab = false))
         assertEquals(BannerButton("Try again", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.WakeFailed, isRemoteTab = false))
     }
 
     @Test
-    fun `wake failed with no MAC offers to open Status instead`() {
-        assertEquals(
-            BannerButton("Open Status", BannerButtonAction.OpenStatus),
-            bannerButton(ProjectorAvailability.WakeFailedNoMac, isRemoteTab = false),
-        )
+    fun `no button while Unknown, On, No network or Waking, on any tab`() {
+        for (isRemoteTab in listOf(true, false)) {
+            assertNull(bannerButton(ProjectorAvailability.Unknown, isRemoteTab))
+            assertNull(bannerButton(ProjectorAvailability.On, isRemoteTab))
+            assertNull(bannerButton(ProjectorAvailability.NoNetwork, isRemoteTab))
+            assertNull(bannerButton(ProjectorAvailability.Waking, isRemoteTab))
+        }
     }
 
     @Test
-    fun `no button while Unknown, On, No network or Waking`() {
-        assertNull(bannerButton(ProjectorAvailability.Unknown, isRemoteTab = false))
-        assertNull(bannerButton(ProjectorAvailability.On, isRemoteTab = false))
-        assertNull(bannerButton(ProjectorAvailability.NoNetwork, isRemoteTab = false))
-        assertNull(bannerButton(ProjectorAvailability.Waking, isRemoteTab = false))
-    }
-
-    @Test
-    fun `the Power key pulses only for Off, WakeFailed and WakeFailedNoMac`() {
+    fun `the Power key pulses only for Off and WakeFailed, not WakeFailedNoMac`() {
         assertTrue(powerKeyPulses(ProjectorAvailability.Off))
         assertTrue(powerKeyPulses(ProjectorAvailability.WakeFailed))
-        assertTrue(powerKeyPulses(ProjectorAvailability.WakeFailedNoMac))
+        assertFalse(powerKeyPulses(ProjectorAvailability.WakeFailedNoMac))
         assertFalse(powerKeyPulses(ProjectorAvailability.Unknown))
         assertFalse(powerKeyPulses(ProjectorAvailability.On))
         assertFalse(powerKeyPulses(ProjectorAvailability.NoNetwork))

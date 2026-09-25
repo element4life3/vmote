@@ -55,9 +55,13 @@ fun Rocker(
     val shape = RoundedCornerShape(percent = 50)
     // Each half is never shorter than 48dp, even if that makes the rocker taller than [height].
     val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
+    // Dims the whole rocker (body, both halves and the VOL/SOUND label together) as one group,
+    // matching the mockup — not per-half (see RockerHalf), so the body doesn't stay bright.
+    val dimmed = LocalKeysDimmed.current
     Column(
         modifier = modifier
             .width(width)
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .shadow(6.dp, shape)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(KeyTop, KeyBottom)))
@@ -79,11 +83,10 @@ fun Rocker(
 private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
-    val dimmed = LocalKeysDimmed.current
+    // Dimming is applied once, to the whole rocker in Rocker — not here too, which would double it up.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
             .keyClickable(press, haptics, onClick = onClick),
         contentAlignment = Alignment.Center,

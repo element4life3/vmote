@@ -144,8 +144,10 @@ fun RubberKey(
     }
     val glow = if (lit || tone == KeyTone.Power) LampOrange else Color.Black
     // The Power key never dims — it's the one key that still does something while the projector
-    // is off (and it pulses instead on the Remote tab; see RemoteScreen's PowerKey).
-    val dimmed = LocalKeysDimmed.current && tone != KeyTone.Power
+    // is off (and it pulses instead on the Remote tab; see RemoteScreen's PowerKey). The OK key
+    // (KeyTone.Ok, used only inside DPad) doesn't dim itself either: DPad dims its whole disc
+    // (backdrop + arrows + OK) as one group, and dimming OK again here would double it up.
+    val dimmed = LocalKeysDimmed.current && tone != KeyTone.Power && tone != KeyTone.Ok
 
     Box(
         // Keys can be drawn shorter than 48dp (e.g. TextKey's default 36dp), but the touch target

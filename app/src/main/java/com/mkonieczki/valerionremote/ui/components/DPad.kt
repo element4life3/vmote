@@ -40,9 +40,13 @@ fun DPad(
 ) {
     val arrow = (diameter * 0.27f).coerceAtLeast(48.dp)
     val inset = diameter * 0.02f
+    // Dims the whole disc (backdrop, arrows and OK together) as one group, matching the mockup —
+    // not per-arrow (see DPadArrow), so the backdrop doesn't stay bright while the arrows dim.
+    val dimmed = LocalKeysDimmed.current
     Box(
         modifier = modifier
             .size(diameter)
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
             .drawBehind {
@@ -75,10 +79,9 @@ fun DPad(
 private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
-    val dimmed = LocalKeysDimmed.current
+    // Dimming is applied once, to the whole disc in DPad — not here too, which would double it up.
     Box(
         modifier = modifier
-            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .clip(CircleShape)
             .background(if (press.pressed) LampOrange.copy(alpha = 0.12f) else Color.Transparent)
             .keyClickable(press, haptics, onClick = onClick),

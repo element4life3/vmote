@@ -228,10 +228,12 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
-// Amendment to design.md: the Remote tab's banner has no button (unlike the other tabs'), so
-// this pulses instead while Off/WakeFailed/WakeFailedNoMac to draw the eye to the one key that
-// still does something. A slow (~2s) scale-and-glow "breathe", not a flash; skipped entirely
-// when the system's "Remove animations" setting is on.
+// Amendment to design.md: the Remote tab's banner has no button for Off/WakeFailed (unlike the
+// other tabs'), so this pulses instead to draw the eye to the one key that fixes it. Not
+// WakeFailedNoMac: pressing Power can't fix a missing MAC, so that state keeps an "Open Status"
+// button on the Remote tab too (see BannerContent.bannerButton) and the key doesn't pulse. A slow
+// (~2s) scale-and-glow "breathe", not a flash; skipped entirely when the system's "Remove
+// animations" setting is on.
 private const val PowerPulseDurationMs = 2000
 private const val PowerPulseMaxScale = 0.07f
 private const val PowerPulseMaxGlow = 0.4f
