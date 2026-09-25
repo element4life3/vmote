@@ -265,7 +265,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     RoundIconKey(
         KeyIcons.Power,
         "Power on",
-        { viewModel.powerOn() },
+        { viewModel.onPowerPressed() },
         modifier = Modifier
             .drawBehind {
                 if (pulsing) {

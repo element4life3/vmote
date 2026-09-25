@@ -34,6 +34,8 @@ import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
+import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
+import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
 import com.mkonieczki.valerionremote.net.WakeOnLan
 import com.mkonieczki.valerionremote.net.POWER_ON_RETRY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
@@ -82,6 +84,9 @@ sealed class ConnectionUiState {
 
 /** The security code sheet: why it's open, and whether a code just entered is being checked. */
 data class CodePrompt(val problem: CodeProblem, val checking: Boolean = false)
+
+/** Why the MAC sheet is open; each has its own wording (see macSheetCopy). */
+enum class MacPromptReason { FIRST_CONNECTION, POWER, SETTINGS }
 
 class ConnectionViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = ProjectorPrefs(application)
@@ -139,6 +144,18 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // The security code sheet, when open.
     private val _codePrompt = MutableStateFlow<CodePrompt?>(null)
     val codePrompt: StateFlow<CodePrompt?> = _codePrompt.asStateFlow()
+
+    // The MAC sheet, when open.
+    private val _macPrompt = MutableStateFlow<MacPromptReason?>(null)
+    val macPrompt: StateFlow<MacPromptReason?> = _macPrompt.asStateFlow()
+
+    // Whether a security code is saved (the Status tab shows "Saved" / "None"; never the code).
+    private val _securityCodeSaved = MutableStateFlow(false)
+    val securityCodeSaved: StateFlow<Boolean> = _securityCodeSaved.asStateFlow()
+
+    // Whether the code sheet was opened from the Status tab (it then offers "Remove security code").
+    private val _codeSettingsOpen = MutableStateFlow(false)
+    val codeSettingsOpen: StateFlow<Boolean> = _codeSettingsOpen.asStateFlow()
 
     // When the projector last replied to anything (elapsed realtime), for pollRoundOutcome. Only
     // replies after this connection's first write count: see noteWrite.
@@ -215,6 +232,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
         viewModelScope.launch {
+            // The code first: the first poll after connecting must already sign in with it.
+            // Same corrupt-prefs fallback as the address.
+            val code = prefs.savedSecurityCode.catch { emit(null) }.first()
+            connection.setSecurityCode(code)
+            _securityCodeSaved.value = code != null
             // DataStore.data emits IOException if the prefs file is corrupt or unreadable.
             // viewModelScope has no exception handler, so an uncaught throw here would crash
             // the process on every launch with no way to recover short of clearing app data;
@@ -242,6 +264,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 connection.connect(ipAddress)
                 prefs.saveIpAddress(ipAddress)
                 _uiState.value = ConnectionUiState.Connected(ipAddress)
+                askForMacOnce()
             } catch (e: IOException) {
                 showMessage("Can't reach projector at $ipAddress — check Wi-Fi")
                 _uiState.value = ConnectionUiState.Disconnected
@@ -276,7 +299,69 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun dismissCodePrompt() {
+        closeCodePrompt()
+    }
+
+    /**
+     * Saves and uses [input] as the security code, then checks it straight away: a query (or, if
+     * Power On is in progress, Power On again — with "Network IP Control Port" on, a wake that
+     * isn't followed by a power command goes back to sleep). The sheet shows "checking" until the
+     * projector accepts it (sheet closes) or rejects it (sheet shows the error).
+     */
+    fun submitSecurityCode(input: String) {
+        val code = sanitizeSecurityCode(input)
+        if (code.isEmpty()) return
+        connection.setSecurityCode(code)
+        _securityCodeSaved.value = true
+        _codePrompt.value = CodePrompt(_codeProblem.value ?: CodeProblem.NEEDED, checking = true)
+        viewModelScope.launch {
+            try {
+                prefs.saveSecurityCode(code)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the security code")
+            }
+            if (uiState.value !is ConnectionUiState.Connected) {
+                closeCodePrompt()
+                return@launch
+            }
+            // A session opened with the old code (or none) would take the next send unchecked.
+            connection.closeCurrentSession()
+            val sent = if (wakeInProgress(_wake.value, SystemClock.elapsedRealtime())) {
+                sendOrRecoverSetting(AwolCommands.POWER_ON)
+            } else {
+                quietQuery(AwolCommands.POWER_QUERY) != null
+            }
+            // Neither accepted nor rejected — nothing answered at all. Close the sheet; the
+            // banner says what's wrong now.
+            if (!sent && _codePrompt.value?.checking == true) closeCodePrompt()
+        }
+    }
+
+    /** The Status tab's Security code key: the same sheet, plus "Remove security code" when one is saved. */
+    fun openCodeSettings() {
+        openCodePrompt()
+        _codeSettingsOpen.value = true
+    }
+
+    /** Forgets the security code (the sheet's "Remove security code", Status tab only). */
+    fun removeSecurityCode() {
+        connection.setSecurityCode(null)
+        _securityCodeSaved.value = false
+        closeCodePrompt()
+        viewModelScope.launch {
+            try {
+                prefs.clearSecurityCode()
+            } catch (e: IOException) {
+                // Best-effort, like clearing the MAC.
+            }
+            connection.closeCurrentSession()
+        }
+    }
+
+    // Every "close the code sheet" goes through here, so it always drops the Status-tab flag too.
+    private fun closeCodePrompt() {
         _codePrompt.value = null
+        _codeSettingsOpen.value = false
     }
 
     // Back to Unknown: whatever was known was about the previous connection.
@@ -291,7 +376,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         lastBackgroundSearchAtMs = null
         _wake.value = null
         _codeProblem.value = null
-        _codePrompt.value = null
+        closeCodePrompt()
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
@@ -301,6 +386,22 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Called once a send has actually gone out; see wroteSinceReset.
     private fun noteWrite() {
         wroteSinceReset = true
+    }
+
+    // The projector asked for its code or rejected ours. Opens the sheet when the problem is new
+    // (or changes), and when a code the user just entered was rejected — not on every poll round
+    // while the user leaves it unanswered.
+    private fun noteCodeProblem(problem: CodeProblem) {
+        val previous = _codeProblem.value
+        _codeProblem.value = problem
+        if (previous != problem || _codePrompt.value?.checking == true) _codePrompt.value = CodePrompt(problem)
+    }
+
+    // A send got through (so the code, if any, was accepted): the problem and its sheet are over.
+    private fun clearCodeProblem() {
+        if (_codeProblem.value == null && _codePrompt.value?.checking != true) return
+        _codeProblem.value = null
+        closeCodePrompt()
     }
 
     // While nothing would answer, a key press says so at once instead of spending ~5 s on a
@@ -316,14 +417,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
-            try {
-                if (!sendOrRecover(command, SentKind.SETTING)) {
-                    replyRouter.unsent(name, SentKind.SETTING)
-                    showMessage("Can't reach projector — check Wi-Fi")
-                }
-            } catch (e: ProjectorSecurityCodeNeededException) {
+            if (!sendOrRecover(command, SentKind.SETTING)) {
                 replyRouter.unsent(name, SentKind.SETTING)
-                showMessage("The projector requires a password, which this app doesn't support")
+                // A code problem has its own banner and sheet; "check Wi-Fi" would be wrong.
+                if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
             }
         }
     }
@@ -335,6 +432,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // gets it out stamps it (see ReplyRouter.written).
     private suspend fun sendOrRecover(command: AwolCommand, kind: SentKind): Boolean {
         if (trySend(command, kind)) return true
+        // It answered and wants a code: it hasn't moved, so no address search.
+        if (_codeProblem.value != null) return false
         val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return false
 
         return recoveryMutex.withLock {
@@ -392,12 +491,21 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun trySend(command: AwolCommand, kind: SentKind): Boolean =
         trySendWithReceipt(command, kind) != null
 
-    // trySend, returning the connection's receipt (null if it didn't go out).
+    // trySend, returning the connection's receipt (null if it didn't go out). Every send passes
+    // through here, so this is where a security code problem is caught — before the generic
+    // IOException, which would otherwise read it as "can't reach" and, in polling, as Off.
     private suspend fun trySendWithReceipt(command: AwolCommand, kind: SentKind): SendReceipt? = try {
         val receipt = connection.send(command)
         noteWrite()
         replyRouter.written(command.commandName, kind)
+        clearCodeProblem()
         receipt
+    } catch (e: ProjectorSecurityCodeNeededException) {
+        noteCodeProblem(CodeProblem.NEEDED)
+        null
+    } catch (e: ProjectorSecurityCodeWrongException) {
+        noteCodeProblem(CodeProblem.WRONG)
+        null
     } catch (e: IOException) {
         null
     } catch (e: CancellationException) {
@@ -432,6 +540,54 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** The Status tab's Add MAC / Change MAC. */
+    fun openMacSettings() {
+        _macPrompt.value = MacPromptReason.SETTINGS
+    }
+
+    fun dismissMacPrompt() {
+        _macPrompt.value = null
+    }
+
+    /**
+     * Saves the MAC typed into the sheet; false (sheet stays open) if it isn't a valid MAC. From
+     * the Power prompt it then powers on straight away ("Save and turn on").
+     */
+    fun saveMacFromPrompt(input: String): Boolean {
+        if (!setWakeMacAddress(input)) return false
+        val reason = _macPrompt.value
+        _macPrompt.value = null
+        if (reason == MacPromptReason.POWER) powerOn()
+        return true
+    }
+
+    fun removeMacFromPrompt() {
+        clearWakeMacAddress()
+        _macPrompt.value = null
+    }
+
+    // Once per install, after connecting with no MAC saved: the only moment we can ask before the
+    // user needs it. "Not now" is final for this prompt; pressing Power asks again.
+    private suspend fun askForMacOnce() {
+        try {
+            val savedMac = prefs.savedMacAddress.first()
+            if (!shouldAskForMacAfterConnect(savedMac, prefs.macPromptShown.first())) return
+            prefs.setMacPromptShown()
+            _macPrompt.value = MacPromptReason.FIRST_CONNECTION
+        } catch (e: IOException) {
+            // A convenience only; Power still asks.
+        }
+    }
+
+    /** Power from anywhere in the UI: powers on, or first asks for what's missing (see powerPressAction). */
+    fun onPowerPressed() {
+        when (powerPressAction(availability.value, hasMac = _wakeMacAddress.value != null)) {
+            PowerPress.POWER_ON -> powerOn()
+            PowerPress.ASK_FOR_MAC -> _macPrompt.value = MacPromptReason.POWER
+            PowerPress.ASK_FOR_CODE -> openCodePrompt()
+        }
+    }
+
     // A projector in standby is off the network, so the power command alone can't reach it;
     // a saved MAC lets a Wake-on-LAN packet wake it first. What the packet wakes depends on the
     // projector's settings (observed on a Visionmaster Max): by default it powers fully on, but
@@ -444,7 +600,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // that. No failure snackbars: a slow projector can wake after the sends
     // gave up, and a "didn't wake up" message followed by it waking is just wrong. The banner
     // is the only failure report.
-    fun powerOn() {
+    private fun powerOn() {
         // Power On's own flow searches if it must; don't hold the recovery lock against it.
         backgroundSearchJob?.cancel()
         val attempt = ++wakeAttempt
@@ -489,8 +645,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             retryOnIoError(
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
                 intervalMs = 1_000,
-                // It answered and wants a password: another 22 s of asking won't change that.
-                giveUpOn = { it is ProjectorSecurityCodeNeededException },
+                // It answered and wants its code: another 22 s of asking won't change that.
+                giveUpOn = { it is ProjectorSecurityCodeNeededException || it is ProjectorSecurityCodeWrongException },
             ) {
                 // Registered per attempt, so the Status tab's POWR query can't be answered by
                 // Power On's reply (or the other way round); a failed attempt reached nothing.
@@ -499,6 +655,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     connection.send(AwolCommands.POWER_ON)
                     noteWrite()
                     replyRouter.written(name, SentKind.SETTING)
+                    clearCodeProblem()
                 } catch (e: IOException) {
                     replyRouter.unsent(name, SentKind.SETTING)
                     throw e
@@ -506,8 +663,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             }
             null
         } catch (e: ProjectorSecurityCodeNeededException) {
-            showMessage("The projector requires a password, which this app doesn't support")
-            // It answered; the keys just can't do anything about the password either.
+            // It woke and answered: the code banner and sheet take it from here, and entering
+            // the code sends Power On again (submitSecurityCode).
+            noteCodeProblem(CodeProblem.NEEDED)
+            null
+        } catch (e: ProjectorSecurityCodeWrongException) {
+            noteCodeProblem(CodeProblem.WRONG)
             null
         } catch (e: IOException) {
             // It may have woken at a different address than the one we have saved; now that
@@ -598,27 +759,32 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         ) ?: return
         when (verdict) {
             RoundVerdict.SUCCEEDED -> Unit  // the collector already said so
-            RoundVerdict.FAILED -> when (
-                unansweredRoundAction(
-                    waking = wakeInProgress(_wake.value, now),
-                    searching = backgroundSearchJob?.isActive == true,
-                    lastSearchAtMs = lastBackgroundSearchAtMs,
-                    nowMs = now,
-                )
-            ) {
-                UnansweredRoundAction.OFF -> _pollOutcome.value = PollOutcome.FAILED
-                // Stay in the state shown until the search decides, rather than flash Off for
-                // the ~3 s it takes and then clear it again if the projector turns up.
-                UnansweredRoundAction.SEARCH_FIRST -> {
-                    // This runs REPLY_TIMEOUT_MS after the round, in viewModelScope: polling
-                    // may have stopped since (tab hidden, app backgrounded). No search then;
-                    // the next round after it resumes decides.
-                    if (pollJob?.isActive != true) return
-                    startBackgroundSearch(generation)
-                    return
+            RoundVerdict.FAILED ->
+                // It answered and wants its code: availability already says so, and a search
+                // would only find it where it is.
+                if (_codeProblem.value != null) {
+                    _pollOutcome.value = PollOutcome.FAILED
+                } else when (
+                    unansweredRoundAction(
+                        waking = wakeInProgress(_wake.value, now),
+                        searching = backgroundSearchJob?.isActive == true,
+                        lastSearchAtMs = lastBackgroundSearchAtMs,
+                        nowMs = now,
+                    )
+                ) {
+                    UnansweredRoundAction.OFF -> _pollOutcome.value = PollOutcome.FAILED
+                    // Stay in the state shown until the search decides, rather than flash Off for
+                    // the ~3 s it takes and then clear it again if the projector turns up.
+                    UnansweredRoundAction.SEARCH_FIRST -> {
+                        // This runs REPLY_TIMEOUT_MS after the round, in viewModelScope: polling
+                        // may have stopped since (tab hidden, app backgrounded). No search then;
+                        // the next round after it resumes decides.
+                        if (pollJob?.isActive != true) return
+                        startBackgroundSearch(generation)
+                        return
+                    }
+                    UnansweredRoundAction.AWAIT_SEARCH -> return
                 }
-                UnansweredRoundAction.AWAIT_SEARCH -> return
-            }
             // Dead or just slow: not Off yet. The next round's send reconnects, and that
             // round decides — a failed connect in the connect timeout, a silent fresh session
             // after the reply timeout.
@@ -712,15 +878,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
-            try {
-                if (!sendOrRecover(command, SentKind.SETTING)) {
-                    replyRouter.unsent(name, SentKind.SETTING)
-                    showMessage("Can't reach projector — check Wi-Fi")
-                    return@launch
-                }
-            } catch (e: ProjectorSecurityCodeNeededException) {
+            if (!sendOrRecover(command, SentKind.SETTING)) {
                 replyRouter.unsent(name, SentKind.SETTING)
-                showMessage("The projector requires a password, which this app doesn't support")
+                if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
                 return@launch
             }
             quietQuery(command.query)

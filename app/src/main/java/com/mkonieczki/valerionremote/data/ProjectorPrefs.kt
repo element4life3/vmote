@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -10,6 +11,8 @@ import kotlinx.coroutines.flow.map
 private val Context.projectorDataStore by preferencesDataStore(name = "projector_prefs")
 private val PROJECTOR_IP_KEY = stringPreferencesKey("projector_ip")
 private val PROJECTOR_MAC_KEY = stringPreferencesKey("projector_mac")
+private val PROJECTOR_SECURITY_CODE_KEY = stringPreferencesKey("projector_security_code")
+private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -32,5 +35,24 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun clearMacAddress() {
         context.projectorDataStore.edit { it.remove(PROJECTOR_MAC_KEY) }
+    }
+
+    // The AWOL Link security code (SecurityCode.kt). Kept across disconnects like the MAC; a
+    // projector without a code greets "PJLINK 0" and never asks for it.
+    val savedSecurityCode: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_SECURITY_CODE_KEY] }
+
+    suspend fun saveSecurityCode(code: String) {
+        context.projectorDataStore.edit { it[PROJECTOR_SECURITY_CODE_KEY] = code }
+    }
+
+    suspend fun clearSecurityCode() {
+        context.projectorDataStore.edit { it.remove(PROJECTOR_SECURITY_CODE_KEY) }
+    }
+
+    // Whether the one-time "Turn it on from VMote" MAC prompt has been shown.
+    val macPromptShown: Flow<Boolean> = context.projectorDataStore.data.map { it[MAC_PROMPT_SHOWN_KEY] ?: false }
+
+    suspend fun setMacPromptShown() {
+        context.projectorDataStore.edit { it[MAC_PROMPT_SHOWN_KEY] = true }
     }
 }

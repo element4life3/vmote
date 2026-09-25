@@ -145,7 +145,7 @@ fun MainTabsScaffold(
                             button = bannerButton(displayState, selectedTab),
                             onButtonClick = { action ->
                                 when (action) {
-                                    BannerButtonAction.PowerOn -> viewModel.powerOn()
+                                    BannerButtonAction.PowerOn -> viewModel.onPowerPressed()
                                     BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
                                 }
                             },
