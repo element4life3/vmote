@@ -52,3 +52,10 @@ val DPadEdge = Color(0xFF15110D)
 // The near-black inset well that groups keys (RecessedPanel). The luminance bar's dark cells
 // are InkContainerHigh, not this.
 val RecessWell = Color(0xFF0A0A0C)
+
+// The projector-off banner's recessed backgrounds (ui/components/ProjectorOffBanner.kt): amber for
+// Off/NoNetwork/Waking, reddish for the warning variant (WakeFailed/WakeFailedNoMac).
+val BannerAmberTop = Color(0xFF2A1C12)
+val BannerAmberBottom = Color(0xFF1F150E)
+val BannerWarningTop = Color(0xFF2A1716)
+val BannerWarningBottom = Color(0xFF1F1211)

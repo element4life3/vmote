@@ -100,7 +100,43 @@ class CompactLayoutFitTest {
         }
     }
 
+    // --- Remote, with the projector-off banner up -----------------------------------------
+    // BannerHeight (MainTabsScaffold.kt) is the banner's own measured worst-case height; it comes
+    // out of `available` the same way SystemAndTabBarChrome already does, since the banner sits
+    // above the tab content in the same Column (see MainTabsScaffold).
+
+    private fun Phone.availableUnderBanner() = available - BannerHeight
+
+    @Test
+    fun `remote fits a large phone with the banner up`() {
+        val available = large.availableUnderBanner()
+        val scale = remoteCompactScale(available, large.width)
+        val needed = remoteCompactMinHeight(scale, large.width)
+        assertTrue("needs $needed dp, has $available", needed <= available)
+    }
+
+    @Test
+    fun `remote fits a typical phone with the banner up`() {
+        val available = typical.availableUnderBanner()
+        val scale = remoteCompactScale(available, typical.width)
+        val needed = remoteCompactMinHeight(scale, typical.width)
+        assertTrue("needs $needed dp, has $available", needed <= available)
+    }
+
+    // Documents an accepted trade-off (controller ruling, projector-off part 2): on the smallest
+    // reference phone, the banner alone can take enough height that the compact Remote no longer
+    // fits even at its 0.75x floor and has to scroll — accepted because every key but Power is
+    // inactive (dimmed, shows the "turn it on" snackbar) exactly when the banner is up.
+    @Test
+    fun `remote may scroll on a small phone while the banner is up, which is accepted`() {
+        val available = small.availableUnderBanner()
+        val scale = remoteCompactScale(available, small.width)
+        val needed = remoteCompactMinHeight(scale, small.width)
+        assertFalse("expected this phone to need scrolling under the banner", needed <= available)
+    }
+
     private fun assertFalse(condition: Boolean) = org.junit.Assert.assertFalse(condition)
+    private fun assertFalse(message: String, condition: Boolean) = org.junit.Assert.assertFalse(message, condition)
 
     private companion object {
         const val SystemAndTabBarChrome = 156f

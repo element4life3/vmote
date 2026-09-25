@@ -2,8 +2,10 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,30 @@ import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
+
+/**
+ * A plain mutable box, remembered across recompositions but not a Compose [androidx.compose.runtime.State]
+ * — writing to [value] doesn't touch the snapshot system, so it's safe to do from inside the
+ * composable body (see `lastBannerState` in [MainTabsScaffold]) without triggering Compose's
+ * "state written during composition" recomposition. Nothing here ever needs to be observed on its
+ * own: [MainTabsScaffold] is already recomposed whenever `availability` changes (via
+ * `collectAsState`), so a plain remembered field is enough to remember the last value across those
+ * recompositions.
+ */
+private class MutableRef<T>(var value: T)
+
+/**
+ * The banner's rough total height (icon circle/title/subtitle/button, its own internal padding,
+ * and the margin above/below it) — for CompactLayoutFitTest to size the compact Remote's
+ * available height around when the banner is up, alongside `SystemAndTabBarChrome`.
+ *
+ * Measured via `adb shell uiautomator dump` on the emulator (1080x2424, density 390) while showing
+ * WakeFailedNoMac's two-line subtitle — the tallest banner state, and so the right one to size a
+ * fit test around: the banner's outer bounds were y:[152,367], i.e. 215px / (390/160 dpi-per-dp)
+ * ≈ 88dp. One-line-subtitle states (Off, NoNetwork, Waking, and WakeFailed/WakeFailedNoMac when
+ * they fit on one line at a wider width) take a few dp less.
+ */
+internal const val BannerHeight = 88f
 
 enum class AppTab(val label: String) {
     Remote("Remote"),
@@ -94,23 +120,29 @@ fun MainTabsScaffold(
                 // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
                 // state that had a banner and keep showing its content/button until the exit
                 // animation (played against `visible`, which does track the live state) finishes.
-                var lastBannerState by remember { mutableStateOf<ProjectorAvailability?>(null) }
-                if (content != null) lastBannerState = availability
-                val displayState = lastBannerState
+                // A plain MutableRef, not a Compose State: writing it right here, in the composable
+                // body, would otherwise be a "state written during composition" (its value isn't
+                // read by anything else that could re-trigger recomposition from the write itself —
+                // MainTabsScaffold already recomposes on every `availability` change via
+                // `collectAsState`, so nothing is lost by not going through the snapshot system).
+                val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
+                if (content != null) lastBannerState.value = availability
+                val displayState = lastBannerState.value
                 val displayContent = displayState?.let(::bannerContent)
-                // Slides/fades in and out (design.md: "Slides in/out (animated visibility)");
-                // takes real layout height, so the tabs below (which size their keys from
-                // BoxWithConstraints's maxHeight) naturally shrink to what's left, folded or
-                // unfolded — no separate wiring needed, only this one Column in front of them.
+                // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
+                // expands/shrinks its height in step with the slide/fade (rather than snapping to
+                // the banner's full height on the very first frame) so the tabs below — which size
+                // their keys from BoxWithConstraints's maxHeight — shrink smoothly instead of
+                // jumping, folded or unfolded, with no separate wiring needed beyond this Column.
                 AnimatedVisibility(
                     visible = content != null,
-                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it },
-                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it },
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it } + expandVertically(tween(200)),
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
                 ) {
                     if (displayState != null && displayContent != null) {
                         ProjectorOffBanner(
                             content = displayContent,
-                            button = bannerButton(displayState, isRemoteTab = selectedTab == AppTab.Remote),
+                            button = bannerButton(displayState, selectedTab),
                             onButtonClick = { action ->
                                 when (action) {
                                     BannerButtonAction.PowerOn -> viewModel.powerOn()

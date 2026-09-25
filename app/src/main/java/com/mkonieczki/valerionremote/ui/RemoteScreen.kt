@@ -16,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -256,9 +256,13 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     } else {
         remember { mutableStateOf(0f) }
     }
-    // Purely visual: drawBehind and scale (graphicsLayer) only affect what's painted, never the
-    // key's measured size, so the key's neighbours (the VALERION label, Standby) never move —
-    // the glow paints outside the key's own circular clip instead of growing a real layout box.
+    // Purely visual, and purely draw-phase: drawBehind and graphicsLayer{} both defer reading
+    // `phase` to the draw phase instead of the composable body, so the 60fps animation never
+    // triggers recomposition (a plain `.scale(1f + phase.value * …)` call would read `phase`
+    // right here, in composition, and recompose PowerKey every frame just to rebuild the
+    // modifier chain with a new literal). Neither affects the key's measured size either, so its
+    // neighbours (the VALERION label, Standby) never move — the glow paints outside the key's own
+    // circular clip instead of growing a real layout box.
     RoundIconKey(
         KeyIcons.Power,
         "Power on",
@@ -272,7 +276,11 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                     )
                 }
             }
-            .scale(1f + phase.value * PowerPulseMaxScale),
+            .graphicsLayer {
+                val s = 1f + phase.value * PowerPulseMaxScale
+                scaleX = s
+                scaleY = s
+            },
         size = size,
         tone = KeyTone.Power,
     )

@@ -22,20 +22,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.BannerButton
 import com.mkonieczki.valerionremote.ui.BannerButtonAction
 import com.mkonieczki.valerionremote.ui.BannerContent
+import com.mkonieczki.valerionremote.ui.theme.BannerAmberBottom
+import com.mkonieczki.valerionremote.ui.theme.BannerAmberTop
+import com.mkonieczki.valerionremote.ui.theme.BannerWarningBottom
+import com.mkonieczki.valerionremote.ui.theme.BannerWarningTop
 import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInk
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
 private val BannerShape = RoundedCornerShape(16.dp)
 private val BannerIconSize = 34.dp
-private val AmberBackground = Brush.verticalGradient(listOf(Color(0xFF2A1C12), Color(0xFF1F150E)))
-private val WarningBackground = Brush.verticalGradient(listOf(Color(0xFF2A1716), Color(0xFF1F1211)))
+private val AmberBackground = Brush.verticalGradient(listOf(BannerAmberTop, BannerAmberBottom))
+private val WarningBackground = Brush.verticalGradient(listOf(BannerWarningTop, BannerWarningBottom))
 
 /**
  * The "projector is off" banner (docs/superpowers/mockups/2026-09-23-projector-off.html):
@@ -78,7 +84,15 @@ fun ProjectorOffBanner(
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                // Announces itself to TalkBack whenever the banner appears or its text changes
+                // (e.g. Off -> Waking -> Wake failed), instead of relying on the user to notice a
+                // silent visual change; mergeDescendants reads the title and subtitle as one
+                // utterance rather than two separate announcements.
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        ) {
             Text(content.title, style = MaterialTheme.typography.titleSmall, color = OnInk)
             Text(content.subtitle, style = MaterialTheme.typography.bodySmall, color = OnInkVariant)
         }

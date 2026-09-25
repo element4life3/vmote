@@ -40,16 +40,20 @@ enum class BannerButtonAction { PowerOn, OpenStatus }
 data class BannerButton(val label: String, val action: BannerButtonAction)
 
 /**
- * The banner's button for [availability] on this tab, or null for no button. Per the design's
+ * The banner's button for [availability] on [tab], or null for no button. Per the design's
  * amendment, the Remote tab's banner has no button for Off/WakeFailed (the Power key pulses
  * instead, since pressing it is exactly what those two need). WakeFailedNoMac is the one
- * exception, on every tab including Remote: pressing Power can't fix a missing MAC, so its button
- * always sends the user to add one on the Status tab instead, regardless of [isRemoteTab].
+ * exception, on every *other* tab including Remote: pressing Power can't fix a missing MAC, so its
+ * button sends the user to add one on the Status tab — except on the Status tab itself, where
+ * "Open Status" would just point at the screen already on screen.
  */
-fun bannerButton(availability: ProjectorAvailability, isRemoteTab: Boolean): BannerButton? = when (availability) {
-    ProjectorAvailability.Off -> if (isRemoteTab) null else BannerButton("Power On", BannerButtonAction.PowerOn)
-    ProjectorAvailability.WakeFailed -> if (isRemoteTab) null else BannerButton("Try again", BannerButtonAction.PowerOn)
-    ProjectorAvailability.WakeFailedNoMac -> BannerButton("Open Status", BannerButtonAction.OpenStatus)
+fun bannerButton(availability: ProjectorAvailability, tab: AppTab): BannerButton? = when (availability) {
+    ProjectorAvailability.Off ->
+        if (tab == AppTab.Remote) null else BannerButton("Power On", BannerButtonAction.PowerOn)
+    ProjectorAvailability.WakeFailed ->
+        if (tab == AppTab.Remote) null else BannerButton("Try again", BannerButtonAction.PowerOn)
+    ProjectorAvailability.WakeFailedNoMac ->
+        if (tab == AppTab.LensStatus) null else BannerButton("Open Status", BannerButtonAction.OpenStatus)
     else -> null
 }
 

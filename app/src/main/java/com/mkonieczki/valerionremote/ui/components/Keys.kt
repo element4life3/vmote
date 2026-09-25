@@ -62,10 +62,13 @@ enum class KeyTone { Rubber, Ok, Power }
 /**
  * Whether keys should render dimmed while staying pressable — while the projector is off,
  * unreachable, waking or has failed to wake (see ProjectorAvailability.blocksPresses), provided by
- * MainTabsScaffold around every tab's content. [RubberKey] (every text/icon key except the Power
- * key), [DPad]'s arrows and [Rocker]'s halves read it directly; [LevelStepper] dims its level
- * ladder the same way. One CompositionLocal instead of a flag threaded through every call site, so
- * a screen can't forget to pass it.
+ * MainTabsScaffold around every tab's content, and overridden back to false around the Status
+ * tab's Connection card (Disconnect / MAC dialog aren't projector commands, so they stay active).
+ * [RubberKey] (every text/icon key except the Power key and the D-pad's OK key) reads it directly;
+ * [DPad] and [Rocker] dim their whole disc/body as one group instead (so the backdrop dims along
+ * with the arrows/halves, and OK doesn't get dimmed twice); [LevelStepper] dims its level ladder
+ * the same way. One CompositionLocal instead of a flag threaded through every call site, so a
+ * screen can't forget to pass it.
  */
 val LocalKeysDimmed = compositionLocalOf { false }
 
