@@ -263,7 +263,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     // triggers recomposition (a plain `.scale(1f + phase.value * …)` call would read `phase`
     // right here, in composition, and recompose PowerKey every frame just to rebuild the
     // modifier chain with a new literal). Neither affects the key's measured size either, so its
-    // neighbours (the VALERION label, Standby) never move — the glow paints outside the key's own
+    // neighbours (the model wordmark, Standby) never move — the glow paints outside the key's own
     // circular clip instead of growing a real layout box.
     RoundIconKey(
         KeyIcons.Power,

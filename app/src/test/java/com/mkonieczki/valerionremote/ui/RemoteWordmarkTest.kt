@@ -12,8 +12,9 @@ class RemoteWordmarkTest {
     }
 
     @Test
-    fun `until then it shows the brand`() {
-        assertEquals("VALERION", remoteWordmark(null))
-        assertEquals("VALERION", remoteWordmark(" "))
+    fun `until then it shows the app's own name, never the projector brand`() {
+        // Not "VALERION": VMote isn't an official Valerion app and mustn't look like one.
+        assertEquals("VMOTE", remoteWordmark(null))
+        assertEquals("VMOTE", remoteWordmark(" "))
     }
 }

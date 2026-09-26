@@ -154,7 +154,7 @@ private fun ConnectionCard(
         }
         DisplayRows(
             listOf(
-                DisplayItem("Wake from standby", wakeMacAddress ?: "Not set"),
+                DisplayItem("MAC address", wakeMacAddress ?: "Not set"),
                 DisplayItem("Security code", if (securityCodeSaved) "Saved" else "None"),
             ),
         )

@@ -171,7 +171,7 @@ private fun ColumnScope.WideDiscovery(
     }
 }
 
-// The app's name as a spaced-out wordmark, in the style of the Remote tab's "VALERION" but a
+// The app's name as a spaced-out wordmark, in the style of the Remote tab's model wordmark but a
 // little larger, since here it stands in for the title bar.
 @Composable
 private fun DiscoveryWordmark() {
