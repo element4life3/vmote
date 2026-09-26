@@ -649,6 +649,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** The power key held while the projector is on: standby. */
+    fun powerOff() = sendCommand(AwolCommands.POWER_STANDBY)
+
+    /** The power key only tapped while the projector is on: say how to turn it off. */
+    fun showHoldToTurnOffHint() {
+        _messages.tryEmit(holdToTurnOffMessage)
+    }
+
     /** Power from anywhere in the UI: powers on, or first asks for what's missing (see powerPressAction). */
     fun onPowerPressed() {
         when (powerPressAction(availability.value, hasMac = _wakeMacAddress.value != null)) {

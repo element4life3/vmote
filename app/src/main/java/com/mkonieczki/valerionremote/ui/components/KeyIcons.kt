@@ -32,7 +32,6 @@ private fun strokeIcon(name: String, vararg paths: String): ImageVector =
 
 object KeyIcons {
     val Power = strokeIcon("Power", "M12 3v8", "M6.3 6.8a8 8 0 1 0 11.4 0")
-    val Standby = strokeIcon("Standby", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")
     val Up = strokeIcon("Up", "M6 15l6-6 6 6")
     val Down = strokeIcon("Down", "M6 9l6 6 6-6")
     val Left = strokeIcon("Left", "M15 6l-6 6 6 6")

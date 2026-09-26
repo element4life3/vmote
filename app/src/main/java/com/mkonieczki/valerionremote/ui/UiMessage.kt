@@ -19,6 +19,9 @@ fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when 
         UiMessage("Enter the projector's security code first", UiAction.EnterCode)
     else -> UiMessage("Turn the projector on first", UiAction.PowerOn)
 }
+/** Shown when the lit (on) power key is only tapped: turning off takes a hold. */
+val holdToTurnOffMessage = UiMessage("Hold the power button to turn the projector off")
+
 /** Told after a background search silently switched to the projector's new address. */
 fun backgroundReconnectMessage(ipAddress: String): UiMessage =
     UiMessage("Now connected to the projector at $ipAddress")

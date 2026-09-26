@@ -23,3 +23,13 @@ fun powerPressAction(availability: ProjectorAvailability, hasMac: Boolean): Powe
 /** Whether to show the one-time "Turn it on from VMote" MAC prompt after connecting. */
 fun shouldAskForMacAfterConnect(savedMac: String?, promptShown: Boolean): Boolean =
     savedMac == null && !promptShown
+
+/**
+ * What the Remote tab's single power key does, and so how it looks: orange to turn the projector
+ * on, dark to turn it off (by holding it). Off only while it's known to be on — right after
+ * launch (Unknown) a press turns it on, the safe way round.
+ */
+enum class PowerKeyMode { TURN_ON, TURN_OFF }
+
+fun powerKeyMode(availability: ProjectorAvailability): PowerKeyMode =
+    if (availability == ProjectorAvailability.On) PowerKeyMode.TURN_OFF else PowerKeyMode.TURN_ON

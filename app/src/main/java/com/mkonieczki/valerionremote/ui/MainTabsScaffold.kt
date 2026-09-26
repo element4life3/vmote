@@ -45,7 +45,7 @@ import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
  * `collectAsState`), so a plain remembered field is enough to remember the last value across those
  * recompositions.
  */
-private class MutableRef<T>(var value: T)
+internal class MutableRef<T>(var value: T)
 
 /**
  * The banner's total height, including the margin above/below it — for CompactLayoutFitTest to

@@ -50,4 +50,9 @@ class UiMessageTest {
             backgroundReconnectMessage("192.168.68.69")
         )
     }
+
+    @Test
+    fun `a quick tap on the lit power key explains how to turn it off`() {
+        assertEquals(UiMessage("Hold the power button to turn the projector off"), holdToTurnOffMessage)
+    }
 }

@@ -45,4 +45,13 @@ class PowerPressTest {
         assertFalse(shouldAskForMacAfterConnect(savedMac = null, promptShown = true))
         assertFalse(shouldAskForMacAfterConnect(savedMac = "00:1a:2b:3c:4d:5e", promptShown = false))
     }
+
+    @Test
+    fun `the power key turns the projector off only while it's known to be on`() {
+        assertEquals(PowerKeyMode.TURN_OFF, powerKeyMode(ProjectorAvailability.On))
+        for (state in ProjectorAvailability.entries.filter { it != ProjectorAvailability.On }) {
+            // Unknown included: right after launch, a press should turn it on, the safe way round.
+            assertEquals(state.name, PowerKeyMode.TURN_ON, powerKeyMode(state))
+        }
+    }
 }

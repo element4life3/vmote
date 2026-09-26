@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -15,7 +17,21 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +81,7 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
     }
 }
 
-// "Full" (1x) sizes for the compact Remote, per design.md: Power/Standby 68dp, input keys 52dp,
+// "Full" (1x) sizes for the compact Remote, per design.md: Power 68dp, input keys 52dp,
 // D-pad 250dp (capped to 72% of the content width), round nav keys 62dp, rockers 76x160dp. The
 // whole layout then scales down together (never below 0.75x) to whatever fits the available
 // height, via remoteScale — so a tall screen (the Fold's cover, most phones) gets full-size keys,
@@ -127,18 +143,17 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
         ) {
             val powerSize = RemotePowerSize.at(scale).dp
             val model by viewModel.projectorModel.collectAsState()
+            // The model on the left, the one power key on the right, under a right-handed thumb.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PowerKey(viewModel, size = powerSize)
                 Text(
                     remoteWordmark(model),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
                     color = OnInkVariant,
                     // One line whatever the model: "VISIONMASTER PRO2" is the longest known.
                     maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(start = 6.dp),
                 )
-                StandbyKey(viewModel, size = powerSize)
+                PowerKey(viewModel, size = powerSize)
             }
             InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
             NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
@@ -182,9 +197,8 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             )
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PowerKey(viewModel)
-            StandbyKey(viewModel)
             InputRow(viewModel, readings, height = 40.dp, modifier = Modifier.weight(1f))
+            PowerKey(viewModel)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -231,8 +245,11 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
+// The one power key: orange when a press turns the projector on, dark (rubber) when it's on and
+// holding it turns it off — a stray tap mustn't end a film. See powerKeyMode.
+//
 // Amendment to design.md: the Remote tab's banner has no button for Off/WakeFailed (unlike the
-// other tabs'), so this pulses instead to draw the eye to the one key that fixes it. Not the
+// other tabs'), so the key pulses instead to draw the eye to the one key that fixes it. Not the
 // security code states: Power can't fix those, so their banner keeps an Enter code button on the
 // Remote tab too (see BannerContent.bannerButton). A slow (~2s) scale-and-glow "breathe", not a
 // flash; skipped entirely when the system's "Remove animations" setting is on.
@@ -241,9 +258,13 @@ private const val PowerPulseMaxScale = 0.07f
 private const val PowerPulseMaxGlow = 0.4f
 private const val PowerPulseMaxGrow = 0.35f
 
+// How long the lit key must be held to turn the projector off, while a ring fills around it.
+private const val PowerHoldMs = 1000
+
 @Composable
 private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     val availability by viewModel.availability.collectAsState()
+    val mode = powerKeyMode(availability)
     val pulsing = powerKeyPulses(availability) && animationsEnabled()
     val phase: State<Float> = if (pulsing) {
         rememberInfiniteTransition(label = "powerPulse").animateFloat(
@@ -258,23 +279,77 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     } else {
         remember { mutableFloatStateOf(0f) }
     }
+    val holdProgress = remember { Animatable(0f) }
+    // Set when a hold turned it off, so the release that follows isn't also taken as a tap (which
+    // would show the "hold to turn off" hint just after it went off). Not Compose state: only
+    // read in the click handler.
+    val holdFired = remember { MutableRef(false) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     // Purely visual, and purely draw-phase: drawBehind and graphicsLayer{} both defer reading
-    // `phase` to the draw phase instead of the composable body, so the 60fps animation never
-    // triggers recomposition (a plain `.scale(1f + phase.value * …)` call would read `phase`
-    // right here, in composition, and recompose PowerKey every frame just to rebuild the
-    // modifier chain with a new literal). Neither affects the key's measured size either, so its
-    // neighbours (the model wordmark, Standby) never move — the glow paints outside the key's own
+    // `phase` and `holdProgress` to the draw phase instead of the composable body, so the 60fps
+    // animations never trigger recomposition. Neither affects the key's measured size either, so
+    // the model wordmark beside it never moves — the glow and ring paint outside the key's own
     // circular clip instead of growing a real layout box.
     RoundIconKey(
         KeyIcons.Power,
-        "Power on",
-        { viewModel.onPowerPressed() },
+        if (mode == PowerKeyMode.TURN_ON) "Power on" else "Power off, hold",
+        {
+            when {
+                mode == PowerKeyMode.TURN_ON -> viewModel.onPowerPressed()
+                holdFired.value -> holdFired.value = false
+                else -> viewModel.showHoldToTurnOffHint()
+            }
+        },
         modifier = Modifier
+            .then(
+                if (mode == PowerKeyMode.TURN_OFF) {
+                    Modifier
+                        // Watches the press without consuming it, so the key still sinks and its
+                        // tap (the hint) still fires on a short press.
+                        .pointerInput(mode) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                holdFired.value = false
+                                val hold = scope.launch {
+                                    holdProgress.snapTo(0f)
+                                    holdProgress.animateTo(1f, tween(PowerHoldMs, easing = LinearEasing))
+                                    holdFired.value = true
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.powerOff()
+                                }
+                                waitForUpOrCancellation()
+                                hold.cancel()
+                                scope.launch { holdProgress.snapTo(0f) }
+                            }
+                        }
+                        // Holding is awkward with TalkBack: offer turning off as an action instead.
+                        .semantics {
+                            customActions = listOf(CustomAccessibilityAction("Turn off") { viewModel.powerOff(); true })
+                        }
+                } else {
+                    Modifier
+                }
+            )
             .drawBehind {
                 if (pulsing) {
                     drawCircle(
                         color = LampOrange.copy(alpha = (phase.value * PowerPulseMaxGlow).coerceIn(0f, 1f)),
                         radius = this.size.minDimension / 2f * (1f + phase.value * PowerPulseMaxGrow),
+                    )
+                }
+                val progress = holdProgress.value
+                if (progress > 0f) {
+                    val stroke = 4.dp.toPx()
+                    val inset = -stroke * 1.5f
+                    drawArc(
+                        color = LampOrange,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = Size(this.size.width - 2 * inset, this.size.height - 2 * inset),
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
                 }
             }
@@ -284,13 +359,8 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                 scaleY = s
             },
         size = size,
-        tone = KeyTone.Power,
+        tone = if (mode == PowerKeyMode.TURN_ON) KeyTone.Power else KeyTone.Rubber,
     )
-}
-
-@Composable
-private fun StandbyKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
-    RoundIconKey(KeyIcons.Standby, "Standby", { viewModel.sendCommand(AwolCommands.POWER_STANDBY) }, size = size)
 }
 
 @Composable
