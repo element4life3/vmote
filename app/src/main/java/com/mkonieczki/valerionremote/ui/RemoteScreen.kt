@@ -126,12 +126,15 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
             val powerSize = RemotePowerSize.at(scale).dp
+            val model by viewModel.projectorModel.collectAsState()
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PowerKey(viewModel, size = powerSize)
                 Text(
-                    "VALERION",
+                    remoteWordmark(model),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
                     color = OnInkVariant,
+                    // One line whatever the model: "VISIONMASTER PRO2" is the longest known.
+                    maxLines = 1,
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )

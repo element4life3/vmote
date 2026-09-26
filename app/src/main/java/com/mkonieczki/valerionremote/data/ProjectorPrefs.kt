@@ -12,6 +12,7 @@ private val Context.projectorDataStore by preferencesDataStore(name = "projector
 private val PROJECTOR_IP_KEY = stringPreferencesKey("projector_ip")
 private val PROJECTOR_MAC_KEY = stringPreferencesKey("projector_mac")
 private val PROJECTOR_SECURITY_CODE_KEY = stringPreferencesKey("projector_security_code")
+private val PROJECTOR_MODEL_KEY = stringPreferencesKey("projector_model")
 private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 
 class ProjectorPrefs(private val context: Context) {
@@ -47,6 +48,17 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun clearSecurityCode() {
         context.projectorDataStore.edit { it.remove(PROJECTOR_SECURITY_CODE_KEY) }
+    }
+
+    // The projector's model (%1INF2), so the Remote tab can show it before the projector answers.
+    val savedProjectorModel: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_MODEL_KEY] }
+
+    suspend fun saveProjectorModel(model: String) {
+        context.projectorDataStore.edit { it[PROJECTOR_MODEL_KEY] = model }
+    }
+
+    suspend fun clearProjectorModel() {
+        context.projectorDataStore.edit { it.remove(PROJECTOR_MODEL_KEY) }
     }
 
     // Whether the one-time "Turn it on from VMote" MAC prompt has been shown.

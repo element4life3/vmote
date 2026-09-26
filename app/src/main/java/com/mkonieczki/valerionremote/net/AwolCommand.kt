@@ -14,6 +14,9 @@ object AwolCommands {
     val POWER_OFF = AwolCommand("%1POWR 2", "Power Off")
     val POWER_QUERY = AwolCommand("%1POWR ?", "Power Status")
 
+    // Identity: the model, e.g. "VisionMaster Max" (the sheet lists Plus, Plus2, Pro, Pro2, Max).
+    val PRODUCT_NAME_QUERY = AwolCommand("%1INF2 ?", "Product Name")
+
     // Input
     val INPUT_HOME = AwolCommand("%1INPT 30", "Home")
     val INPUT_HDMI1 = AwolCommand("%1INPT 31", "HDMI 1")

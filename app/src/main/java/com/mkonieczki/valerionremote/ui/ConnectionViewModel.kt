@@ -22,6 +22,7 @@ import com.mkonieczki.valerionremote.net.UnansweredRoundAction
 import com.mkonieczki.valerionremote.net.backgroundReconnectAddress
 import com.mkonieczki.valerionremote.net.unansweredRoundAction
 import com.mkonieczki.valerionremote.net.pollRoundVerdict
+import com.mkonieczki.valerionremote.net.productModelOf
 import com.mkonieczki.valerionremote.net.ProjectorConnection
 import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.Reading
@@ -153,6 +154,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _securityCodeSaved = MutableStateFlow(false)
     val securityCodeSaved: StateFlow<Boolean> = _securityCodeSaved.asStateFlow()
 
+    // The projector's model ("VisionMaster Max", from %1INF2), for the Remote tab's wordmark; null
+    // until it's known. Saved, so it shows from launch even while the projector is in standby.
+    private val _projectorModel = MutableStateFlow<String?>(null)
+    val projectorModel: StateFlow<String?> = _projectorModel.asStateFlow()
+
+    // Whether this connection has asked for the model yet: once, when the projector first answers.
+    @Volatile private var modelAsked = false
+
     // Whether the code sheet was opened from the Status tab (it then offers "Remove security code").
     private val _codeSettingsOpen = MutableStateFlow(false)
     val codeSettingsOpen: StateFlow<Boolean> = _codeSettingsOpen.asStateFlow()
@@ -209,6 +218,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 val answered = command?.let { replyRouter.reply(it) }
                 if (response is AwolResponse.Success) _hasReplied.value = true
+                productModelOf(response)?.let { rememberModel(it) }
+                // Ask once per connection, as soon as it's answering: a query sent while it's in
+                // standby would only fail. Asked even when a model is saved, in case a different
+                // projector now answers at this address.
+                if (response is AwolResponse.Success && !modelAsked) {
+                    modelAsked = true
+                    viewModelScope.launch { quietQuery(AwolCommands.PRODUCT_NAME_QUERY) }
+                }
                 // Any line at all, even an error, means the projector is there. Not the end of
                 // Waking, though: that takes it reporting power on (see projectorAvailability).
                 lastReplyAtMs = SystemClock.elapsedRealtime()
@@ -239,6 +256,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             val code = prefs.savedSecurityCode.catch { emit(null) }.first()
             connection.setSecurityCode(code)
             _securityCodeSaved.value = code != null
+            _projectorModel.value = prefs.savedProjectorModel.catch { emit(null) }.first()
             // DataStore.data emits IOException if the prefs file is corrupt or unreadable.
             // viewModelScope has no exception handler, so an uncaught throw here would crash
             // the process on every launch with no way to recover short of clearing app data;
@@ -264,6 +282,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             try {
                 connection.connect(ipAddress)
+                // A different address is (most likely) a different projector: don't show the old
+                // one's model until this one says what it is.
+                // (An unreadable prefs file reads as "no saved address": forget, don't fail.)
+                if (prefs.savedIpAddress.catch { emit(null) }.first() != ipAddress) forgetModel()
                 prefs.saveIpAddress(ipAddress)
                 _uiState.value = ConnectionUiState.Connected(ipAddress)
                 askForMacOnce()
@@ -383,6 +405,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         _pollOutcome.value = PollOutcome.NONE
         lastReplyAtMs = null
         wroteSinceReset = false
+        modelAsked = false
         wakeWindowJob?.cancel()
         backgroundSearchJob?.cancel()
         lastBackgroundSearchAtMs = null
@@ -395,6 +418,27 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
         replyRouter.clear()
+    }
+
+    private fun rememberModel(model: String) {
+        if (_projectorModel.value == model) return
+        _projectorModel.value = model
+        viewModelScope.launch {
+            try {
+                prefs.saveProjectorModel(model)
+            } catch (e: IOException) {
+                // Best-effort: it's asked for again on the next connection.
+            }
+        }
+    }
+
+    private suspend fun forgetModel() {
+        _projectorModel.value = null
+        try {
+            prefs.clearProjectorModel()
+        } catch (e: IOException) {
+            // Best-effort, like forgetting the IP.
+        }
     }
 
     // Called once a send has actually gone out; see wroteSinceReset.
