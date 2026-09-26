@@ -25,9 +25,9 @@ fun shouldAskForMacAfterConnect(savedMac: String?, promptShown: Boolean): Boolea
     savedMac == null && !promptShown
 
 /**
- * What the Remote tab's single power key does, and so how it looks: orange to turn the projector
- * on, dark to turn it off (by holding it). Off only while it's known to be on — right after
- * launch (Unknown) a press turns it on, the safe way round.
+ * What the Remote tab's single power key does: turn the projector on (a tap), or, while it's on,
+ * turn it off (a hold). Off only while it's known to be on — right after launch (Unknown) a press
+ * turns it on, the safe way round.
  */
 enum class PowerKeyMode { TURN_ON, TURN_OFF }
 

@@ -245,8 +245,9 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
-// The one power key: orange when a press turns the projector on, dark (rubber) when it's on and
-// holding it turns it off — a stray tap mustn't end a film. See powerKeyMode.
+// The one power key, always orange (the user's choice): a tap turns the projector on; while it's
+// on, holding the key turns it off — a stray tap mustn't end a film. See powerKeyMode. Whether
+// it's off shows in the banner and the key's pulse.
 //
 // Amendment to design.md: the Remote tab's banner has no button for Off/WakeFailed (unlike the
 // other tabs'), so the key pulses instead to draw the eye to the one key that fixes it. Not the
@@ -359,7 +360,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                 scaleY = s
             },
         size = size,
-        tone = if (mode == PowerKeyMode.TURN_ON) KeyTone.Power else KeyTone.Rubber,
+        tone = KeyTone.Power,
     )
 }
 
