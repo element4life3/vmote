@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
@@ -82,21 +84,43 @@ private fun CompactLensStatusLayout(
     statusValues: Map<String, String>,
     minHeight: Dp,
 ) {
-    // Scrollable: at large font sizes or in landscape the panels overflow a short screen.
-    // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
+    // The readout's rows tighten (statusRowPadding) so the tab fits the cover screen without
+    // scrolling, banner or not: measure the rest and the readout's unpadded height, then share
+    // out what's left. Converges in one step — the unpadded height doesn't depend on the padding.
+    // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
+    val density = LocalDensity.current
+    var cardHeight by remember { mutableStateOf(0.dp) }
+    var labelHeight by remember { mutableStateOf(0.dp) }
+    var rowsNatural by remember { mutableStateOf(0.dp) }
+    val outerPadding = 16.dp
+    val rowPadding = statusRowPadding(
+        availableDp = (minHeight - outerPadding * 2).value,
+        otherContentDp = (cardHeight + labelHeight).value,
+        rowsNaturalDp = rowsNatural.value,
+        rowCount = STATUS_LABELS.size,
+    ).dp
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .heightIn(min = minHeight)
-            .padding(16.dp),
+            .padding(outerPadding),
+        // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ConnectionCard(viewModel, connectedIpAddress)
-        PanelLabel("Status")
-        // Roomier than before: with Lens moved to Advanced, the readout is this layout's only
-        // other content, so its rows can spread out instead of being squeezed to make room.
-        StatusDisplay(statusValues, rowPadding = 10.dp)
+        ConnectionCard(
+            viewModel,
+            connectedIpAddress,
+            modifier = Modifier.onSizeChanged { cardHeight = with(density) { it.height.toDp() } },
+        )
+        PanelLabel("Status", Modifier.onSizeChanged { labelHeight = with(density) { it.height.toDp() } })
+        StatusDisplay(
+            statusValues,
+            rowPadding = rowPadding,
+            modifier = Modifier.onSizeChanged {
+                rowsNatural = with(density) { it.height.toDp() } - rowPadding * (2 * STATUS_LABELS.size)
+            },
+        )
     }
 }
 
@@ -123,9 +147,10 @@ private fun WideLensStatusLayout(
 }
 
 @Composable
-private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp) {
+private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp, modifier: Modifier = Modifier) {
     DisplayRows(
         STATUS_LABELS.map { (code, label) -> DisplayItem(label, statusValues.shown(code)) },
+        modifier = modifier,
         rowPadding = rowPadding,
     )
 }
@@ -162,6 +187,7 @@ private fun ConnectionCard(
         // off (design.md), and they are how the MAC and security code get changed, so these keys
         // must not look inactive like the rest of the (genuinely blocked) UI.
         CompositionLocalProvider(LocalKeysDimmed provides false) {
+            // One row: a second row of keys was what tipped the cover screen into scrolling.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextKey(
                     if (wakeMacAddress == null) "Add MAC" else "Change MAC",
@@ -170,8 +196,8 @@ private fun ConnectionCard(
                     height = 40.dp,
                 )
                 TextKey("Security code", { viewModel.openCodeSettings() }, Modifier.weight(1f), height = 40.dp)
+                TextKey("Disconnect", { viewModel.disconnect() }, Modifier.weight(1f), height = 40.dp)
             }
-            TextKey("Disconnect", { viewModel.disconnect() }, Modifier.fillMaxWidth(), height = 40.dp)
         }
     }
 }

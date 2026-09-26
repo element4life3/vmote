@@ -117,3 +117,20 @@ fun packRows(spans: List<Int>, columns: Int): List<List<Int>> {
  */
 fun rowPaddingWeights(remaining: Int, center: Boolean): Pair<Float, Float> =
     if (center) (remaining / 2f) to (remaining - remaining / 2f) else 0f to remaining.toFloat()
+
+/** The Status readout's row padding (top and bottom, each) when there's room to spare. */
+const val StatusRowPaddingMax = 10f
+
+/** The tightest the Status rows get; past that the tab scrolls (e.g. very large system fonts). */
+const val StatusRowPaddingMin = 4f
+
+/**
+ * The Status readout's row padding on the compact layout, so the tab fits without scrolling —
+ * including while the "projector is off" banner takes 88dp above it. [availableDp] is the height
+ * the content can use, [otherContentDp] what everything but the readout takes, [rowsNaturalDp]
+ * the readout's height with no row padding at all, and [rowCount] its rows (each padded above and
+ * below). The leftover is shared out between the rows, within [StatusRowPaddingMin]..Max.
+ */
+fun statusRowPadding(availableDp: Float, otherContentDp: Float, rowsNaturalDp: Float, rowCount: Int): Float =
+    ((availableDp - otherContentDp - rowsNaturalDp) / (2 * rowCount))
+        .coerceIn(StatusRowPaddingMin, StatusRowPaddingMax)
