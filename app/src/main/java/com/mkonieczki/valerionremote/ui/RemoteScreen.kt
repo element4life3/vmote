@@ -143,17 +143,18 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
         ) {
             val powerSize = RemotePowerSize.at(scale).dp
             val model by viewModel.projectorModel.collectAsState()
-            // The model on the left, the one power key on the right, under a right-handed thumb.
+            // The one power key on the left, the model centred in the rest of the row.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PowerKey(viewModel, size = powerSize)
                 Text(
                     remoteWordmark(model),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
                     color = OnInkVariant,
                     // One line whatever the model: "VISIONMASTER PRO2" is the longest known.
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
-                PowerKey(viewModel, size = powerSize)
             }
             InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
             NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
@@ -197,8 +198,8 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             )
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InputRow(viewModel, readings, height = 40.dp, modifier = Modifier.weight(1f))
             PowerKey(viewModel)
+            InputRow(viewModel, readings, height = 40.dp, modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
