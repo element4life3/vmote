@@ -195,7 +195,7 @@ class ProjectorAvailabilityTest {
     @Test
     fun `while Power On is still sending it stays Waking past the display window`() {
         // Its last retry, the address search and a send queued behind polls can run past 30 s;
-        // "Couldn't wake it" then flipping to On is exactly what must not happen.
+        // "Couldn't wake projector" then flipping to On is exactly what must not happen.
         for (status in WakeStatus.entries) {
             val sending = Wake(status, pressedAt, inFlight = true)
             assertEquals(Waking, availability(lastPoll = FAILED, wake = sending, nowMs = windowOver + 8_000))

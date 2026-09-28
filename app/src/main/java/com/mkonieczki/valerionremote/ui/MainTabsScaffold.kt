@@ -55,7 +55,7 @@ internal class MutableRef<T>(var value: T)
  * The banner is one fixed height in every state and on every tab (see ProjectorOffBanner): room
  * for a one-line title and a two-line subtitle (~52dp), + 24dp of its own vertical padding, + 12dp
  * of margin here. Measured on the emulator at the default font size: 222px at density 468 = 76dp
- * of banner, so 88dp with the margin — identical for Off, Waking and Couldn't wake it, with and
+ * of banner, so 88dp with the margin — identical for Off, Waking and Couldn't wake projector, with and
  * without a button.
  */
 internal const val BannerHeight = 88f

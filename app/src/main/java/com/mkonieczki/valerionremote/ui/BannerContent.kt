@@ -21,9 +21,12 @@ fun bannerContent(availability: ProjectorAvailability): BannerContent? = when (a
     ProjectorAvailability.Off -> BannerContent("Projector is off", "or in standby")
     ProjectorAvailability.NoNetwork -> BannerContent("Can't reach the projector", "Check you're on the same Wi-Fi")
     ProjectorAvailability.Waking -> BannerContent("Waking the projector…", "This takes a few seconds", spinner = true)
+    // Power On searches for a projector that moved, so a wake that still gets no answer is
+    // almost always deep standby: after a long standby its network is off and only its own
+    // remote wakes it (observed 2026-09-28).
     ProjectorAvailability.WakeFailed -> BannerContent(
-        "Couldn't wake it",
-        "Use its own remote once, then try again",
+        "Couldn't wake projector",
+        "After a long standby, turn it on with its own remote",
         warning = true,
     )
     ProjectorAvailability.CodeNeeded ->

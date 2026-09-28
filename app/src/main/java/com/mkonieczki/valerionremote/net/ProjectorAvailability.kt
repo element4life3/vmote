@@ -49,7 +49,7 @@ data class Wake(val status: WakeStatus, val pressedAtMs: Long, val inFlight: Boo
  * Whether Power On is still in progress (not yet reported on: a POWR=1 clears [wake]): its
  * sending is still running, or it was pressed less than [WAKE_DISPLAY_WINDOW_MS] ago. Once both
  * are over it's over whatever its status says, so a send that went through but never produced
- * POWR=1 can't block anything for good — and "Couldn't wake it" can't appear while a retry or
+ * POWR=1 can't block anything for good — and "Couldn't wake projector" can't appear while a retry or
  * the address search might still get the command through.
  */
 fun wakeInProgress(wake: Wake?, nowMs: Long): Boolean =

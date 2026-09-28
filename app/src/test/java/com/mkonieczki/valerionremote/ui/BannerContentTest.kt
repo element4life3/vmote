@@ -43,8 +43,8 @@ class BannerContentTest {
         val content = bannerContent(ProjectorAvailability.WakeFailed)
         assertEquals(
             BannerContent(
-                "Couldn't wake it",
-                "Use its own remote once, then try again",
+                "Couldn't wake projector",
+                "After a long standby, turn it on with its own remote",
                 warning = true,
             ),
             content,
