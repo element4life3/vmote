@@ -45,8 +45,9 @@ import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.wakeInProgress
 import com.mkonieczki.valerionremote.net.Wake
 import com.mkonieczki.valerionremote.net.WakeStatus
+import com.mkonieczki.valerionremote.net.WakeRoundsResult
+import com.mkonieczki.valerionremote.net.wakeRounds
 import com.mkonieczki.valerionremote.net.projectorAvailability
-import com.mkonieczki.valerionremote.net.retryOnIoError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -672,6 +673,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // with "Network IP Control Port" enabled it only brings the network up (~1.7s) and goes back
     // to sleep unless a power command follows within seconds. So the command is retried until
     // the projector is listening, covering both.
+    // Between retries it searches (wakeRounds): after a long standby the projector often wakes
+    // at a new address, and the saved one may even belong to another device by then.
     //
     // Never held back by availability: it's the way out of Off. It drives Waking until the
     // projector reports power on; WakeFailed only once WAKE_DISPLAY_WINDOW_MS passes without
@@ -693,7 +696,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             _wakeWindowTick.update { it + 1 }
         }
         return viewModelScope.launch {
-            val failure = sendPowerOn()
+            val failure = sendPowerOn(attempt)
             // A later press or a connect/disconnect owns the wake status now.
             if (attempt != wakeAttempt) return@launch
             // Sending's over: from here the display window alone decides (a POWR=1 may already
@@ -706,7 +709,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // powerOn's sending: null if the command reached the projector, otherwise how it failed.
-    private suspend fun sendPowerOn(): WakeStatus? {
+    private suspend fun sendPowerOn(attempt: Int): WakeStatus? {
         val mac = _wakeMacAddress.value
         if (mac == null) {
             // Only reached while the projector is known to be on, when the command alone is
@@ -723,43 +726,61 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         val name = AwolCommands.POWER_ON.commandName
         // pollGeneration as the latest attempt started, for noteSendOutcome.
         var generation = pollGeneration
-        return try {
-            retryOnIoError(
+        // The connection this wake belongs to: a disconnect/connect since, or a later press, ends it.
+        val wakeGeneration = pollGeneration
+        val result = try {
+            wakeRounds(
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
                 intervalMs = 1_000,
-                // It answered and wants its code: another 22 s of asking won't change that.
-                giveUpOn = { it is ProjectorSecurityCodeNeededException || it is ProjectorSecurityCodeWrongException },
-            ) {
-                // Registered per attempt, so the Status tab's POWR query can't be answered by
-                // Power On's reply (or the other way round); a failed attempt reached nothing.
-                replyRouter.sent(name, SentKind.SETTING)
-                generation = pollGeneration
-                try {
-                    connection.send(AwolCommands.POWER_ON)
-                    noteWrite()
-                    replyRouter.written(name, SentKind.SETTING)
-                    noteSendOutcome(generation, SendOutcome.GOT_THROUGH)
-                } catch (e: IOException) {
-                    replyRouter.unsent(name, SentKind.SETTING)
-                    throw e
-                }
-            }
-            null
+                currentAddress = { (uiState.value as? ConnectionUiState.Connected)?.ipAddress },
+                stillOurs = { attempt == wakeAttempt && wakeGeneration == pollGeneration },
+                trySend = {
+                    // Registered per attempt, so the Status tab's POWR query can't be answered by
+                    // Power On's reply (or the other way round); a failed attempt reached nothing.
+                    replyRouter.sent(name, SentKind.SETTING)
+                    generation = pollGeneration
+                    try {
+                        connection.send(AwolCommands.POWER_ON)
+                        noteWrite()
+                        replyRouter.written(name, SentKind.SETTING)
+                        noteSendOutcome(generation, SendOutcome.GOT_THROUGH)
+                    } catch (e: IOException) {
+                        replyRouter.unsent(name, SentKind.SETTING)
+                        throw e
+                    }
+                },
+                // One search or switch at a time: a key press's recovery may be at it too.
+                search = { recoveryMutex.withLock { ProjectorDiscovery.search() } },
+                switchTo = { ip ->
+                    recoveryMutex.withLock {
+                        // connection, uiState and prefs must end up agreeing (as for the background search).
+                        withContext(NonCancellable) { switchAddressQuietly(ip, wakeGeneration) } == true
+                    }
+                },
+            )
         } catch (e: ProjectorSecurityCodeNeededException) {
             // It woke and answered: the code banner and sheet take it from here, and entering
             // the code sends Power On again (submitSecurityCode).
             noteSendOutcome(generation, SendOutcome.CODE_NEEDED)
-            null
+            return null
         } catch (e: ProjectorSecurityCodeWrongException) {
             noteSendOutcome(generation, SendOutcome.CODE_WRONG)
-            null
-        } catch (e: IOException) {
-            // Nothing answered in the whole window: no code state to keep, and none to show over
-            // Waking during the search below.
-            noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
-            // It may have woken at a different address than the one we have saved; now that
-            // it's awake, a search can find it.
-            if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER
+            return null
+        }
+        return when (result) {
+            // Abandoned: a later press or a connect/disconnect owns the wake status now.
+            WakeRoundsResult.Sent, WakeRoundsResult.Abandoned -> null
+            // The chooser asks the user to act; a "couldn't wake" banner behind it would say nothing new.
+            is WakeRoundsResult.Choose -> {
+                showMessage("The projector's address changed — pick it again")
+                _uiState.value = ConnectionUiState.Found(result.projectors)
+                null
+            }
+            WakeRoundsResult.NoAnswer -> {
+                // Nothing answered in the whole window: no code state to keep.
+                noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
+                WakeStatus.NO_ANSWER
+            }
         }
     }
 
@@ -921,7 +942,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    // The background search's reconnect: the new address in use, shown and saved, and a word to
+    // The background search's and Power On's reconnect: the new address in use, shown and saved, and a word to
     // the user — with two projectors on the network it may be the other one. True if switched;
     // false if the connect failed; null if the user disconnected or connected elsewhere since
     // [generation] (their choice stands: nothing is retargeted, shown or saved). The state shown

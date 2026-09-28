@@ -56,11 +56,11 @@ fun wakeInProgress(wake: Wake?, nowMs: Long): Boolean =
     wake != null && (wake.inFlight || nowMs - wake.pressedAtMs < WAKE_DISPLAY_WINDOW_MS)
 
 /**
- * How long Power On keeps retrying its command. Past the old 15 s, because a projector was seen
- * to take longer than that to come up (and with "Network IP Control Port" on, the network-only
- * wake sleeps again unless a power command follows). Usually over, with the address search and
- * last send after it, around the end of the display window; when it runs longer, the banner
- * waits for it (see [Wake.inFlight]).
+ * How long Power On keeps trying to get its command through, alternating the saved address with
+ * an address search (see wakeRounds). Past the old 15 s, because a projector was seen to take
+ * longer than that to come up (and with "Network IP Control Port" on, the network-only wake
+ * sleeps again unless a power command follows). Usually over around the end of the display
+ * window; when it runs longer, the banner waits for it (see [Wake.inFlight]).
  */
 const val POWER_ON_RETRY_WINDOW_MS = 22_000L
 
