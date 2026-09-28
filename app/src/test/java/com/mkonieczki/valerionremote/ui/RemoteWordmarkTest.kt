@@ -17,4 +17,13 @@ class RemoteWordmarkTest {
         assertEquals("VMOTE", remoteWordmark(null))
         assertEquals("VMOTE", remoteWordmark(" "))
     }
+
+    @Test
+    fun `the short app name is centred on the screen, a model in the space beside the power key`() {
+        // "VMOTE" centred only in the space right of the power key looked off-centre (user,
+        // 2026-09-28). A model can be too long to centre on the screen without reaching the key.
+        assertEquals(true, wordmarkCentredOnScreen(null))
+        assertEquals(true, wordmarkCentredOnScreen(" "))
+        assertEquals(false, wordmarkCentredOnScreen("VisionMaster Max"))
+    }
 }

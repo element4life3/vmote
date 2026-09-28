@@ -143,7 +143,8 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
         ) {
             val powerSize = RemotePowerSize.at(scale).dp
             val model by viewModel.projectorModel.collectAsState()
-            // The one power key on the left, the model centred in the rest of the row.
+            // The one power key on the left, the model centred in the rest of the row ("VMOTE" in
+            // the middle of the screen; see wordmarkCentredOnScreen).
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PowerKey(viewModel, size = powerSize)
                 Text(
@@ -155,6 +156,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (wordmarkCentredOnScreen(model)) Spacer(Modifier.width(powerSize))
             }
             InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
             NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
