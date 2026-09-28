@@ -769,7 +769,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 switchTo = { ip ->
                     recoveryMutex.withLock {
                         // connection, uiState and prefs must end up agreeing (as for the background search).
-                        withContext(NonCancellable) { switchAddressQuietly(ip, wakeGeneration) } == true
+                        withContext(NonCancellable) {
+                            // A later Power press does its own search: this one mustn't switch too.
+                            switchAddressQuietly(ip, wakeGeneration) { attempt == wakeAttempt }
+                        } == true
                     }
                 },
             )
@@ -961,12 +964,17 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // The background search's and Power On's reconnect: the new address in use, shown and saved, and a word to
     // the user — with two projectors on the network it may be the other one. True if switched;
     // false if the connect failed; null if the user disconnected or connected elsewhere since
-    // [generation] (their choice stands: nothing is retargeted, shown or saved). The state shown
-    // stays as it was; the next round, at the new address, decides.
-    private suspend fun switchAddressQuietly(ipAddress: String, generation: Int): Boolean? {
+    // [generation] (their choice stands: nothing is retargeted, shown or saved), or if
+    // [stillWanted] no longer holds when the session lock is taken (Power pressed again). The state
+    // shown stays as it was; the next round, at the new address, decides.
+    private suspend fun switchAddressQuietly(
+        ipAddress: String,
+        generation: Int,
+        stillWanted: () -> Boolean = { true },
+    ): Boolean? {
         val retargeted = try {
             // Checked under the session lock: connecting can wait seconds behind other sends.
-            connection.connectIf(ipAddress) { generation == pollGeneration }
+            connection.connectIf(ipAddress) { generation == pollGeneration && stillWanted() }
         } catch (e: IOException) {
             return false
         }

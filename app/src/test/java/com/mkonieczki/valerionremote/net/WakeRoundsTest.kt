@@ -272,4 +272,46 @@ class WakeRoundsTest {
         assertEquals(WakeRoundsResult.Choose(found), wake(net))
         assertEquals(listOf(0L, 4_000L), net.searches)
     }
+
+    @Test
+    fun `a search made stale by an address change meanwhile is not acted on`() = runTest {
+        // A key press's recovery moved the connection to NEW during the search: the search was
+        // about OLD, so it must not switch anywhere; the next round goes to NEW at once.
+        val net = Network().apply {
+            onSend = onlyNewAnswers
+            onSearch = { attempt ->
+                if (attempt == 2) address = NEW
+                listOf(projector(OTHER))
+            }
+        }
+        assertEquals(WakeRoundsResult.Sent, wake(net))
+        assertTrue(net.switches.isEmpty())
+        assertEquals(7_000L to NEW, net.sends.last())
+    }
+
+    @Test
+    fun `past the window, only one more switch gets a send`() = runTest {
+        // Searches that keep finding a different lone projector must not keep it going forever.
+        val net = Network().apply {
+            onSend = { _, _ -> throw IOException("refused") }
+            onSearch = { attempt ->
+                if (attempt > 20) throw AssertionError("still searching after 20 rounds")
+                listOf(projector(if (attempt % 2 == 1) NEW else OTHER))
+            }
+        }
+        assertEquals(WakeRoundsResult.NoAnswer, wake(net, windowMs = 10_000))
+        assertEquals(listOf(0L, 4_000L, 7_000L, 10_000L, 13_000L), net.sends.map { it.first })
+        assertEquals(listOf(OTHER, NEW, OTHER), net.switches)
+    }
+
+    @Test
+    fun `leaving just as the window ends is Abandoned, not NoAnswer`() = runTest {
+        val net = Network().apply {
+            onSend = { _, _ -> throw IOException("refused") }
+            onSearch = { listOf(projector(NEW)) }
+            // The user disconnected while it switched: switchAddressQuietly returns null (→ false).
+            onSwitch = { _, _ -> ours = false; false }
+        }
+        assertEquals(WakeRoundsResult.Abandoned, wake(net, windowMs = 7_000))
+    }
 }
