@@ -86,11 +86,6 @@ class ProjectorConnection(
     }
 
     /**
-     * Writes [command], opening a session first if there isn't a live one. The receipt says
-     * which session it went out on, and whether that session was opened (and, with a security
-     * code, signed in) for this send — a sign of life that a write into a reused session isn't.
-     */
-    /**
      * connect(), but only if [condition] still holds once the session lock is taken: a
      * background reconnect that waited behind other sends must not retarget the connection
      * after the user disconnected or picked another projector. True if it retargeted.
@@ -109,6 +104,11 @@ class ProjectorConnection(
         }
     }
 
+    /**
+     * Writes [command], opening a session first if there isn't a live one. The receipt says
+     * which session it went out on, and whether that session was opened (and, with a security
+     * code, signed in) for this send — a sign of life that a write into a reused session isn't.
+     */
     suspend fun send(command: AwolCommand): SendReceipt = withContext(Dispatchers.IO) {
         // IOException, not IllegalStateException: callers guard sends with catch(IOException)
         // and a background-thread crash is far worse than a "can't reach projector" message.
