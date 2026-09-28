@@ -47,4 +47,26 @@ class MacScanModeTest {
         assertEquals("Can't read it yet: move a little closer and hold the phone steady", scanHintText(ScanHint.SLOW))
         assertEquals("Include the \"Device MAC address\" label in the picture", scanHintText(ScanHint.NEEDS_LABEL))
     }
+
+    @Test
+    fun `every mode survives being saved and restored (fold, unfold, rotation)`() {
+        // The sheet's mode used to reset to the plain form, losing a scan in progress, the
+        // "Scanned" note or the choices, and popping the keyboard.
+        val modes = listOf(
+            MacSheetMode.Form(),
+            MacSheetMode.Form("b8:d8:2d:ad:2b:b6"),
+            MacSheetMode.Scanning,
+            MacSheetMode.Choosing(listOf("b8:d8:2d:ad:2b:b6", "b8:d8:2d:ad:2b:b7")),
+            MacSheetMode.CameraBlocked(canAsk = true),
+            MacSheetMode.CameraBlocked(canAsk = false),
+            MacSheetMode.ReaderUnavailable,
+        )
+        for (mode in modes) assertEquals(mode, macSheetModeFromSaved(mode.toSaved()))
+    }
+
+    @Test
+    fun `anything unreadable restores to the plain form`() {
+        assertEquals(MacSheetMode.Form(), macSheetModeFromSaved(emptyList()))
+        assertEquals(MacSheetMode.Form(), macSheetModeFromSaved(listOf("something else")))
+    }
 }

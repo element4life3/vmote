@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +83,11 @@ fun macSheetCopy(reason: MacPromptReason): MacSheetCopy = when (reason) {
 private const val MAC_LOCATION = "All Settings → System → About → Status"
 private const val CODE_LOCATION = "All Settings → Inputs → External Inputs → AWOL Link"
 
+private val MacSheetModeSaver = Saver<MacSheetMode, List<String>>(
+    save = { it.toSaved() },
+    restore = { macSheetModeFromSaved(it) },
+)
+
 const val SCAN_BODY = "Point the camera at \"Device MAC address\" on the projector's Status page."
 private const val SCAN_TITLE = "Scan the MAC address"
 const val READER_UNAVAILABLE_MESSAGE = "The text reader isn't available yet. Try again in a minute, or type the address."
@@ -112,7 +118,8 @@ fun MacAddressSheet(
     val keyboard = LocalSoftwareKeyboardController.current
     var input by rememberSaveable { mutableStateOf(currentMac.orEmpty()) }
     var invalid by rememberSaveable { mutableStateOf(false) }
-    var mode by remember { mutableStateOf<MacSheetMode>(MacSheetMode.Form()) }
+    // Saved, so folding, unfolding or rotating mid-scan keeps the view (and the "Scanned" note).
+    var mode by rememberSaveable(stateSaver = MacSheetModeSaver) { mutableStateOf<MacSheetMode>(MacSheetMode.Form()) }
     val valid = WakeOnLan.normalizeMac(input) != null
     val save = { if (!onSave(input)) invalid = true }
     val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }

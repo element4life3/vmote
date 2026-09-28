@@ -49,3 +49,23 @@ fun modeAfterReading(reading: MacReading): MacSheetMode? = when (reading) {
 /** Whether to show "Scanned. Check it matches, then save." — only while the field is unedited. */
 fun showScannedNote(mode: MacSheetMode, input: String): Boolean =
     mode is MacSheetMode.Form && mode.scannedMac != null && WakeOnLan.normalizeMac(input) == mode.scannedMac
+
+// The mode as plain strings, so it survives the activity being recreated (fold/unfold, rotation)
+// — resetting it lost a scan in progress, the "Scanned" note or the choices.
+fun MacSheetMode.toSaved(): List<String> = when (this) {
+    is MacSheetMode.Form -> listOfNotNull("form", scannedMac)
+    MacSheetMode.Scanning -> listOf("scanning")
+    is MacSheetMode.Choosing -> listOf("choosing") + macs
+    is MacSheetMode.CameraBlocked -> listOf("blocked", canAsk.toString())
+    MacSheetMode.ReaderUnavailable -> listOf("unavailable")
+}
+
+/** [toSaved] reversed; anything unreadable is the plain form. */
+fun macSheetModeFromSaved(saved: List<String>): MacSheetMode = when (saved.firstOrNull()) {
+    "form" -> MacSheetMode.Form(saved.getOrNull(1))
+    "scanning" -> MacSheetMode.Scanning
+    "choosing" -> MacSheetMode.Choosing(saved.drop(1))
+    "blocked" -> MacSheetMode.CameraBlocked(canAsk = saved.getOrNull(1) == "true")
+    "unavailable" -> MacSheetMode.ReaderUnavailable
+    else -> MacSheetMode.Form()
+}
