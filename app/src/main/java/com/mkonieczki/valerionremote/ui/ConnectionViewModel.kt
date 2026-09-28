@@ -819,8 +819,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         if (pollJob === job) {
             pollJob = null
             pollQueries = emptyList()
-            // Nothing is polling any more (tab hidden, app in the background): no searching either.
-            backgroundSearchJob?.cancel()
+            // A background search already running is left to finish (at most one search window):
+            // cancelling it on a tab switch made the next tab start over, ~6 s later. It
+            // re-checks the connection before acting, and no new one starts without polling.
         }
     }
 
