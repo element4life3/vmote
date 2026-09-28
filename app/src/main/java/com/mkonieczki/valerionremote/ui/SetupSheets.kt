@@ -135,10 +135,15 @@ fun MacAddressSheet(
         if (cameraGranted()) mode = MacSheetMode.Scanning else requestCamera.launch(Manifest.permission.CAMERA)
     }
     val backToForm = { mode = MacSheetMode.Form() }
-    // Back leaves a scan view for the form rather than closing the whole sheet.
-    BackHandler(enabled = mode !is MacSheetMode.Form, onBack = backToForm)
 
-    SetupSheet(onDismiss = onDismiss, fillHeight = mode !is MacSheetMode.Form) {
+    SetupSheet(
+        onDismiss = onDismiss,
+        fillHeight = mode !is MacSheetMode.Form,
+        dismissOnBack = mode is MacSheetMode.Form,
+    ) {
+        // Inside the sheet: it has its own window, so a handler outside never sees back. Back
+        // leaves a scan view for the form rather than closing the whole sheet.
+        BackHandler(enabled = mode !is MacSheetMode.Form, onBack = backToForm)
         when (val m = mode) {
             is MacSheetMode.Form -> {
                 SheetHeading(copy.title, copy.body)
@@ -444,12 +449,15 @@ private fun SetupSheet(
     onDismiss: () -> Unit,
     // The scan views grow the sheet to (nearly) the full screen, for the biggest camera picture.
     fillHeight: Boolean = false,
+    // False while a view inside handles back itself (the scan views go back to the form).
+    dismissOnBack: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissOnBack),
     ) {
         Column(
             modifier = Modifier
