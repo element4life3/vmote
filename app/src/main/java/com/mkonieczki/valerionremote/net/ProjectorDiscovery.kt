@@ -27,7 +27,10 @@ object ProjectorDiscovery {
     private const val PROBE_INTERVAL_MS = 1000L
     private const val SOCKET_POLL_TIMEOUT_MS = 300
 
-    suspend fun search(): List<DiscoveredProjector> = withContext(Dispatchers.IO) {
+    /** Everyone who answers within the search window, or fewer if [stopWhen] ends it early. */
+    suspend fun search(
+        stopWhen: (List<DiscoveredProjector>) -> Boolean = { false },
+    ): List<DiscoveredProjector> = withContext(Dispatchers.IO) {
         val found = mutableListOf<DiscoveredProjector>()
         DatagramSocket().use { socket ->
             socket.broadcast = true
@@ -73,6 +76,7 @@ object ProjectorDiscovery {
                 val ip = packet.address.hostAddress ?: continue
                 if (found.none { it.ipAddress == ip }) {
                     found.add(DiscoveredProjector(ip, String(packet.data, 0, packet.length, Charsets.US_ASCII)))
+                    if (stopWhen(found)) break
                 }
             }
         }

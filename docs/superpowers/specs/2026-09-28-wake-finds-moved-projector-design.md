@@ -40,11 +40,15 @@ window instead of `retryOnIoError` at the saved address:
 - **Window over** with nothing got through → `WakeStatus.NO_ANSWER`. The old trailing
   `sendOrRecoverSetting` search is removed: every round already searched.
 
-A round costs at most ~1.5 s (connect timeout) or 3 s (greeting timeout, for a host that accepts
-but never greets) plus a 3 s search plus 1 s, so a projector that wakes at a new address is
-found within about one round of answering searches (~5–7 s after the press instead of ~33 s).
-A wake at the unchanged address is exactly as fast as today (first attempts succeed; no search
-runs while the saved address answers).
+**Amended after the final review (user's choice, 2026-09-28):**
+- *Grace period* (`WAKE_SWITCH_GRACE_MS` = 6 s): no switch and no chooser until the saved address
+  has had 6 s — a second Valerion/AWOL projector already on in the house must not be taken for
+  the user's while theirs is still coming up. A moved-address wake is found at the second search,
+  ~7–9 s after the press (was ~33 s).
+- *Search stops early* when the saved address answers (`ProjectorDiscovery.search(stopWhen)`), and
+  the next send then goes out with no wait. The first send right after the packet usually fails
+  (network up ~1.7 s after it, 1.5 s connect timeout), so without this a same-address wake would
+  have been ~3 s slower than before; with it, it is about as fast as before (~2.5 s).
 
 Searches take `recoveryMutex` so they never overlap a key press's recovery; `powerOn` already
 cancels the background search.

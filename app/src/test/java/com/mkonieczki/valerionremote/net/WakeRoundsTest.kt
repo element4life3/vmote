@@ -16,20 +16,23 @@ private const val OTHER = "192.168.68.80"
 
 private fun projector(ip: String) = DiscoveredProjector(ip, "%2ACKN=VisionMaster Max x Valerion Visionmaster")
 
-// A scripted network for wakeRounds. Each search takes 3 s of virtual time, like the real one.
+// A scripted network for wakeRounds. A search takes 3 s of virtual time, like the real one, unless
+// [searchTakesMs] says it stopped early (the real one stops once the saved address answers).
 private class Network(var address: String? = OLD) {
     val sends = mutableListOf<Pair<Long, String?>>()  // (virtual time, address sent to)
     val searches = mutableListOf<Long>()
     val switches = mutableListOf<String>()
     var ours = true
     // Throw from here to fail a send. Default: every send gets through.
-    var onSend: (attempt: Int, address: String?) -> Unit = { _, _ -> }
+    var onSend: suspend (attempt: Int, address: String?) -> Unit = { _, _ -> }
     var onSearch: (attempt: Int) -> List<DiscoveredProjector> = { emptyList() }
     var onSwitch: (attempt: Int, ip: String) -> Boolean = { _, _ -> true }
+    var searchTakesMs: (attempt: Int) -> Long = { 3_000 }
+    val searchedFor = mutableListOf<String>()
 }
 
 // The saved address is taken by another device (it refuses) or silent; only NEW answers.
-private val onlyNewAnswers: (Int, String?) -> Unit = { _, address ->
+private val onlyNewAnswers: suspend (Int, String?) -> Unit = { _, address ->
     if (address != NEW) throw IOException("Connection refused")
 }
 
@@ -37,6 +40,7 @@ private val onlyNewAnswers: (Int, String?) -> Unit = { _, address ->
 private suspend fun TestScope.wake(net: Network, windowMs: Long = 22_000): WakeRoundsResult = wakeRounds(
     windowMs = windowMs,
     intervalMs = 1_000,
+    switchGraceMs = 6_000,
     now = { currentTime },
     currentAddress = { net.address },
     stillOurs = { net.ours },
@@ -44,9 +48,10 @@ private suspend fun TestScope.wake(net: Network, windowMs: Long = 22_000): WakeR
         net.sends += currentTime to net.address
         net.onSend(net.sends.size, net.address)
     },
-    search = {
+    search = { savedAddress ->
         net.searches += currentTime
-        delay(3_000)
+        net.searchedFor += savedAddress
+        delay(net.searchTakesMs(net.searches.size))
         net.onSearch(net.searches.size)
     },
     switchTo = { ip ->
@@ -69,17 +74,18 @@ class WakeRoundsTest {
     }
 
     @Test
-    fun `moved - found by the first search, switched to and sent there at once`() = runTest {
+    fun `moved - switched to once the grace period is over, and sent there at once`() = runTest {
         // Observed 2026-09-28: after a day in standby the router gave .69 to another device and
-        // the projector woke at .79.
+        // the projector woke at .79. The first search (ends at 3 s) is inside the 6 s grace the
+        // saved address gets; the second (ends at 7 s) switches.
         val net = Network().apply {
             onSend = onlyNewAnswers
             onSearch = { listOf(projector(NEW)) }
         }
         assertEquals(WakeRoundsResult.Sent, wake(net))
         assertEquals(listOf(NEW), net.switches)
-        assertEquals(listOf(0L to OLD, 3_000L to NEW), net.sends)
-        assertEquals(3_000L, currentTime)
+        assertEquals(listOf(0L to OLD, 4_000L to OLD, 7_000L to NEW), net.sends)
+        assertEquals(7_000L, currentTime)
     }
 
     @Test
@@ -103,7 +109,8 @@ class WakeRoundsTest {
         }
         assertEquals(WakeRoundsResult.NoAnswer, wake(net, windowMs = 10_000))
         assertTrue(net.switches.isEmpty())
-        assertEquals(3, net.sends.size)
+        // It answered the search, so each retry goes straight out: sends at 0, 3, 6 and 9 s.
+        assertEquals(listOf(0L, 3_000L, 6_000L, 9_000L), net.sends.map { it.first })
     }
 
     @Test
@@ -125,7 +132,8 @@ class WakeRoundsTest {
         }
         assertEquals(WakeRoundsResult.Choose(found), wake(net))
         assertTrue(net.switches.isEmpty())
-        assertEquals(1, net.sends.size)
+        // Not from the first search (inside the grace period): the saved one may just be slow.
+        assertEquals(2, net.sends.size)
     }
 
     @Test
@@ -171,7 +179,7 @@ class WakeRoundsTest {
             onSwitch = { _, _ -> ours = false; false }
         }
         assertEquals(WakeRoundsResult.Abandoned, wake(net))
-        assertEquals(1, net.sends.size)
+        assertEquals(2, net.sends.size)
         assertEquals(OLD, net.address)
     }
 
@@ -198,7 +206,7 @@ class WakeRoundsTest {
         }
         assertEquals(WakeRoundsResult.Sent, wake(net))
         assertEquals(listOf(NEW, NEW), net.switches)
-        assertEquals(listOf(0L to OLD, 4_000L to OLD, 7_000L to NEW), net.sends)
+        assertEquals(listOf(0L to OLD, 4_000L to OLD, 8_000L to OLD, 11_000L to NEW), net.sends)
     }
 
     @Test
@@ -219,5 +227,49 @@ class WakeRoundsTest {
             onSearch = { throw IOException("network unreachable") }
         }
         assertEquals(WakeRoundsResult.NoAnswer, wake(net, windowMs = 5_000))
+    }
+
+    @Test
+    fun `saved address comes up during the first search - resent straight away, no wait`() = runTest {
+        // The usual wake: the network is up ~1.7 s after the packet, the first send has already
+        // failed on its 1.5 s connect timeout, and the search stops as soon as the saved address
+        // answers. The send must follow at once: with "Network IP Control Port" on, the
+        // projector sleeps again unless the command comes quickly.
+        val net = Network().apply {
+            onSend = { _, _ ->
+                if (currentTime < 1_700) {
+                    delay(1_500)
+                    throw IOException("connect timed out")
+                }
+            }
+            searchTakesMs = { 1_000 }
+            onSearch = { listOf(projector(OLD)) }
+        }
+        assertEquals(WakeRoundsResult.Sent, wake(net))
+        assertEquals(listOf(0L, 2_500L), net.sends.map { it.first })
+        assertEquals(listOf(OLD), net.searchedFor)
+    }
+
+    @Test
+    fun `another projector answering inside the grace period is not switched to`() = runTest {
+        // Two projectors at home: the user's is slow to come up; the other is already on.
+        val net = Network().apply {
+            onSend = { _, address -> if (address == OLD && currentTime < 5_000) throw IOException("not up yet") }
+            onSearch = { attempt -> if (attempt == 1) listOf(projector(OTHER)) else listOf(projector(OLD), projector(OTHER)) }
+        }
+        assertEquals(WakeRoundsResult.Sent, wake(net))
+        assertTrue(net.switches.isEmpty())
+        assertEquals(listOf(0L to OLD, 4_000L to OLD, 7_000L to OLD), net.sends)
+    }
+
+    @Test
+    fun `the chooser waits for the grace period too`() = runTest {
+        val found = listOf(projector(NEW), projector(OTHER))
+        val net = Network().apply {
+            onSend = { _, _ -> throw IOException("refused") }
+            onSearch = { found }
+        }
+        assertEquals(WakeRoundsResult.Choose(found), wake(net))
+        assertEquals(listOf(0L, 4_000L), net.searches)
     }
 }

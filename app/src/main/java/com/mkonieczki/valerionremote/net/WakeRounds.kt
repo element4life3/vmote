@@ -3,6 +3,14 @@ package com.mkonieczki.valerionremote.net
 import kotlinx.coroutines.delay
 import java.io.IOException
 
+/**
+ * How long after Power On the saved address gets to answer before [wakeRounds] will switch to, or
+ * offer a choice of, projectors elsewhere. A short standby's wake has it answering in ~2 s; a
+ * second projector already on in the house must not be taken for the user's while theirs is
+ * still coming up.
+ */
+const val WAKE_SWITCH_GRACE_MS = 6_000L
+
 /** How [wakeRounds] ended. */
 sealed class WakeRoundsResult {
     /** Power On got through. */
@@ -24,7 +32,9 @@ sealed class WakeRoundsResult {
  * and the projector came back at .79), so sending only to the saved address wasted the whole
  * window. Each round: [trySend] to [currentAddress]; if that fails, [search] once and follow
  * [recoveryFor] — [switchTo] a single projector found elsewhere and send there straight away,
- * stop for the user to pick among several, otherwise wait [intervalMs] and go again.
+ * stop for the user to pick among several, otherwise wait [intervalMs] and go again (at once if
+ * the search heard the saved address). Neither switching nor the choice happens before
+ * [switchGraceMs]: until then the saved address may simply not be up yet.
  *
  * No round starts past [windowMs] (measured on [now], like [retryOnIoError]) — except the send
  * right after a switch: the projector just answered there, so it's awake. Security code
@@ -35,11 +45,12 @@ sealed class WakeRoundsResult {
 suspend fun wakeRounds(
     windowMs: Long,
     intervalMs: Long,
+    switchGraceMs: Long,
     now: () -> Long = System::currentTimeMillis,
     currentAddress: () -> String?,
     stillOurs: () -> Boolean,
     trySend: suspend () -> Unit,
-    search: suspend () -> List<DiscoveredProjector>,
+    search: suspend (savedAddress: String) -> List<DiscoveredProjector>,
     switchTo: suspend (String) -> Boolean,
 ): WakeRoundsResult {
     val start = now()
@@ -53,17 +64,22 @@ suspend fun wakeRounds(
             if (e is ProjectorSecurityCodeNeededException || e is ProjectorSecurityCodeWrongException) throw e
         }
         val results = try {
-            search()
+            search(current)
         } catch (e: IOException) {
             emptyList()
         }
         if (!stillOurs()) return WakeRoundsResult.Abandoned
+        // Inside the grace period only the saved address counts: anything else may be another
+        // projector in the house, answering while the user's is still coming up.
+        val mayLookElsewhere = now() - start >= switchGraceMs
         when (val recovery = recoveryFor(current, results)) {
-            is Recovery.Reconnect -> if (switchTo(recovery.ipAddress)) continue
-            is Recovery.Choose -> return WakeRoundsResult.Choose(recovery.projectors)
+            is Recovery.Reconnect -> if (mayLookElsewhere && switchTo(recovery.ipAddress)) continue
+            is Recovery.Choose -> if (mayLookElsewhere) return WakeRoundsResult.Choose(recovery.projectors)
             Recovery.GiveUp -> Unit
         }
-        if (now() - start + intervalMs > windowMs) return WakeRoundsResult.NoAnswer
-        delay(intervalMs)
+        // It answered at the saved address: it's awake there, so no waiting before the next send.
+        val wait = if (results.any { it.ipAddress == current }) 0L else intervalMs
+        if (now() - start + wait > windowMs) return WakeRoundsResult.NoAnswer
+        if (wait > 0) delay(wait)
     }
 }

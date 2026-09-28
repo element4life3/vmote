@@ -45,6 +45,7 @@ import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.wakeInProgress
 import com.mkonieczki.valerionremote.net.Wake
 import com.mkonieczki.valerionremote.net.WakeStatus
+import com.mkonieczki.valerionremote.net.WAKE_SWITCH_GRACE_MS
 import com.mkonieczki.valerionremote.net.WakeRoundsResult
 import com.mkonieczki.valerionremote.net.wakeRounds
 import com.mkonieczki.valerionremote.net.projectorAvailability
@@ -732,6 +733,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             wakeRounds(
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
                 intervalMs = 1_000,
+                switchGraceMs = WAKE_SWITCH_GRACE_MS,
                 currentAddress = { (uiState.value as? ConnectionUiState.Connected)?.ipAddress },
                 stillOurs = { attempt == wakeAttempt && wakeGeneration == pollGeneration },
                 trySend = {
@@ -750,7 +752,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 },
                 // One search or switch at a time: a key press's recovery may be at it too.
-                search = { recoveryMutex.withLock { ProjectorDiscovery.search() } },
+                // Stops as soon as the saved address answers: it's awake, so send straight away.
+                search = { saved ->
+                    recoveryMutex.withLock {
+                        ProjectorDiscovery.search(stopWhen = { found -> found.any { it.ipAddress == saved } })
+                    }
+                },
                 switchTo = { ip ->
                     recoveryMutex.withLock {
                         // connection, uiState and prefs must end up agreeing (as for the background search).
