@@ -61,6 +61,14 @@ dependencies {
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // MAC scanning (docs/superpowers/specs/2026-09-28-mac-scan-design.md). CameraX 1.6.2: its AARs
+    // declare minCompileSdk 36, matching this project (1.7 is alpha). ML Kit text recognition via
+    // Google Play services (~0.1 MB; the model comes from Play services, requested at install by
+    // the manifest's com.google.mlkit.vision.DEPENDENCIES) rather than the ~4.4 MB bundled one.
+    implementation("androidx.camera:camera-camera2:1.6.2")
+    implementation("androidx.camera:camera-lifecycle:1.6.2")
+    implementation("androidx.camera:camera-compose:1.6.2")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

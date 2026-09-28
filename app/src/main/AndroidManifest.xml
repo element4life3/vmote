@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To tell "no Wi-Fi" apart from "projector off" (LocalNetworkMonitor). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- To read the MAC address off the projector's Status page (MacScanCamera). Frames are only
+         analysed in memory. Not required: phones without a camera just don't offer Scan. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -12,6 +16,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ValerionRemote">
+        <!-- Ask Play services for the text-recognition model at install, so Scan works first time. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
