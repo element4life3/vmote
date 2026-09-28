@@ -33,7 +33,7 @@ The MAC sheet (all three reasons: first connection, Power, Status tab) gains a f
 about the sheet is unchanged.
 
 Tapping it switches the sheet to the **scan view**:
-- Title **"Scan the MAC address"**; body "Point the camera at **Device MAC address** on the
+- Title **"Scan the MAC address"**; body "Point the camera at \"Device MAC address\" on the
   projector's Status page."; the camera picture fills the space; bottom key **"Type it instead"**
   returns to the form unchanged (as does back / dismissing).
 - Hint over the picture: "Looking for the address…". After **10 s** with no accepted read:
@@ -45,8 +45,9 @@ Outcomes:
 1. **Found** — the camera closes, the form returns with the address in the field (canonical
    `aa:bb:cc:dd:ee:ff`) and a note under it: "✓ Scanned. Check it matches, then save." Nothing is
    saved until the user taps the sheet's save key. Editing the field removes the note.
-2. **Can't tell which** — title "Which one is the Device MAC address?", body "VMote found two
-   addresses but couldn't read the labels next to them. The Bluetooth address is the wrong one.",
+2. **Can't tell which** — title "Which one is the Device MAC address?", body "VMote found more
+   than one address. Pick the one labelled Device MAC address, not the Bluetooth address." (also
+   covers two MAC-labelled addresses, e.g. Wi-Fi and Ethernet on other models),
    one key per address (tap fills the form as in Found), and **"Scan again"**.
 3. **Camera not allowed** — in place of the picture: camera-off icon, "VMote needs the camera to read
    the address. The picture never leaves your phone.", key **"Allow camera"** (asks again) — or
