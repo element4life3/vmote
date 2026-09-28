@@ -60,4 +60,8 @@ object KeyIcons {
     val EyeOff = strokeIcon("EyeOff", "M3 3l18 18", "M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2", "M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2")
     // The MAC and security code sheets' "where to find it" note.
     val Info = strokeIcon("Info", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 11v5", "M12 7.5v.5")
+    // The MAC sheet's "Scan with camera" key, its "camera not allowed" state, and the "Scanned" note.
+    val Camera = strokeIcon("Camera", "M4 8h3l2-3h6l2 3h3v11H4z", "M8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0")
+    val CameraOff = strokeIcon("CameraOff", "M4 8h3l2-3h6l2 3h3v11H4z", "M3 3l18 18")
+    val Check = strokeIcon("Check", "M5 12l5 5 9-10")
 }

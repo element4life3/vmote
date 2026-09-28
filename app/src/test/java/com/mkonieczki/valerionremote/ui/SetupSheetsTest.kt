@@ -55,4 +55,25 @@ class SetupSheetsTest {
             securityCodeSheetBody(fromSettings = true),
         )
     }
+
+    @Test
+    fun `scan view wording`() {
+        assertEquals("Point the camera at \"Device MAC address\" on the projector's Status page.", SCAN_BODY)
+        assertEquals(
+            "Which one is the Device MAC address?" to
+                "VMote found more than one address. Pick the one labelled Device MAC address, not the Bluetooth address.",
+            chooseMacCopy(),
+        )
+        assertEquals(
+            "The text reader isn't available yet. Try again in a minute, or type the address.",
+            READER_UNAVAILABLE_MESSAGE,
+        )
+    }
+
+    @Test
+    fun `camera refused - ask again while Android will, then send to settings`() {
+        val message = "VMote needs the camera to read the address. The picture never leaves your phone."
+        assertEquals(message to "Allow camera", cameraBlockedCopy(canAsk = true))
+        assertEquals(message to "Open settings", cameraBlockedCopy(canAsk = false))
+    }
 }

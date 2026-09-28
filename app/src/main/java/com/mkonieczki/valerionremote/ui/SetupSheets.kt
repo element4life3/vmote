@@ -1,25 +1,49 @@
 package com.mkonieczki.valerionremote.ui
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mkonieczki.valerionremote.net.CodeProblem
+import com.mkonieczki.valerionremote.net.MacReading
+import com.mkonieczki.valerionremote.net.MacScanStabilizer
 import com.mkonieczki.valerionremote.net.WakeOnLan
+import com.mkonieczki.valerionremote.net.readMac
 import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.KeyTone
@@ -29,6 +53,7 @@ import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 import com.mkonieczki.valerionremote.ui.theme.RecessWell
+import kotlinx.coroutines.delay
 
 /** The MAC sheet's wording for why it's open. */
 data class MacSheetCopy(val title: String, val body: String, val dismissLabel: String, val saveLabel: String)
@@ -57,7 +82,22 @@ fun macSheetCopy(reason: MacPromptReason): MacSheetCopy = when (reason) {
 private const val MAC_LOCATION = "All Settings → System → About → Status"
 private const val CODE_LOCATION = "All Settings → Inputs → External Inputs → AWOL Link"
 
-/** The MAC sheet (mockups 1–2): why, where to find it, the field, and dismiss / save keys. */
+const val SCAN_BODY = "Point the camera at \"Device MAC address\" on the projector's Status page."
+private const val SCAN_TITLE = "Scan the MAC address"
+const val READER_UNAVAILABLE_MESSAGE = "The text reader isn't available yet. Try again in a minute, or type the address."
+private const val SCANNED_NOTE = "Scanned. Check it matches, then save."
+
+/** Title and body when several addresses were read and none can be told apart. */
+fun chooseMacCopy(): Pair<String, String> =
+    "Which one is the Device MAC address?" to
+        "VMote found more than one address. Pick the one labelled Device MAC address, not the Bluetooth address."
+
+/** The camera-refused message and its key: ask again while Android will, else its settings. */
+fun cameraBlockedCopy(canAsk: Boolean): Pair<String, String> =
+    "VMote needs the camera to read the address. The picture never leaves your phone." to
+        (if (canAsk) "Allow camera" else "Open settings")
+
+/** The MAC sheet (mockups 1–2): why, where to find it, the field, Scan, and dismiss / save keys. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MacAddressSheet(
@@ -68,43 +108,267 @@ fun MacAddressSheet(
     onRemove: (() -> Unit)?,
 ) {
     val copy = macSheetCopy(reason)
+    val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var input by rememberSaveable { mutableStateOf(currentMac.orEmpty()) }
     var invalid by rememberSaveable { mutableStateOf(false) }
+    var mode by remember { mutableStateOf<MacSheetMode>(MacSheetMode.Form()) }
     val valid = WakeOnLan.normalizeMac(input) != null
     val save = { if (!onSave(input)) invalid = true }
-    SetupSheet(onDismiss = onDismiss) {
-        SheetHeading(copy.title, copy.body)
-        WhereToFind("On the projector", MAC_LOCATION)
-        PanelLabel("MAC address")
-        RecessedTextField(
-            value = input,
-            onValueChange = { input = it; invalid = false },
-            description = "MAC address",
-            placeholder = "e.g. 00:1A:2B:3C:4D:5E",
-            isError = invalid,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Ascii,
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done,
-            ),
-            onDone = save,
-            modifier = Modifier.focusRequester(rememberAutoFocus()),
-        )
-        if (invalid) ErrorText("Enter the 12-character address, like a1:b2:c3:d4:e5:f6")
-        SheetKeys(
-            dismissLabel = copy.dismissLabel,
-            onDismiss = onDismiss,
-            confirmLabel = copy.saveLabel,
-            confirmEnabled = valid,
-            onConfirm = save,
-        )
-        if (onRemove != null) {
-            TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Remove MAC address", color = MaterialTheme.colorScheme.secondary)
-            }
+    val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    val cameraGranted = {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    }
+    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        mode = if (granted) {
+            MacSheetMode.Scanning
+        } else {
+            // After a refusal Android says whether it would still show its dialog; once it won't,
+            // only the app's settings page can grant it.
+            val canAsk = context.findActivity()
+                ?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.CAMERA) } == true
+            MacSheetMode.CameraBlocked(canAsk)
         }
     }
+    val startScan = {
+        keyboard?.hide()
+        if (cameraGranted()) mode = MacSheetMode.Scanning else requestCamera.launch(Manifest.permission.CAMERA)
+    }
+    val backToForm = { mode = MacSheetMode.Form() }
+    // Back leaves a scan view for the form rather than closing the whole sheet.
+    BackHandler(enabled = mode !is MacSheetMode.Form, onBack = backToForm)
+
+    SetupSheet(onDismiss = onDismiss, fillHeight = mode !is MacSheetMode.Form) {
+        when (val m = mode) {
+            is MacSheetMode.Form -> {
+                SheetHeading(copy.title, copy.body)
+                WhereToFind("On the projector", MAC_LOCATION)
+                PanelLabel("MAC address")
+                RecessedTextField(
+                    value = input,
+                    onValueChange = { input = it; invalid = false },
+                    description = "MAC address",
+                    placeholder = "e.g. 00:1A:2B:3C:4D:5E",
+                    isError = invalid,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Ascii,
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onDone = save,
+                    // Straight onto the keyboard — except after a scan, where it would cover the
+                    // note and the save key.
+                    modifier = if (m.scannedMac == null) Modifier.focusRequester(rememberAutoFocus()) else Modifier,
+                )
+                if (invalid) ErrorText("Enter the 12-character address, like a1:b2:c3:d4:e5:f6")
+                if (showScannedNote(m, input)) ScannedNote()
+                if (hasCamera) WideKey("Scan with camera", onClick = startScan, icon = KeyIcons.Camera)
+                SheetKeys(
+                    dismissLabel = copy.dismissLabel,
+                    onDismiss = onDismiss,
+                    confirmLabel = copy.saveLabel,
+                    confirmEnabled = valid,
+                    onConfirm = save,
+                )
+                if (onRemove != null) {
+                    TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Remove MAC address", color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
+            }
+            MacSheetMode.Scanning -> ScanView(
+                onResult = { next ->
+                    if (next is MacSheetMode.Form) next.scannedMac?.let { input = it; invalid = false }
+                    mode = next
+                },
+                onReaderUnavailable = { mode = MacSheetMode.ReaderUnavailable },
+                onTypeInstead = backToForm,
+            )
+            is MacSheetMode.Choosing -> ChooseView(
+                macs = m.macs,
+                onPick = { mac -> input = mac; invalid = false; mode = MacSheetMode.Form(scannedMac = mac) },
+                onScanAgain = { mode = MacSheetMode.Scanning },
+            )
+            is MacSheetMode.CameraBlocked -> {
+                // Granted in the system settings meanwhile: straight on to scanning.
+                LifecycleResumeEffect(Unit) {
+                    if (cameraGranted()) mode = MacSheetMode.Scanning
+                    onPauseOrDispose { }
+                }
+                val (message, keyLabel) = cameraBlockedCopy(m.canAsk)
+                BlockedView(
+                    icon = KeyIcons.CameraOff,
+                    message = message,
+                    keyLabel = keyLabel,
+                    onKey = {
+                        if (m.canAsk) {
+                            requestCamera.launch(Manifest.permission.CAMERA)
+                        } else {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                    onTypeInstead = backToForm,
+                )
+            }
+            MacSheetMode.ReaderUnavailable -> BlockedView(
+                icon = KeyIcons.Camera,
+                message = READER_UNAVAILABLE_MESSAGE,
+                keyLabel = "Try again",
+                onKey = { mode = MacSheetMode.Scanning },
+                onTypeInstead = backToForm,
+            )
+        }
+    }
+}
+
+// The camera with its guide frame and hint. Readings go through the stabilizer; a stable one ends
+// the scan via [onResult]. Callbacks still in flight after it has left do nothing.
+@Composable
+private fun ColumnScope.ScanView(
+    onResult: (MacSheetMode) -> Unit,
+    onReaderUnavailable: () -> Unit,
+    onTypeInstead: () -> Unit,
+) {
+    val stabilizer = remember { MacScanStabilizer() }
+    var slow by remember { mutableStateOf(false) }
+    var sawUnlabelled by remember { mutableStateOf(false) }
+    var active by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { active = false } }
+    LaunchedEffect(Unit) {
+        delay(SLOW_SCAN_MS)
+        slow = true
+    }
+    SheetHeading(SCAN_TITLE, SCAN_BODY)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black),
+    ) {
+        MacScanCamera(
+            onLines = { lines ->
+                if (!active) return@MacScanCamera
+                val reading = readMac(lines)
+                if (reading is MacReading.Unlabelled) sawUnlabelled = true
+                stabilizer.accept(reading)?.let(::modeAfterReading)?.let { next ->
+                    active = false
+                    onResult(next)
+                }
+            },
+            onReaderUnavailable = { if (active) onReaderUnavailable() },
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Only a guide: the whole picture is read.
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.76f)
+                .fillMaxHeight(0.22f)
+                .border(2.5.dp, LampOrange, RoundedCornerShape(12.dp)),
+        )
+        Text(
+            scanHintText(scanHint(slow, sawUnlabelled)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+        )
+    }
+    WideKey("Type it instead", onClick = onTypeInstead)
+}
+
+@Composable
+private fun ColumnScope.ChooseView(macs: List<String>, onPick: (String) -> Unit, onScanAgain: () -> Unit) {
+    val (title, body) = chooseMacCopy()
+    SheetHeading(title, body)
+    for (mac in macs) {
+        RubberKey(
+            onClick = { onPick(mac) },
+            modifier = Modifier.fillMaxWidth().height(62.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Text(
+                mac,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp),
+            )
+        }
+    }
+    Spacer(Modifier.weight(1f))
+    WideKey("Scan again", onClick = onScanAgain)
+}
+
+// Camera refused or text reader missing: why, one key to fix it, and the way back to typing.
+@Composable
+private fun ColumnScope.BlockedView(
+    icon: ImageVector,
+    message: String,
+    keyLabel: String,
+    onKey: () -> Unit,
+    onTypeInstead: () -> Unit,
+) {
+    SheetHeading(SCAN_TITLE, SCAN_BODY)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+            .clip(RoundedCornerShape(18.dp))
+            .background(RecessWell)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+    ) {
+        Box(
+            modifier = Modifier.size(54.dp).clip(CircleShape).background(LampOrange.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = LampOrange, modifier = Modifier.size(26.dp))
+        }
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = OnInkVariant, textAlign = TextAlign.Center)
+        RubberKey(
+            onClick = onKey,
+            modifier = Modifier.fillMaxWidth(0.8f).height(50.dp),
+            shape = RoundedCornerShape(14.dp),
+            tone = KeyTone.Power,
+        ) {
+            Text(keyLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+    WideKey("Type it instead", onClick = onTypeInstead)
+}
+
+@Composable
+private fun ScannedNote() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(KeyIcons.Check, contentDescription = null, tint = LampOrange, modifier = Modifier.size(16.dp))
+        Text(SCANNED_NOTE, style = MaterialTheme.typography.bodySmall, color = LampOrange)
+    }
+}
+
+// A full-width key: the sheet's secondary actions (Scan, Type it instead, Scan again).
+@Composable
+private fun WideKey(label: String, onClick: () -> Unit, icon: ImageVector? = null) {
+    RubberKey(onClick = onClick, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
+        Row(
+            modifier = Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = LampOrange, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /**
@@ -176,14 +440,21 @@ fun SecurityCodeSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SetupSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun SetupSheet(
+    onDismiss: () -> Unit,
+    // The scan views grow the sheet to (nearly) the full screen, for the biggest camera picture.
+    fillHeight: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            modifier = Modifier
+                .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
