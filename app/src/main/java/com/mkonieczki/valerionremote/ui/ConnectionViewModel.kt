@@ -80,6 +80,8 @@ private const val POWER_ON_READING = "1"
 private val KEEP_POWER = setOf(POWER_READING)
 
 sealed class ConnectionUiState {
+    /** Launch, until the saved address has been read: then Connected (saved) or Disconnected. */
+    data object Starting : ConnectionUiState()
     data object Disconnected : ConnectionUiState()
     data object Searching : ConnectionUiState()
     data class Found(val projectors: List<DiscoveredProjector>) : ConnectionUiState()
@@ -94,7 +96,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val prefs = ProjectorPrefs(application)
     private val connection = ProjectorConnection(viewModelScope)
 
-    private val _uiState = MutableStateFlow<ConnectionUiState>(ConnectionUiState.Disconnected)
+    private val _uiState = MutableStateFlow<ConnectionUiState>(ConnectionUiState.Starting)
     val uiState: StateFlow<ConnectionUiState> = _uiState.asStateFlow()
 
     // One recovery search at a time: several commands can fail together, and several
@@ -263,7 +265,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // viewModelScope has no exception handler, so an uncaught throw here would crash
             // the process on every launch with no way to recover short of clearing app data;
             // fall back to "no saved address" instead.
-            prefs.savedIpAddress.catch { emit(null) }.first()?.let { connectTo(it) }
+            val saved = prefs.savedIpAddress.catch { emit(null) }.first()
+            if (saved != null) {
+                connectTo(saved)
+            } else {
+                // Only from Starting: a search or connect the user started meanwhile stands.
+                _uiState.compareAndSet(ConnectionUiState.Starting, ConnectionUiState.Disconnected)
+            }
         }
         viewModelScope.launch {
             // Same corrupt-prefs fallback as the saved IP above.

@@ -9,6 +9,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 
+/** What the app shows for a [ConnectionUiState]. */
+enum class RootScreen { Blank, Discovery, Tabs }
+
+/**
+ * Blank while starting: the Find screen until the saved address was read flashed on every
+ * relaunch before the tabs replaced it.
+ */
+fun rootScreen(state: ConnectionUiState): RootScreen = when (state) {
+    ConnectionUiState.Starting -> RootScreen.Blank
+    is ConnectionUiState.Connected -> RootScreen.Tabs
+    else -> RootScreen.Discovery
+}
+
 @Composable
 fun AppRoot(viewModel: ConnectionViewModel) {
     val uiState by viewModel.uiState.collectAsState()
@@ -38,9 +51,12 @@ fun AppRoot(viewModel: ConnectionViewModel) {
 
     // The host itself lives inside each screen: at the app's root it drew over the navigation
     // bar and over the discovery screen's "Know the IP address?" link, swallowing taps.
-    when (val state = uiState) {
-        is ConnectionUiState.Connected -> MainTabsScaffold(viewModel, state.ipAddress, snackbarHostState)
-        else -> DiscoveryScreen(viewModel, uiState, snackbarHostState)
+    when (rootScreen(uiState)) {
+        // Just the background (the Surface behind this), until the saved address is read.
+        RootScreen.Blank -> Unit
+        RootScreen.Tabs ->
+            MainTabsScaffold(viewModel, (uiState as ConnectionUiState.Connected).ipAddress, snackbarHostState)
+        RootScreen.Discovery -> DiscoveryScreen(viewModel, uiState, snackbarHostState)
     }
 
     // Over whichever screen is showing. The security code comes first: nothing works until it's right.
