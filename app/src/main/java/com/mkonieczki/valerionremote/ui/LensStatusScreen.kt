@@ -88,7 +88,8 @@ private fun CompactLensStatusLayout(
 ) {
     // The readout's rows tighten (statusRowPadding) so the tab fits the cover screen without
     // scrolling, banner or not: measure the rest and the readout's unpadded height, then share
-    // out what's left. Converges in one step — the unpadded height doesn't depend on the padding.
+    // out what's left. Converges in one step — the unpadded height doesn't depend on the padding
+    // (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
     // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
     val density = LocalDensity.current
     var cardHeight by remember { mutableStateOf(0.dp) }
@@ -120,7 +121,7 @@ private fun CompactLensStatusLayout(
             statusValues,
             rowPadding = rowPadding,
             modifier = Modifier.onSizeChanged {
-                rowsNatural = with(density) { it.height.toDp() } - rowPadding * (2 * STATUS_LABELS.size)
+                rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_LABELS.size, density.density).dp
             },
         )
     }

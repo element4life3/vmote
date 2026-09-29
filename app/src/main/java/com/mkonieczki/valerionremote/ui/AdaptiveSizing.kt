@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
+import kotlin.math.roundToInt
+
 // Pure, JVM-testable sizing math for the compact (folded Fold cover, ordinary phone) tab
 // layouts: each tab measures its own available height (BoxWithConstraints's maxHeight) and
 // shrinks its keys to fill it, rather than using one fixed size that leaves a phone screen half
@@ -134,3 +136,12 @@ const val StatusRowPaddingMin = 4f
 fun statusRowPadding(availableDp: Float, otherContentDp: Float, rowsNaturalDp: Float, rowCount: Int): Float =
     ((availableDp - otherContentDp - rowsNaturalDp) / (2 * rowCount))
         .coerceIn(StatusRowPaddingMin, StatusRowPaddingMax)
+
+/**
+ * The readout's height without its row padding, from its measured height in pixels. The padding is
+ * subtracted as it was laid out — rounded to whole pixels at each row edge — so the result doesn't
+ * depend on the padding and the fit settles after one measurement. Subtracting the exact dp value
+ * left the rounding in, which nudged the next padding, and the tab shook between two layouts.
+ */
+fun statusRowsNaturalDp(measuredPx: Int, rowPaddingDp: Float, rowCount: Int, density: Float): Float =
+    (measuredPx - (rowPaddingDp * density).roundToInt() * 2 * rowCount) / density
