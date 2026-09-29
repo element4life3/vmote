@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -95,6 +96,10 @@ private fun CompactLensStatusLayout(
     var cardHeight by remember { mutableStateOf(0.dp) }
     var labelHeight by remember { mutableStateOf(0.dp) }
     var rowsNatural by remember { mutableStateOf(0.dp) }
+    // The first frame can only guess the padding (nothing's measured yet), so it's drawn
+    // transparent; the second, with the real padding, is the first one seen. Without this the
+    // rows visibly slid up as the tab opened.
+    var measured by remember { mutableStateOf(false) }
     val outerPadding = 16.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
@@ -107,6 +112,7 @@ private fun CompactLensStatusLayout(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .heightIn(min = minHeight)
+            .graphicsLayer { alpha = if (measured) 1f else 0f }
             .padding(outerPadding),
         // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
         verticalArrangement = Arrangement.SpaceEvenly,
@@ -122,6 +128,7 @@ private fun CompactLensStatusLayout(
             rowPadding = rowPadding,
             modifier = Modifier.onSizeChanged {
                 rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_LABELS.size, density.density).dp
+                measured = true
             },
         )
     }
