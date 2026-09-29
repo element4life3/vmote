@@ -81,6 +81,9 @@ fun macSheetCopy(reason: MacPromptReason): MacSheetCopy = when (reason) {
 }
 
 private const val MAC_LOCATION = "All Settings → System → About → Status"
+// AWOL support (2026-09-29): the Max wakes by Wake-on-Wi-Fi, not Wake-on-LAN, so a projector on a
+// network cable never wakes.
+const val WAKE_NEEDS_WIFI_NOTE = "Waking only works when the projector is on Wi-Fi, not a network cable."
 private const val CODE_LOCATION = "All Settings → Inputs → External Inputs → AWOL Link"
 
 private val MacSheetModeSaver = Saver<MacSheetMode, List<String>>(
@@ -154,7 +157,7 @@ fun MacAddressSheet(
         when (val m = mode) {
             is MacSheetMode.Form -> {
                 SheetHeading(copy.title, copy.body)
-                WhereToFind("On the projector", MAC_LOCATION)
+                WhereToFind("On the projector", MAC_LOCATION, note = WAKE_NEEDS_WIFI_NOTE)
                 PanelLabel("MAC address")
                 RecessedTextField(
                     value = input,
@@ -486,7 +489,7 @@ private fun SheetHeading(title: String, body: String) {
 
 // The recessed "where to find it" note: an info dot, a small heading and the menu path.
 @Composable
-private fun WhereToFind(heading: String, path: String) {
+private fun WhereToFind(heading: String, path: String, note: String? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -504,6 +507,14 @@ private fun WhereToFind(heading: String, path: String) {
         Column {
             PanelLabel(heading)
             Text(path, style = MaterialTheme.typography.bodyMedium)
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnInkVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }

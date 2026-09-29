@@ -24,8 +24,20 @@ class StatusFormattingTest {
     }
 
     @Test
-    fun `temperatures list the sensors that are reporting`() {
-        assertEquals("30 °C, 47 °C", formatTemperatures("30 47 0 0 0 0 0"))
+    fun `temperatures name the ambient and laser readings`() {
+        // AWOL support (2026-09-29): first value ambient, second laser, the rest unassigned (0).
+        assertEquals("Ambient 30 °C · Laser 47 °C", formatTemperatures("30 47 0 0 0 0 0"))
+    }
+
+    @Test
+    fun `a reading that isn't reporting is left out`() {
+        assertEquals("Laser 47 °C", formatTemperatures("0 47 0 0 0 0 0"))
+        assertEquals("Ambient 30 °C", formatTemperatures("30 0 0 0 0 0 0"))
+    }
+
+    @Test
+    fun `values the projector adds later are shown, unnamed`() {
+        assertEquals("Ambient 30 °C · Laser 47 °C · 52 °C", formatTemperatures("30 47 52 0 0 0 0"))
     }
 
     @Test

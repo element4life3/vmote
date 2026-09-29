@@ -2,7 +2,7 @@ package com.mkonieczki.valerionremote.net
 
 // Turns the raw status replies into something readable. Only what the AWOL Link response sheet
 // actually documents is interpreted: %3FANS and %3TEMP are per-sensor lists (unused sensors
-// report 0) and %3SINF is six fields, of which only the first (video format) is human-readable
+// report 0; AWOL support named %3TEMP's first two) and %3SINF is six fields, of which only the first (video format) is human-readable
 // — the sheet gives no code tables for audio format, colour depth, colour format, HDR format
 // or colour space, so those are not shown rather than guessed at.
 //
@@ -21,16 +21,22 @@ fun formatFanSpeeds(raw: String): String? {
     return if (reporting.isEmpty()) null else reporting.joinToString(", ") + " rpm"
 }
 
+// What %3TEMP's values measure, by position (AWOL support, 2026-09-29); the rest are unassigned.
+private val TEMPERATURE_NAMES = listOf("Ambient", "Laser")
+
 /**
- * e.g. "30 47 0 0 0 0 0" -> "30 °C, 47 °C"; null when no sensor reports.
+ * e.g. "30 47 0 0 0 0 0" -> "Ambient 30 °C · Laser 47 °C"; null when no sensor reports. A reading
+ * of 0 is a sensor not reporting and is left out; values beyond the named ones are shown unnamed.
  *
  * The sheet doesn't state a unit; °C is the only plausible reading for a projector reporting
  * values in the 30-50 range.
  */
 fun formatTemperatures(raw: String): String? {
     val values = sensorValues(raw) ?: return raw.ifBlank { null }
-    val reporting = values.filter { it != 0 }
-    return if (reporting.isEmpty()) null else reporting.joinToString(", ") { "$it °C" }
+    val reporting = values.mapIndexedNotNull { i, value ->
+        if (value == 0) null else listOfNotNull(TEMPERATURE_NAMES.getOrNull(i), "$value °C").joinToString(" ")
+    }
+    return if (reporting.isEmpty()) null else reporting.joinToString(" · ")
 }
 
 // "3840*2160p@60Hz": width, height, p/i, refresh rate (sometimes fractional, e.g. 23.976).

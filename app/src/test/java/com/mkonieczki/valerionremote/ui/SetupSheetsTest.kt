@@ -76,4 +76,10 @@ class SetupSheetsTest {
         assertEquals(message to "Allow camera", cameraBlockedCopy(canAsk = true))
         assertEquals(message to "Open settings", cameraBlockedCopy(canAsk = false))
     }
+
+    @Test
+    fun `the MAC sheet says waking needs Wi-Fi`() {
+        // AWOL support (2026-09-29): the Max has Wake-on-Wi-Fi, not Wake-on-LAN.
+        assertEquals("Waking only works when the projector is on Wi-Fi, not a network cable.", WAKE_NEEDS_WIFI_NOTE)
+    }
 }
