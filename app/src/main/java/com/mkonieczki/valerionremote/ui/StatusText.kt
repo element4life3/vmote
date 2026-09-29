@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
 import com.mkonieczki.valerionremote.net.formatFanSpeeds
+import com.mkonieczki.valerionremote.net.formatSignalFormat
 import com.mkonieczki.valerionremote.net.formatSignalInfo
 import com.mkonieczki.valerionremote.net.formatTemperatures
 
@@ -29,5 +30,10 @@ internal fun friendlyValue(code: String, raw: String): String = when (code) {
 internal fun List<com.mkonieczki.valerionremote.net.AwolCommand>.energySavingLast() =
     sortedBy { it.label == "Energy Saving" }
 
+/** The Status tab's Format row: the picture's format, read from the Signal (%3SINF) reply. */
+internal const val FORMAT_ROW = "FORMAT"
+
 /** The worded reading for [code], or "—" when there is no fresh one. */
-internal fun Map<String, String>.shown(code: String): String = this[code]?.let { friendlyValue(code, it) } ?: "—"
+internal fun Map<String, String>.shown(code: String): String =
+    if (code == FORMAT_ROW) this["SINF"]?.let(::formatSignalFormat) ?: "—"
+    else this[code]?.let { friendlyValue(code, it) } ?: "—"

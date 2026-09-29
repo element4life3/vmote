@@ -82,4 +82,42 @@ class StatusFormattingTest {
         assertEquals("weird", formatFanSpeeds("weird"))
         assertEquals("weird", formatTemperatures("weird"))
     }
+
+    // Readings measured on the user's Visionmaster Max, 2026-09-29 (see the %3SINF test session notes).
+
+    @Test
+    fun `format names HDR, depth and colour format`() {
+        assertEquals("HDR10 · 12-bit · 4:4:4", formatSignalFormat("3840*2160p@24Hz 6 3 2 1 2"))  // UHD Blu-ray, Deep Colour auto
+        assertEquals("HDR10 · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@60Hz 0 2 0 1 2"))  // YouTube HDR
+        assertEquals("SDR · 8-bit · 4:2:0", formatSignalFormat("1428*1080p@24Hz 0 1 0 0 0"))     // YouTube SDR
+        assertEquals("HLG · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@30Hz 0 2 0 2 2"))
+        assertEquals("HDR10+ · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 3 2 0 3 2"))
+        assertEquals("HDR10 · 12-bit · RGB", formatSignalFormat("3840*2160p@24Hz 6 3 3 1 2"))
+    }
+
+    @Test
+    fun `Dolby Vision is named on its own`() {
+        // Its depth and format describe the 8-bit RGB carrier over HDMI, not the picture.
+        assertEquals("Dolby Vision", formatSignalFormat("3840*2160p@24Hz 3 1 3 4 0"))
+        assertEquals("Dolby Vision", formatSignalFormat("3840*2160p@30Hz 3 2 0 4 0"))
+    }
+
+    @Test
+    fun `4 2 2 hides the depth, which always reads 8-bit`() {
+        assertEquals("HDR10 · 4:2:2", formatSignalFormat("3840*2160p@24Hz 6 1 1 1 2"))
+    }
+
+    @Test
+    fun `nothing playing has no format`() {
+        assertNull(formatSignalFormat("0*0p@0Hz 0 255 3 0 0"))
+        assertNull(formatSignalFormat(""))
+    }
+
+    @Test
+    fun `unknown codes are left out rather than guessed`() {
+        assertEquals("HDR10 · 4:4:4", formatSignalFormat("3840*2160p@24Hz 6 9 2 1 2"))  // depth 9 unknown
+        assertEquals("10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 6 2 0 7 2"))  // HDR 7 unknown
+        assertNull(formatSignalFormat("3840*2160p@24Hz"))                                  // fields missing
+        assertNull(formatSignalFormat("weird"))
+    }
 }

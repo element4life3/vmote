@@ -2,9 +2,9 @@ package com.mkonieczki.valerionremote.net
 
 // Turns the raw status replies into something readable. Only what the AWOL Link response sheet
 // actually documents is interpreted: %3FANS and %3TEMP are per-sensor lists (unused sensors
-// report 0; AWOL support named %3TEMP's first two) and %3SINF is six fields, of which only the first (video format) is human-readable
-// — the sheet gives no code tables for audio format, colour depth, colour format, HDR format
-// or colour space, so those are not shown rather than guessed at.
+// report 0; AWOL support named %3TEMP's first two) and %3SINF is six fields. The sheet gives no
+// code tables for them; the HDR format, colour depth and colour format were measured
+// (formatSignalFormat), while audio format and colour space are still not shown rather than guessed.
 //
 // Values that don't look like the documented shape are returned unchanged: showing something
 // unexpected beats hiding it behind a label that may be wrong.
@@ -57,4 +57,33 @@ fun formatSignalInfo(raw: String): String? {
     val (width, height, scan, rate) = match.destructured
     val interlaced = if (scan == "i") "i" else ""
     return "$width×$height$interlaced · $rate Hz"
+}
+
+// %3SINF's HDR-format, colour-depth and colour-format codes, measured on a Visionmaster Max
+// (2026-09-29): streaming apps, Kodi, and a Sony UHD Blu-ray player whose HDMI output was switched
+// through each depth and format. Valerion's sheet has no tables for them yet.
+private val HDR_FORMATS = mapOf("0" to "SDR", "1" to "HDR10", "2" to "HLG", "3" to "HDR10+", "4" to "Dolby Vision")
+private val COLOUR_DEPTHS = mapOf("1" to "8-bit", "2" to "10-bit", "3" to "12-bit")
+private val COLOUR_FORMATS = mapOf("0" to "4:2:0", "1" to "4:2:2", "2" to "4:4:4", "3" to "RGB")
+private const val DOLBY_VISION = "4"
+private const val YCBCR_422 = "1"
+
+/**
+ * The picture's format from a %3SINF reply, e.g. "3840*2160p@24Hz 6 3 2 1 2" -> "HDR10 · 12-bit ·
+ * 4:4:4"; null with nothing playing. Dolby Vision is named alone: over HDMI it travels inside an
+ * 8-bit RGB signal, and depth and format describe that carrier. With 4:2:2 the depth is left out:
+ * the projector always reports 8-bit for it. Codes not measured yet are left out, not guessed.
+ */
+fun formatSignalFormat(raw: String): String? {
+    val fields = raw.trim().split(Regex("\\s+"))
+    if (fields.size < 6) return null
+    if (formatSignalInfo(raw) == "No signal") return null
+    val (depth, colourFormat, hdr) = Triple(fields[2], fields[3], fields[4])
+    if (hdr == DOLBY_VISION) return HDR_FORMATS.getValue(DOLBY_VISION)
+    val parts = listOfNotNull(
+        HDR_FORMATS[hdr],
+        COLOUR_DEPTHS[depth]?.takeIf { colourFormat != YCBCR_422 },
+        COLOUR_FORMATS[colourFormat],
+    )
+    return parts.ifEmpty { null }?.joinToString(" · ")
 }
