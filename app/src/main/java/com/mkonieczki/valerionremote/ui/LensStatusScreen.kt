@@ -98,8 +98,9 @@ private fun CompactLensStatusLayout(
     var rowsNatural by remember { mutableStateOf(0.dp) }
     // The first frame can only guess the padding (nothing's measured yet), so it's drawn
     // transparent; the second, with the real padding, is the first one seen. Without this the
-    // rows visibly slid up as the tab opened.
-    var measured by remember { mutableStateOf(false) }
+    // rows visibly slid up as the tab opened. Decided here, from the values this frame is laid
+    // out with — not from a flag set during layout, which the same frame's draw already sees.
+    val measured = rowsNatural > 0.dp
     val outerPadding = 16.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
@@ -128,7 +129,6 @@ private fun CompactLensStatusLayout(
             rowPadding = rowPadding,
             modifier = Modifier.onSizeChanged {
                 rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_LABELS.size, density.density).dp
-                measured = true
             },
         )
     }
