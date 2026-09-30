@@ -36,11 +36,6 @@ val OnErrorRed = Color(0xFF690005)
 val ErrorContainer = Color(0xFF93000A)
 val OnErrorContainer = Color(0xFFFFDAD6)
 
-// The circular "lens housing" the projector glyph sits in on the launch screen.
-val CoreInner = Color(0xFF3A2616)
-val CoreOuter = Color(0xFF1A130E)
-val CoreRim = Color(0xFF4A321F)
-
 // Soft-touch rubber keys (docs/superpowers/specs/2026-09-23-rubber-remote-redesign-design.md).
 val KeyTop = Color(0xFF2A221C)
 val KeyBottom = Color(0xFF1A1510)

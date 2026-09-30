@@ -47,9 +47,8 @@ import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.CoreInner
-import com.mkonieczki.valerionremote.ui.theme.CoreOuter
-import com.mkonieczki.valerionremote.ui.theme.CoreRim
+import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
+import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -67,7 +66,40 @@ fun ProjectorGlyph(size: Dp, modifier: Modifier = Modifier, dimmed: Boolean = fa
     )
 }
 
-// The projector inside its round, warmly lit "lens housing". The click target is applied
+// The projector drawn larger than the launcher icon's layer allows: the icon has to leave room for
+// every launcher's mask, the in-app disc doesn't. 0.93 fits the whole 108dp layer in the disc;
+// 1.35 on top of that is the size the user picked from mockups.
+private const val DiscGlyphScale = 0.93f * 1.35f
+
+// The orange, shaded disc the projector sits on — the power key's face, so the search screen
+// matches the app icon: its gradient, a sheen over the top half, and a light rim fading down.
+private fun Modifier.projectorDisc(dimmed: Boolean): Modifier {
+    val alpha = if (dimmed) 0.6f else 1f
+    return this
+        .clip(CircleShape)
+        .background(Brush.verticalGradient(listOf(PowerKeyTop.copy(alpha = alpha), PowerKeyBottom.copy(alpha = alpha))))
+        .drawBehind {
+            drawRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f * alpha), Color.Transparent), endY = size.height * 0.33f)
+            )
+        }
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f * alpha), Color.Transparent)), CircleShape)
+}
+
+// The projector centred on a projectorDisc of the given diameter. requiredSize lets it be larger
+// than the disc's own box (the layer's empty margin is what overflows; the disc clips it), and the
+// small lift centres the projector-plus-stand, which sits 1.5 units low in the 108-unit layer.
+@Composable
+private fun DiscGlyph(discDiameter: Dp, dimmed: Boolean) {
+    val glyph = discDiameter * DiscGlyphScale
+    ProjectorGlyph(
+        size = glyph,
+        dimmed = dimmed,
+        modifier = Modifier.requiredSize(glyph).offset(y = -glyph * (1.5f / 108f)),
+    )
+}
+
+// The projector on its orange disc, softly lit from behind. The click target is applied
 // after the glow is drawn so the circular clip doesn't cut the glow off.
 @Composable
 fun ProjectorCore(
@@ -97,11 +129,10 @@ fun ProjectorCore(
                     Modifier
                 }
             )
-            .background(Brush.radialGradient(listOf(CoreInner, CoreOuter)))
-            .border(1.dp, CoreRim, CircleShape),
+            .projectorDisc(dimmed),
         contentAlignment = Alignment.Center
     ) {
-        ProjectorGlyph(size = diameter * 0.93f, dimmed = dimmed)
+        DiscGlyph(discDiameter = diameter, dimmed = dimmed)
     }
 }
 
@@ -175,11 +206,10 @@ fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    .projectorDisc(dimmed = false),
                 contentAlignment = Alignment.Center
             ) {
-                ProjectorGlyph(size = 38.dp)
+                DiscGlyph(discDiameter = 40.dp, dimmed = false)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
