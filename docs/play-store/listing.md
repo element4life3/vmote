@@ -71,6 +71,6 @@ Valerion is a trademark of its owner. It is used here only to describe compatibi
 - App icon: 512 × 512 PNG (`graphics/vmote-play-icon-512.png`)
 - Feature graphic: 1024 × 500 PNG (`graphics/vmote-feature-graphic.png`)
 - Phone screenshots (`graphics/screenshots/phone_*.png`, 1080 × 1920, in upload order): remote, picture,
-  lens, advanced, status, find. Taken on a Pixel 9 Pro XL emulator and framed, since modern phones are
+  advanced, lens, status, find. Taken on a Pixel 9 Pro XL emulator and framed, since modern phones are
   taller than Play's 2:1 limit.
 - 7-inch and 10-inch tablet screenshots (`graphics/screenshots/tablet_*.png`, unfolded Fold): remote, advanced
