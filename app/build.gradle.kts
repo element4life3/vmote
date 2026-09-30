@@ -8,16 +8,37 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mkonieczki.valerionremote"
+        applicationId = "com.mkonieczki.vmote"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
     }
 
+    // The Play upload key lives outside the repo: its path and passwords come from
+    // ~/.gradle/gradle.properties (VMOTE_UPLOAD_*). Without them, release builds are simply unsigned.
+    val uploadStoreFile = providers.gradleProperty("VMOTE_UPLOAD_STORE_FILE").orNull
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = providers.gradleProperty("VMOTE_UPLOAD_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("VMOTE_UPLOAD_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("VMOTE_UPLOAD_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Its own app ID so development installs sit beside the Play Store version
+            // instead of clashing with it (different signing keys can't share one ID).
+            applicationIdSuffix = ".debug"
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (uploadStoreFile != null) signingConfig = signingConfigs.getByName("upload")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

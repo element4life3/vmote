@@ -1,0 +1,74 @@
+# VMote: Play Store listing (draft)
+
+Worded so VMote reads as an independent app that *works with* Valerion projectors, never as
+Valerion's own. Keep "Valerion" out of the app name and icon; mention it only to say what VMote
+controls.
+
+## App name (max 30)
+
+VMote: Projector Remote
+
+## Short description (max 80)
+
+Unofficial Wi-Fi remote for Valerion projectors, made for foldables.
+
+## Full description (max 4000)
+
+VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi. It's built
+for foldables: a compact remote on the cover screen, and a full control deck when you unfold.
+
+FIND AND CONNECT
+• Finds your projector on your Wi-Fi automatically, or enter its IP address
+• Keeps up if the projector's address changes
+• Supports the projector's AWOL Link security code
+
+REMOTE
+• Power on from standby, and hold to turn off
+• D-pad, OK, back, home, menu and settings keys
+• Volume and mute
+• Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one lit
+
+PICTURE AND ADVANCED
+• Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one lit
+• Laser brightness, enhanced black level, motion enhancement
+• Gamma, colour temperature and tone mapping
+• Lens shift, zoom and focus
+
+STATUS AT A GLANCE
+• Input, signal resolution and frame rate
+• HDR format, colour depth and colour format
+• Picture mode, laser level, fan speed and temperatures
+
+MADE FOR FOLDABLES
+• Every screen has a layout for the cover screen and one for the unfolded screen
+• Big, soft-touch keys that are easy to hit without looking
+
+SETUP TIP
+To turn the projector on from standby, VMote needs its MAC address, found on the projector
+under All Settings → System → About → Status. You can type it or scan it with the camera.
+Waking works when the projector is on Wi-Fi.
+
+PRIVACY
+No accounts, no ads, no analytics. VMote talks only to your projector on your own network. The
+optional camera scan reads the MAC address on your phone, and images are never saved or sent.
+
+VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.
+Valerion is a trademark of its owner. It is used here only to describe compatibility.
+
+## Category and tags
+
+- Category: Tools (alternative: Video Players & Editors, which is less accurate)
+- Tags: remote control, projector
+
+## Contact details
+
+- Email: CONTACT_EMAIL (shown publicly)
+- Website: optional
+- Privacy policy: https://element4life3.github.io/vmote-privacy/
+
+## Graphics
+
+- App icon: 512 × 512 PNG (`graphics/vmote-play-icon-512.png`)
+- Feature graphic: 1024 × 500 PNG (`graphics/vmote-feature-graphic.png`)
+- Phone screenshots: 2–8, each side 320–3840 px, long side at most 2× the short side
+- 7-inch and 10-inch tablet screenshots: optional, recommended for foldables
