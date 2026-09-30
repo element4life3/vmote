@@ -84,7 +84,7 @@ private const val MAC_LOCATION = "All Settings → System → About → Status"
 // AWOL support (2026-09-29): the Max wakes by Wake-on-Wi-Fi, not Wake-on-LAN, so a projector on a
 // network cable never wakes.
 const val WAKE_NEEDS_WIFI_NOTE = "Waking only works when the projector is on Wi-Fi, not a network cable."
-private const val CODE_LOCATION = "All Settings → Inputs → External Inputs → AWOL Link"
+private const val CODE_LOCATION = "All Settings → Inputs → External Inputs → AWOL Link → Security Code"
 
 private val MacSheetModeSaver = Saver<MacSheetMode, List<String>>(
     save = { it.toSaved() },
