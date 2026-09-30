@@ -62,7 +62,7 @@ Valerion is a trademark of its owner. It is used here only to describe compatibi
 
 ## Contact details
 
-- Email: CONTACT_EMAIL (shown publicly)
+- Email: vmote.remote@gmail.com (shown publicly)
 - Website: optional
 - Privacy policy: https://element4life3.github.io/vmote-privacy/
 
