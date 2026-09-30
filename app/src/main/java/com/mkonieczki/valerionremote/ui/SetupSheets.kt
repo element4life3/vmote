@@ -455,7 +455,7 @@ fun SecurityCodeSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SetupSheet(
+internal fun SetupSheet(
     onDismiss: () -> Unit,
     // The scan views grow the sheet to (nearly) the full screen, for the biggest camera picture.
     fillHeight: Boolean = false,
@@ -480,7 +480,7 @@ private fun SetupSheet(
 }
 
 @Composable
-private fun SheetHeading(title: String, body: String) {
+internal fun SheetHeading(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,14 +59,14 @@ private const val AdvancedColorTempColumns = 4
 private const val AdvancedToneMappingColumns = 3
 private const val AdvancedLensColumns = 3
 
-/** One Lens key: icon, its compact short label, its full name (also what TalkBack always gets), and the menu it opens. */
-private data class LensKeySpec(val icon: ImageVector, val shortLabel: String, val fullLabel: String, val command: AwolCommand)
+/** One Lens key: its compact short label, its full name (also what TalkBack always gets), and the lens menu it opens. */
+private data class LensKeySpec(val shortLabel: String, val fullLabel: String, val mode: LensMode)
 
 // Defined once so LensPanel's keys and advancedGroupKeyRows' row count can't drift apart.
 private val LensKeys = listOf(
-    LensKeySpec(KeyIcons.LensShift, shortLabel = "Shift", fullLabel = "Lens Shift", command = AwolCommands.LENS_SHIFT_MENU),
-    LensKeySpec(KeyIcons.Zoom, shortLabel = "Zoom", fullLabel = "Zoom", command = AwolCommands.ZOOM_MENU),
-    LensKeySpec(KeyIcons.Focus, shortLabel = "Focus", fullLabel = "Focus", command = AwolCommands.FOCUS_MENU),
+    LensKeySpec(shortLabel = "Shift", fullLabel = "Lens Shift", mode = LensMode.Shift),
+    LensKeySpec(shortLabel = "Zoom", fullLabel = "Zoom", mode = LensMode.Zoom),
+    LensKeySpec(shortLabel = "Focus", fullLabel = "Focus", mode = LensMode.Focus),
 )
 
 // Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
@@ -110,6 +111,14 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, AdvancedQueries)
     val readings by viewModel.statusValues.collectAsState()
 
+    // The lens panel, open while its projector menu is (see LensPanel.kt). A step's new state is
+    // taken only if its commands were let through — except closing, which always closes.
+    var lens by rememberSaveable(stateSaver = LensPanelSaver) { mutableStateOf<LensPanelState?>(null) }
+    val applyLensStep: (LensStep) -> Unit = { step ->
+        if (viewModel.sendCommands(step.commands) || step.state == null) lens = step.state
+    }
+    lens?.let { LensSheet(it, onStep = applyLensStep, onSend = { commands -> viewModel.sendCommands(commands) }) }
+
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -151,7 +160,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 }
                 // Full-width row under the two columns, same treatment Lens had on Status
                 // (icon + full-name keys), now that Lens lives here instead.
-                LensPanel(viewModel, keyHeight = 104.dp, compact = false)
+                LensPanel(onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
             } else {
                 setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns)
                 setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns)
@@ -171,7 +180,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                             )
                         }
                     }
-                    LensPanel(viewModel, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
+                    LensPanel(onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -241,21 +250,18 @@ private fun SettingPanel(
     }
 }
 
-// Lens moved here from Status. Compact shares the bottom row with Tone mapping (short labels,
-// smaller icon, TalkBack keeps the full name); wide gets its own full-width row (full labels), the
-// same treatment Lens had on Status before the move. Either way it sends the same commands as
-// before via sendCommand, and the "adjust with the D-pad" hint is gone (it was more confusing than
-// helpful once Lens sat next to keys that don't open a menu).
+// Compact shares the bottom row with Tone mapping (short labels, smaller icon, TalkBack keeps the
+// full name); wide gets its own full-width row (full labels). Each key opens the lens panel, which
+// opens the projector's menu and carries the D-pad to work it.
 @Composable
-private fun LensPanel(viewModel: ConnectionViewModel, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
+private fun LensPanel(onOpen: (LensMode) -> Unit, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
     RecessedPanel(modifier = modifier, label = "Lens") {
         Row(horizontalArrangement = Arrangement.spacedBy(if (compact) KeyGridSpacing else 10.dp)) {
             LensKeys.forEach { spec ->
                 LensKey(
-                    spec.icon,
+                    spec.mode.icon,
                     if (compact) spec.shortLabel else spec.fullLabel,
-                    spec.command,
-                    viewModel,
+                    { onOpen(spec.mode) },
                     keyHeight,
                     Modifier.weight(1f),
                     accessibleLabel = spec.fullLabel,
@@ -270,15 +276,14 @@ private fun LensPanel(viewModel: ConnectionViewModel, keyHeight: Dp, compact: Bo
 private fun LensKey(
     icon: ImageVector,
     label: String,
-    command: AwolCommand,
-    viewModel: ConnectionViewModel,
+    onClick: () -> Unit,
     height: Dp,
     modifier: Modifier,
     accessibleLabel: String = label,
     compact: Boolean = false,
 ) {
     RubberKey(
-        onClick = { viewModel.sendCommand(command) },
+        onClick = onClick,
         modifier = modifier.height(height),
         shape = RoundedCornerShape(14.dp),
         // The visible label is short on compact (Shift/Zoom/Focus); TalkBack always gets the full name.

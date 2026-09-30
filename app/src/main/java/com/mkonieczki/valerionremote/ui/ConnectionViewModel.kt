@@ -488,15 +488,31 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun sendCommand(command: AwolCommand) {
         if (holdBackPress()) return
+        viewModelScope.launch { sendKeyCommand(command) }
+    }
+
+    /**
+     * Sends [commands] in order in one coroutine, so they reach the projector in that order, and
+     * stops at the first that fails (the lens panel must not open a menu after a Back that never
+     * arrived). False, and nothing sent, while presses are being held back.
+     */
+    fun sendCommands(commands: List<AwolCommand>): Boolean {
+        if (commands.isEmpty()) return true
+        if (holdBackPress()) return false
         viewModelScope.launch {
-            val name = command.commandName
-            replyRouter.sent(name, SentKind.SETTING)
-            if (!sendOrRecover(command, SentKind.SETTING)) {
-                replyRouter.unsent(name, SentKind.SETTING)
-                // A code problem has its own banner and sheet; "check Wi-Fi" would be wrong.
-                if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
-            }
+            for (command in commands) if (!sendKeyCommand(command)) break
         }
+        return true
+    }
+
+    private suspend fun sendKeyCommand(command: AwolCommand): Boolean {
+        val name = command.commandName
+        replyRouter.sent(name, SentKind.SETTING)
+        if (sendOrRecover(command, SentKind.SETTING)) return true
+        replyRouter.unsent(name, SentKind.SETTING)
+        // A code problem has its own banner and sheet; "check Wi-Fi" would be wrong.
+        if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
+        return false
     }
 
     // A projector's DHCP lease can change while it sits in standby, and nothing about the
