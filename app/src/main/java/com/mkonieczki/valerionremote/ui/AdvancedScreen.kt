@@ -133,7 +133,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 // the two-column block stays top-aligned instead of floating in the middle of
                 // the inner screen.
                 .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
-                .padding(if (wide) 20.dp else AdvancedCompactOuterPadding),
+                .padding(if (wide) WidePadding else AdvancedCompactOuterPadding),
             verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
         ) {
             LuminancePanel(viewModel, readings["LASL"])

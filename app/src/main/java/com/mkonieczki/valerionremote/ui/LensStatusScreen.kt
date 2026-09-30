@@ -145,7 +145,7 @@ private fun WideLensStatusLayout(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(WidePadding),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))

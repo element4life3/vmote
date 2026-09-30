@@ -188,8 +188,11 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             // inner screen, so the groups spread out instead of leaving a dead band at the
             // bottom; still scrolls normally when the content is taller than this.
             .heightIn(min = minHeight)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.SpaceEvenly,
+            .padding(WidePadding),
+        // SpaceBetween, not SpaceEvenly: the display window starts on the same line as the other
+        // tabs' first panels and the rail's first tab (see WidePadding), and the spare height goes
+        // between the groups instead of above the window and below the panels.
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         DisplayCells(
             listOf(

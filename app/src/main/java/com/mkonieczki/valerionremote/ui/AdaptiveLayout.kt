@@ -11,3 +11,8 @@ import androidx.compose.ui.unit.dp
 // together at the same breakpoint. The target device is ~360dp folded and ~674dp unfolded,
 // which sits cleanly on either side of this threshold.
 val WideLayoutMinWidth = 600.dp
+
+// Every wide layout's outer padding. Its top edge is the line the unfolded screen lines up on:
+// each tab's first panel, the projector-off banner and the rail's first tab all start this far
+// below the status bar (see MainTabsScaffold).
+val WidePadding = 20.dp

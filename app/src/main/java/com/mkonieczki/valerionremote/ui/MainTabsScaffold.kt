@@ -20,7 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -86,13 +89,23 @@ fun MainTabsScaffold(
     // captured rather than read inside the lambda below.
     val selectedTint = MaterialTheme.colorScheme.primary
     val unselectedTint = MaterialTheme.colorScheme.onSurfaceVariant
+    // The scaffold's own default, worked out here so the rail/bar choice is known below.
+    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
+    val rail = layoutType == NavigationSuiteType.NavigationRail
+    // Unfolded, the rail's first tab starts on the same line as the tabs' first panels and the
+    // banner (WidePadding below the status bar). The rail already leaves 5dp above its first item's
+    // highlight (its 4dp top padding plus the item's own; measured on the emulator), so the first
+    // item gets the rest. The bottom bar (folded) is left exactly as it was.
+    val firstRailItemPadding = Modifier.padding(top = WidePadding - 5.dp)
 
     NavigationSuiteScaffold(
+        layoutType = layoutType,
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
                 val tint = if (selected) selectedTint else unselectedTint
                 item(
+                    modifier = if (rail && tab == AppTab.entries.first()) firstRailItemPadding else Modifier,
                     selected = selected,
                     onClick = { selectedTab = tab },
                     icon = {
@@ -149,7 +162,9 @@ fun MainTabsScaffold(
                                     BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                            // Unfolded, the banner starts on the same line as the tabs' panels.
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(start = 12.dp, end = 12.dp, top = if (rail) WidePadding else 6.dp, bottom = 6.dp),
                         )
                     }
                 }

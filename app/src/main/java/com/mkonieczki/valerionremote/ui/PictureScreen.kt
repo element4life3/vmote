@@ -84,7 +84,7 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
                 // normally when taller than that); unfolded, the two-column block stays
                 // top-aligned instead of floating in the middle of the inner screen.
                 .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
-                .padding(if (wide) 20.dp else PictureCompactOuterPadding),
+                .padding(if (wide) WidePadding else PictureCompactOuterPadding),
             verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
         ) {
             if (wide) {
