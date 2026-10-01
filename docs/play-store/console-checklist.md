@@ -16,7 +16,7 @@ each against the live form: wording and options change.
 ### Privacy policy
 https://element4life3.github.io/vmote-privacy/
 
-### App access
+### App access (now called "Sign in details")
 "All or some functionality is restricted." VMote needs a Valerion projector on the same Wi-Fi.
 Suggested note for reviewers:
 > VMote is a remote for Valerion projectors and needs one on the same Wi-Fi network. No login or
@@ -57,8 +57,9 @@ Google usage and performance metrics.
     - Processed ephemerally: no
     - Required or optional: **optional** (only when the user uses the camera scan)
     - Purpose: **Analytics**
-  - Check ML Kit's disclosure page on the day you submit. If it lists device or other IDs for
-    text recognition, add **Device or other IDs** with the same answers.
+  - **Device or other IDs → Device or other IDs** (ML Kit's "thin"/Play-services features collect
+    "per-installation identifiers that are not intended to uniquely identify a user or physical
+    device", checked 2026-10-01), with the same answers as Diagnostics.
 - Not collected: location, personal info, financial, health, messages, photos or videos (camera
   frames are processed on-device and never leave the phone), audio, files, calendar, contacts, app
   activity, web browsing.
