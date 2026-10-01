@@ -14,8 +14,9 @@ Unofficial Wi-Fi remote for Valerion projectors, made for foldables.
 
 ## Full description (max 4000)
 
-VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi. It's built
-for foldables: a compact remote on the cover screen, and a full control deck when you unfold.
+<!-- Paste exactly as below: no hard line breaks inside paragraphs. -->
+
+VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi. It's built for foldables: a compact remote on the cover screen, and a full control deck when you unfold.
 
 FIND AND CONNECT
 • Finds your projector on your Wi-Fi automatically, or enter its IP address
@@ -26,13 +27,13 @@ REMOTE
 • Power on from standby, and hold to turn off
 • D-pad, OK, back, home, menu and settings keys
 • Volume and mute
-• Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one lit
+• Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one highlighted
 
 PICTURE AND ADVANCED
-• Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one lit
+• Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, colour temperature and tone mapping
-• Lens shift, zoom and focus
+• Lens shift, zoom and focus, with their own D-pad
 
 STATUS AT A GLANCE
 • Input, signal resolution and frame rate
@@ -44,16 +45,12 @@ MADE FOR FOLDABLES
 • Big, soft-touch keys that are easy to hit without looking
 
 SETUP TIP
-To turn the projector on from standby, VMote needs its MAC address, found on the projector
-under All Settings → System → About → Status. You can type it or scan it with the camera.
-Waking works when the projector is on Wi-Fi.
+To turn the projector on from standby, VMote needs its MAC address, found on the projector under All Settings → System → About → Status. You can type it or scan it with the camera. Waking works when the projector is on Wi-Fi.
 
 PRIVACY
-No accounts, no ads, no analytics. VMote talks only to your projector on your own network. The
-optional camera scan reads the MAC address on your phone, and images are never saved or sent.
+No accounts and no ads. VMote talks only to your projector on your own network. The optional camera scan reads the MAC address on your phone, and images are never saved or sent.
 
-VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.
-Valerion is a trademark of its owner. It is used here only to describe compatibility.
+VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision. Valerion is a trademark of its owner. It is used here only to describe compatibility.
 
 ## Category and tags
 
