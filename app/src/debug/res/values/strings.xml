@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: tells the development install apart from the Play Store one. -->
+<resources>
+    <string name="app_name">VMote Dev</string>
+</resources>
