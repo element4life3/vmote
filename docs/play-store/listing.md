@@ -20,7 +20,7 @@ VMote turns your phone into a remote for your Valerion projector over your home 
 
 FIND AND CONNECT
 • Finds your projector on your Wi-Fi automatically, or enter its IP address
-• Keeps up if the projector's address changes
+• Reconnects automatically if the projector's IP address changes
 • Supports the projector's AWOL Link security code
 
 REMOTE
