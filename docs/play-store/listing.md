@@ -70,4 +70,5 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
 - Phone screenshots (`graphics/screenshots/phone_*.png`, 1080 × 1920, in upload order): remote, picture,
   advanced, lens, status, find. Taken on a Pixel 9 Pro XL emulator and framed, since modern phones are
   taller than Play's 2:1 limit.
-- 7-inch and 10-inch tablet screenshots (`graphics/screenshots/tablet_*.png`, unfolded Fold): remote, advanced
+- 7-inch and 10-inch tablet screenshots (`graphics/screenshots/tablet_*.png`, 1920 × 1080): unfolded Fold
+  remote and advanced, framed 16:9 with captions (Play requires 16:9 or 9:16 screenshots)
