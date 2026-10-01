@@ -10,13 +10,13 @@ VMote: Projector Remote
 
 ## Short description (max 80)
 
-Unofficial Wi-Fi remote for Valerion projectors, made for foldables.
+Unofficial Wi-Fi remote for Valerion projectors: picture modes, lens and status.
 
 ## Full description (max 4000)
 
 <!-- Paste exactly as below: no hard line breaks inside paragraphs. -->
 
-VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi. It's built for foldables: a compact remote on the cover screen, and a full control deck when you unfold.
+VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi, with big, easy-to-hit keys for every control.
 
 FIND AND CONNECT
 • Finds your projector on your Wi-Fi automatically, or enter its IP address
@@ -40,9 +40,9 @@ STATUS AT A GLANCE
 • HDR format, colour depth and colour format
 • Picture mode, laser level, fan speed and temperatures
 
-MADE FOR FOLDABLES
-• Every screen has a layout for the cover screen and one for the unfolded screen
+WORKS ON ANY PHONE, GREAT ON FOLDABLES
 • Big, soft-touch keys that are easy to hit without looking
+• On foldables, a compact remote on the cover screen and a full control deck when you unfold
 
 SETUP TIP
 To turn the projector on from standby, VMote needs its MAC address, found on the projector under All Settings → System → About → Status. You can type it or scan it with the camera. Waking works when the projector is on Wi-Fi.
