@@ -32,12 +32,12 @@ REMOTE
 PICTURE AND ADVANCED
 • Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
 • Laser brightness, enhanced black level, motion enhancement
-• Gamma, colour temperature and tone mapping
+• Gamma, color temperature and tone mapping
 • Lens shift, zoom and focus, with their own D-pad
 
 STATUS AT A GLANCE
 • Input, signal resolution and frame rate
-• HDR format, colour depth and colour format
+• HDR format, color depth and color format
 • Picture mode, laser level, fan speed and temperatures
 
 WORKS ON ANY PHONE, GREAT ON FOLDABLES
