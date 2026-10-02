@@ -1,0 +1,31 @@
+How to join the VMote beta
+
+VMote is a free, unofficial Android remote for Valerion projectors that runs over your home Wi-Fi. It's in a closed beta on Google Play right now. Google requires at least 12 testers to stay in the beta for 14 days before an app can be released publicly, so every tester helps.
+
+WHAT YOU NEED
+- An Android phone or tablet running Android 8.0 or newer (there's no iPhone version)
+- A Valerion projector on the same Wi-Fi network as your phone
+- A Google account. Use the same one for every step below, the one your Play Store uses
+
+STEP 1: JOIN THE TESTER GROUP
+Open https://groups.google.com/g/vmote-testers and tap "Join group". Google only lets members of this group into the beta. The group is only used for access.
+
+STEP 2: OPT IN TO THE BETA
+Open https://play.google.com/apps/testing/com.mkonieczki.vmote and tap "Become a tester".
+If the page says the app isn't available to you, check that you're signed in with the account that joined the group, then wait a few minutes and try again.
+
+STEP 3: INSTALL VMOTE
+On your phone, open https://play.google.com/store/apps/details?id=com.mkonieczki.vmote (or tap "download it on Google Play" on the opt-in page) and install VMote. Search can take a while to show beta apps, so use the link.
+
+STEP 4: CONNECT TO YOUR PROJECTOR
+1. Turn the projector on, then open VMote and tap "Search network". It usually finds the projector in a few seconds. If it doesn't, tap "Know the IP address?" and enter the IP address shown in the projector's network settings.
+2. To turn the projector on from standby with VMote, enter its MAC address once. It's on the projector under All Settings → System → About → Status. You can type it or scan it with the camera. Waking only works when the projector is connected by Wi-Fi, not a network cable.
+3. If you've set an AWOL Link security code on the projector, VMote will ask for it.
+
+PLEASE STAY OPTED IN FOR 14 DAYS
+Keep VMote installed and don't leave the beta for at least 14 days. That's what counts toward Google's requirement. You don't have to use it every day, though real use is the most helpful.
+
+FEEDBACK
+Bug reports, ideas and "this confused me" moments are all welcome. Reply in this thread, email vmote.remote@gmail.com, or use the private feedback option on VMote's Play Store page. Please mention your projector model and phone.
+
+VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.
