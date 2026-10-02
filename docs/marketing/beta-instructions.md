@@ -25,6 +25,13 @@ STEP 4: CONNECT TO YOUR PROJECTOR
 PLEASE STAY OPTED IN FOR 14 DAYS
 Keep VMote installed and don't leave the beta for at least 14 days. That's what counts toward Google's requirement. You don't have to use it every day, though real use is the most helpful.
 
+WHAT I'M WAITING TO HEAR FROM AWOL
+I've emailed AWOL Vision support with a few questions, and some features depend on their answers:
+- The full list of signal codes the projector reports. Once I have it, the Status tab can also show the audio format and color space. For now, VMote only shows the codes I've been able to check on my own projector.
+- Whether Wake-on-Wi-Fi stops working after the projector has been in standby for a long time, and whether there's a setting to keep it on. If you notice VMote can't wake your projector after it's been off overnight, please tell me.
+- Whether a projector connected by network cable can be woken at all. As far as I can tell it can't, so VMote's power-on only works over Wi-Fi.
+I'll post updates here when I hear back.
+
 FEEDBACK
 Bug reports, ideas and "this confused me" moments are all welcome. Reply in this thread, email vmote.remote@gmail.com, or use the private feedback option on VMote's Play Store page. Please mention your projector model and phone.
 
