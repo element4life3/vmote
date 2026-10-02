@@ -11,3 +11,4 @@ local.properties
 .cxx/
 captures/
 .externalNativeBuild/
+.DS_Store
