@@ -16,6 +16,7 @@ If the page says the app isn't available to you, check that you're signed in wit
 
 STEP 3: INSTALL VMOTE
 On your phone, open https://play.google.com/store/apps/details?id=com.mkonieczki.vmote (or tap "download it on Google Play" on the opt-in page) and install VMote. Search can take a while to show beta apps, so use the link.
+If the Play Store says "Item not found", close the Play Store completely and open the link again. It can take a few minutes after opting in. Also check that the Play Store is signed into the same Google account you used in steps 1 and 2 (tap your profile picture at the top right).
 
 STEP 4: CONNECT TO YOUR PROJECTOR
 1. Turn the projector on, then open VMote and tap "Search network". It usually finds the projector in a few seconds. If it doesn't, tap "Know the IP address?" and enter the IP address shown in the projector's network settings.
