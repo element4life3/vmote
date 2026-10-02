@@ -61,10 +61,11 @@ private val LensMode.label: String
  * The lens panel: the projector's lens menu is open while this shows, and this is how you work it
  * (see LensPanel.kt for the rules). [onStep] sends a step's commands and returns whether they were
  * let through; the caller keeps the state. Every way of closing it (Done, swipe, back) goes through
- * [LensPanelState.close], so the projector's menu closes with it.
+ * [LensPanelState.close], so the projector's menu closes with it. [modes] are the mode keys this
+ * projector gets (see lensModesFor).
  */
 @Composable
-fun LensSheet(state: LensPanelState, onStep: (LensStep) -> Unit, onSend: (List<AwolCommand>) -> Unit) {
+fun LensSheet(state: LensPanelState, modes: List<LensMode>, onStep: (LensStep) -> Unit, onSend: (List<AwolCommand>) -> Unit) {
     SetupSheet(onDismiss = { onStep(state.close()) }) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val side = maxWidth >= 520.dp
@@ -86,12 +87,12 @@ fun LensSheet(state: LensPanelState, onStep: (LensStep) -> Unit, onSend: (List<A
             if (side) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     pad()
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { LensControls(state, onStep) }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { LensControls(state, modes, onStep) }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LensHeading(state)
-                    ModeKeys(state, onStep)
+                    ModeKeys(state, modes, onStep)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { pad() }
                     BottomKeys(state, onStep)
                 }
@@ -101,9 +102,9 @@ fun LensSheet(state: LensPanelState, onStep: (LensStep) -> Unit, onSend: (List<A
 }
 
 @Composable
-private fun ColumnScope.LensControls(state: LensPanelState, onStep: (LensStep) -> Unit) {
+private fun ColumnScope.LensControls(state: LensPanelState, modes: List<LensMode>, onStep: (LensStep) -> Unit) {
     LensHeading(state)
-    ModeKeys(state, onStep)
+    ModeKeys(state, modes, onStep)
     BottomKeys(state, onStep)
 }
 
@@ -139,9 +140,9 @@ private fun LensHeadingText(state: LensPanelState) {
 }
 
 @Composable
-private fun ModeKeys(state: LensPanelState, onStep: (LensStep) -> Unit) {
+private fun ModeKeys(state: LensPanelState, modes: List<LensMode>, onStep: (LensStep) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LensMode.entries.forEach { mode ->
+        modes.forEach { mode ->
             RubberKey(
                 onClick = { onStep(state.switchTo(mode)) },
                 modifier = Modifier.weight(1f).height(48.dp),

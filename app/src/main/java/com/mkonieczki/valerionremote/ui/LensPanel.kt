@@ -25,6 +25,17 @@ enum class LensMode(val menu: AwolCommand) {
 
 enum class LensArrow { Up, Down, Left, Right }
 
+// Only the Max has a shiftable lens; the other models in AWOL's %1INF2 list have zoom and focus
+// only (per the user, 2026-10-02). A model not on this list — unknown yet, or one AWOL adds later —
+// keeps every mode: an extra key is better than hiding one it has.
+private val NoShiftModels = setOf("visionmaster plus", "visionmaster plus2", "visionmaster pro", "visionmaster pro2")
+
+/** The lens modes [model] (its %1INF2 name, null until known) can use, in display order. */
+fun lensModesFor(model: String?): List<LensMode> {
+    val key = model?.trim()?.lowercase()?.replace(Regex("\\s+"), " ")
+    return if (key in NoShiftModels) LensMode.entries - LensMode.Shift else LensMode.entries
+}
+
 /** The panel while it's open (so the mode's menu is open on the projector). */
 data class LensPanelState(val mode: LensMode, val zoomPosition: Boolean = false)
 

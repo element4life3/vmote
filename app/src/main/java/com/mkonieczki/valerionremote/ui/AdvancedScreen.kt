@@ -117,7 +117,10 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
     val applyLensStep: (LensStep) -> Unit = { step ->
         if (viewModel.sendCommands(step.commands) || step.state == null) lens = step.state
     }
-    lens?.let { LensSheet(it, onStep = applyLensStep, onSend = { commands -> viewModel.sendCommands(commands) }) }
+    // Which lens keys this model gets (only the Max can shift; see lensModesFor).
+    val model by viewModel.projectorModel.collectAsState()
+    val lensModes = lensModesFor(model)
+    lens?.let { LensSheet(it, lensModes, onStep = applyLensStep, onSend = { commands -> viewModel.sendCommands(commands) }) }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
@@ -160,7 +163,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 }
                 // Full-width row under the two columns, same treatment Lens had on Status
                 // (icon + full-name keys), now that Lens lives here instead.
-                LensPanel(onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
+                LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
             } else {
                 setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns)
                 setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns)
@@ -180,7 +183,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                             )
                         }
                     }
-                    LensPanel(onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
+                    LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -254,10 +257,10 @@ private fun SettingPanel(
 // full name); wide gets its own full-width row (full labels). Each key opens the lens panel, which
 // opens the projector's menu and carries the D-pad to work it.
 @Composable
-private fun LensPanel(onOpen: (LensMode) -> Unit, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
+private fun LensPanel(modes: List<LensMode>, onOpen: (LensMode) -> Unit, keyHeight: Dp, compact: Boolean, modifier: Modifier = Modifier) {
     RecessedPanel(modifier = modifier, label = "Lens") {
         Row(horizontalArrangement = Arrangement.spacedBy(if (compact) KeyGridSpacing else 10.dp)) {
-            LensKeys.forEach { spec ->
+            LensKeys.filter { it.mode in modes }.forEach { spec ->
                 LensKey(
                     spec.mode.icon,
                     if (compact) spec.shortLabel else spec.fullLabel,

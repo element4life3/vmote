@@ -33,7 +33,7 @@ PICTURE AND ADVANCED
 • Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
-• Lens shift, zoom and focus, with their own D-pad
+• Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
 STATUS AT A GLANCE
 • Input, signal resolution and frame rate

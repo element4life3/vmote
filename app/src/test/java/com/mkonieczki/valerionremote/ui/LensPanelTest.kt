@@ -99,4 +99,30 @@ class LensPanelTest {
         assertNull(LensPanelState(LensMode.Shift).note)
         assertNull(LensPanelState(LensMode.Focus).note)
     }
+
+    @Test
+    fun `models without a shiftable lens get zoom and focus only`() {
+        listOf("VisionMaster Plus", "VisionMaster Plus2", "VisionMaster Pro", "VisionMaster Pro2").forEach { model ->
+            assertEquals(model, listOf(LensMode.Zoom, LensMode.Focus), lensModesFor(model))
+        }
+    }
+
+    @Test
+    fun `the Max gets all three lens modes`() {
+        assertEquals(LensMode.entries, lensModesFor("VisionMaster Max"))
+    }
+
+    @Test
+    fun `an unknown or future model keeps every lens mode rather than hide one it may have`() {
+        assertEquals(LensMode.entries, lensModesFor(null))
+        assertEquals(LensMode.entries, lensModesFor(""))
+        assertEquals(LensMode.entries, lensModesFor("VisionMaster Max2"))
+        assertEquals(LensMode.entries, lensModesFor("VisionMaster Pro3"))
+    }
+
+    @Test
+    fun `model matching ignores case and surrounding spaces`() {
+        assertEquals(listOf(LensMode.Zoom, LensMode.Focus), lensModesFor("  visionmaster PRO2 "))
+        assertEquals(listOf(LensMode.Zoom, LensMode.Focus), lensModesFor("VisionMaster  Plus"))
+    }
 }
