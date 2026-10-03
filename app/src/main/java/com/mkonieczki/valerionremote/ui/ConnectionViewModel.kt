@@ -678,6 +678,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     /** The power key held while the projector is on: standby. */
     fun powerOff() = sendCommand(AwolCommands.POWER_STANDBY)
 
+    /** A tap on a setting the playing format locks: say why instead of sending (see AdvancedLocks.kt). */
+    fun showLockedSetting(reason: String) {
+        showMessage(reason)
+    }
+
     /** The power key only tapped while the projector is on: say how to turn it off. */
     fun showHoldToTurnOffHint() {
         _messages.tryEmit(holdToTurnOffMessage)

@@ -11,8 +11,8 @@ android {
         applicationId = "com.mkonieczki.vmote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // The Play upload key lives outside the repo: its path and passwords come from

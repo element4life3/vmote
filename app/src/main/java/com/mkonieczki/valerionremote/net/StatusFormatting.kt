@@ -68,6 +68,14 @@ private val COLOUR_FORMATS = mapOf("0" to "4:2:0", "1" to "4:2:2", "2" to "4:4:4
 private const val DOLBY_VISION = "4"
 private const val YCBCR_422 = "1"
 
+/** The playing format's name ("SDR", "HDR10", ...) from a %3SINF reply; null with no signal or an unmeasured code. */
+internal fun hdrFormatName(raw: String?): String? {
+    if (raw == null) return null
+    val fields = raw.trim().split(Regex("\\s+"))
+    if (fields.size < 6 || formatSignalInfo(raw) == "No signal") return null
+    return HDR_FORMATS[fields[4]]
+}
+
 /**
  * The picture's format from a %3SINF reply, e.g. "3840*2160p@24Hz 6 3 2 1 2" -> "HDR10 · 12-bit ·
  * 4:4:4"; null with nothing playing. Dolby Vision is named alone: over HDMI it travels inside an

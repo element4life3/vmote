@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -25,7 +26,9 @@ import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
+import com.mkonieczki.valerionremote.net.LockableSetting
 import com.mkonieczki.valerionremote.net.isActive
+import com.mkonieczki.valerionremote.net.lockReason
 import com.mkonieczki.valerionremote.net.steppedLuminance
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
@@ -42,6 +45,8 @@ import kotlinx.coroutines.delay
 // POWR first: see RemoteScreen's queries.
 private val AdvancedQueries = listOf(
     AwolCommands.POWER_QUERY,
+    // Early, so locked rows (Gamma, Tone mapping) show as soon as the tab opens (see AdvancedLocks.kt).
+    AwolCommands.SIGNAL_INFO_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
     AwolCommands.MOTION_ENHANCEMENT_QUERY,
@@ -132,8 +137,10 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
             optionKeyHeight(maxHeight.value, AdvancedCompactFixedHeight, AdvancedCompactKeyRows).dp
         }
         val labelSize = if (wide) 13.sp else optionKeyLabelSize(keyHeight.value).sp
-        val setting: @Composable (String, List<AwolCommand>, Int) -> Unit = { title, options, columns ->
-            SettingPanel(viewModel, title, options, columns, readings, keyHeight, labelSize)
+        val gammaLock = lockReason(LockableSetting.Gamma, readings["SINF"])
+        val toneMappingLock = lockReason(LockableSetting.ToneMapping, readings["SINF"])
+        val setting: @Composable (String, List<AwolCommand>, Int, String?) -> Unit = { title, options, columns, lock ->
+            LockablePanel(viewModel, title, options, columns, readings, keyHeight, labelSize, lock)
         }
         val scrollState = rememberScrollState()
         Column(
@@ -152,37 +159,27 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns)
-                        setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns)
+                        setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns, null)
+                        setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns, null)
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns)
-                        setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns)
-                        setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns)
+                        setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns, gammaLock)
+                        setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns, toneMappingLock)
+                        setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns, null)
                     }
                 }
                 // Full-width row under the two columns, same treatment Lens had on Status
                 // (icon + full-name keys), now that Lens lives here instead.
                 LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
             } else {
-                setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns)
-                setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns)
-                setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns)
-                setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns)
+                setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns, null)
+                setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns, null)
+                setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns, gammaLock)
+                setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns, null)
                 // Tone mapping and Lens share the last row, half-width each.
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RecessedPanel(modifier = Modifier.weight(1f), label = "Tone mapping") {
-                        KeyGrid(AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, columns = AdvancedToneMappingColumns) { command, keyModifier ->
-                            TextKey(
-                                command.label,
-                                { viewModel.sendSetting(command) },
-                                keyModifier,
-                                active = isActive(command, readings),
-                                height = keyHeight,
-                                fontSize = labelSize,
-                            )
-                        }
-                    }
+                    LockablePanel(viewModel, "Tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns,
+                        readings, keyHeight, labelSize, toneMappingLock, Modifier.weight(1f))
                     LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
                 }
             }
@@ -229,8 +226,16 @@ private fun LuminancePanel(viewModel: ConnectionViewModel, reading: String?) {
     }
 }
 
+
+// How much a locked row's keys fade: still readable, clearly not in use.
+private const val LockedKeyAlpha = 0.32f
+
+// A row of setting keys. When the playing format locks it ([lock] is the reason, see
+// AdvancedLocks.kt), the keys fade and highlight nothing, the label says "Locked" (short, so the
+// half-width Tone mapping panel never grows a second label line), and a tap shows [lock] instead
+// of sending a command the projector would refuse.
 @Composable
-private fun SettingPanel(
+private fun LockablePanel(
     viewModel: ConnectionViewModel,
     title: String,
     options: List<AwolCommand>,
@@ -238,14 +243,16 @@ private fun SettingPanel(
     readings: Map<String, String>,
     keyHeight: Dp,
     labelSize: TextUnit,
+    lock: String?,
+    modifier: Modifier = Modifier,
 ) {
-    RecessedPanel(label = title) {
+    RecessedPanel(modifier = modifier, label = title, tag = lock?.let { "Locked" }) {
         KeyGrid(options, columns = columns) { command, keyModifier ->
             TextKey(
                 command.label,
-                { viewModel.sendSetting(command) },
-                keyModifier,
-                active = isActive(command, readings),
+                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(command) },
+                if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                active = lock == null && isActive(command, readings),
                 height = keyHeight,
                 fontSize = labelSize,
             )
