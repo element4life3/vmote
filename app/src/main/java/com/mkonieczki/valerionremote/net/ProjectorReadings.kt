@@ -53,6 +53,20 @@ fun pictureGroupOf(pictureMode: String?, signalInfo: String?): PictureGroup? {
     return if (hdrFormat == HDR_FORMAT_DOLBY_VISION) PictureGroup.DOLBY_VISION else null
 }
 
+// %1AVMT's "muted" reply (20 is unmuted). Verified on a Visionmaster Max, including mutes made with
+// the projector's own remote.
+private const val MUTED = "21"
+
+/**
+ * Whether the Sound key shows muted: the state a tap just asked for ([pending], until the
+ * projector confirms it or a while passes), else the projector's %1AVMT reading. With no
+ * reading yet it shows sound on, so a tap mutes, as the old rocker's top half did.
+ */
+fun shownMuted(reading: String?, pending: Boolean?): Boolean = pending ?: (reading == MUTED)
+
+/** What a tap on the Sound key sends: the opposite of what it shows. */
+fun muteToggle(shownMuted: Boolean): AwolCommand = if (shownMuted) AwolCommands.MUTE_OFF else AwolCommands.MUTE_ON
+
 const val LASER_LUMINANCE_MAX = 10
 
 /**

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,12 +24,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.MinTouchTarget
 import com.mkonieczki.valerionremote.ui.theme.KeyBottom
 import com.mkonieczki.valerionremote.ui.theme.KeyTop
+import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInk
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
@@ -92,5 +100,71 @@ private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = OnInk, modifier = Modifier.size(22.dp))
+    }
+}
+
+/**
+ * A one-piece pill the size of a [Rocker], for an on/off key (Sound): [icon] sits where the
+ * rocker's top key does, [label] lines up with the rocker's label, and [state] sits right under
+ * it. [on] lights the icon, both words and the outline orange. TalkBack reads [description] (what
+ * a tap does) and [state].
+ */
+@Composable
+fun TogglePill(
+    icon: ImageVector,
+    label: String,
+    state: String,
+    on: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = 56.dp,
+    height: Dp = 108.dp,
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
+    val dimmed = LocalKeysDimmed.current
+    val press = rememberKeyPress()
+    val haptics = LocalHapticFeedback.current
+    val tint = if (on) LampOrange else OnInk
+    val wordTint = if (on) LampOrange else OnInkVariant
+    val edge = if (on) {
+        Brush.verticalGradient(listOf(LampOrange, LampOrange))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))
+    }
+    Column(
+        modifier = modifier
+            .width(width)
+            .height(halfHeight * 2 + RockerLabelHeight)
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
+            .shadow(6.dp, shape)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(KeyTop, KeyBottom)))
+            .border(if (on) 1.5.dp else 1.dp, edge, shape)
+            .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
+            .semantics {
+                contentDescription = description
+                stateDescription = state
+                role = Role.Button
+            }
+            .keyClickable(press, haptics, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = Modifier.height(halfHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+            color = wordTint,
+            modifier = Modifier.height(RockerLabelHeight).wrapContentHeight(Alignment.CenterVertically).clearAndSetSemantics {},
+        )
+        Text(
+            state,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.2.sp),
+            color = wordTint,
+            modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {},
+        )
     }
 }

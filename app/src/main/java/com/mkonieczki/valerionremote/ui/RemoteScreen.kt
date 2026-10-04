@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -39,15 +40,17 @@ import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.isActive
+import com.mkonieczki.valerionremote.net.muteToggle
 import com.mkonieczki.valerionremote.net.pictureGroupOf
+import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.LampOrange
 import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
 // POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
 // the first query of a round decides whether the projector answered at all.
-// Folded, only the input keys light up, so only the input is read (besides power).
-private val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY)
+// Folded, only the input keys and the Sound key light up, so only those are read (besides power).
+private val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.MUTE_QUERY)
 private val UnfoldedRemoteQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
@@ -55,6 +58,7 @@ private val UnfoldedRemoteQueries = listOf(
     AwolCommands.PICTURE_MODE_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
+    AwolCommands.MUTE_QUERY,
 )
 
 // "Home Screen", not "Home": the round Home key below is the remote's HOME button, and two
@@ -165,7 +169,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
                 val rockerWidth = (RemoteFullRockerWidth * scale).dp
                 val rockerHeight = RemoteRockerHeight.at(scale).dp
                 VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
-                SoundRocker(viewModel, width = rockerWidth, height = rockerHeight)
+                SoundToggle(viewModel, readings, width = rockerWidth, height = rockerHeight)
             }
         }
         // A hint that there's more below on short screens where the compact layout still has to
@@ -213,7 +217,7 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
         ) {
             VolumeRocker(viewModel, height = 124.dp)
             NavigationPad(viewModel, diameter = 220.dp)
-            SoundRocker(viewModel, height = 124.dp)
+            SoundToggle(viewModel, readings, height = 124.dp)
         }
         NavKeys(viewModel, size = 52.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -426,16 +430,34 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp =
     )
 }
 
-// Mute and Unmute stay separate (top and bottom of the rocker) rather than one toggle: nothing
-// reads the projector's mute state, so a toggle would have to guess.
+// How long a tapped mute state is shown before falling back to the projector's reading.
+private const val PENDING_MUTE_MS = 2_000L
+
+// One key that mutes or unmutes, showing the projector's %1AVMT state (also when muted with the
+// projector's own remote). A tap shows its new state at once; if the projector refuses it, the
+// reading takes over again after a moment (see shownMuted).
 @Composable
-private fun SoundRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp = 56.dp) {
-    Rocker(
+private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, String>, height: Dp, width: Dp = 56.dp) {
+    val reading = readings["AVMT"]
+    var pending by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(reading) { if (pending != null && shownMuted(reading, null) == pending) pending = null }
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            delay(PENDING_MUTE_MS)
+            pending = null
+        }
+    }
+    val muted = shownMuted(reading, pending)
+    TogglePill(
+        icon = if (muted) KeyIcons.Mute else KeyIcons.Unmute,
         label = "SOUND",
-        topIcon = KeyIcons.Mute, topDescription = "Mute",
-        onTop = { viewModel.sendCommand(AwolCommands.MUTE_ON) },
-        bottomIcon = KeyIcons.Unmute, bottomDescription = "Unmute",
-        onBottom = { viewModel.sendCommand(AwolCommands.MUTE_OFF) },
+        state = if (muted) "MUTED" else "ON",
+        on = muted,
+        description = if (muted) "Unmute" else "Mute",
+        onClick = {
+            viewModel.sendSetting(muteToggle(muted))
+            pending = !muted
+        },
         width = width,
         height = height,
     )
