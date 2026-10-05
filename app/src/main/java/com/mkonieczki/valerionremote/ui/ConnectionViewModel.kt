@@ -1025,8 +1025,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */
-    fun sendSetting(command: AwolCommand) {
-        if (holdBackPress()) return
+    /** True if the press was let through (not held back because nothing would answer), like [sendCommands]. */
+    fun sendSetting(command: AwolCommand): Boolean {
+        if (holdBackPress()) return false
         viewModelScope.launch {
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
@@ -1037,5 +1038,6 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             }
             quietQuery(command.query)
         }
+        return true
     }
 }

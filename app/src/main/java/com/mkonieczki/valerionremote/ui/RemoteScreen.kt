@@ -454,10 +454,9 @@ private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, St
         state = if (muted) "MUTED" else "ON",
         on = muted,
         description = if (muted) "Unmute" else "Mute",
-        onClick = {
-            viewModel.sendSetting(muteToggle(muted))
-            pending = !muted
-        },
+        // Only a press that was let through shows its new state: with the projector off or out of
+        // reach, nothing was sent, so the key keeps showing the projector's last reading.
+        onClick = { if (viewModel.sendSetting(muteToggle(muted))) pending = !muted },
         width = width,
         height = height,
     )
