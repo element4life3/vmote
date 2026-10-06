@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
@@ -36,6 +37,9 @@ import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
 import com.mkonieczki.valerionremote.ui.theme.VMote
 import com.mkonieczki.valerionremote.ui.theme.VMotePalette
+
+// Row padding for the Connection and About boxes in the compact layout (default is 8dp).
+private val CompactRowPadding = 5.dp
 
 @Composable
 fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
@@ -60,11 +64,13 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    // Tighter spacing throughout so all three boxes fit the Fold's cover screen
+                    // without scrolling while the projector is on.
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ConnectionCard(viewModel, connectedIpAddress)
-                    ThemePanel(selected, viewModel::selectTheme)
-                    AboutPanel(viewModel)
+                    ConnectionCard(viewModel, connectedIpAddress, rowPadding = CompactRowPadding)
+                    ThemePanel(selected, viewModel::selectTheme, compact = true)
+                    AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
             }
         }
@@ -72,7 +78,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
 }
 
 @Composable
-private fun AboutPanel(viewModel: ConnectionViewModel) {
+private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val context = LocalContext.current
     val colors = VMote.colors
     val availability by viewModel.availability.collectAsState()
@@ -92,6 +98,7 @@ private fun AboutPanel(viewModel: ConnectionViewModel) {
                 DisplayItem("VMote version", version),
                 DisplayItem("Projector firmware", firmwareText(firmware)),
             ),
+            rowPadding = rowPadding,
         )
         // Neither key is a projector command, so neither dims (see SettingsScreen).
         CompositionLocalProvider(LocalKeysDimmed provides false) {
@@ -156,13 +163,18 @@ private fun Context.tryStart(intent: Intent): Boolean = try {
 }
 
 @Composable
-private fun ThemePanel(selected: AppTheme, onSelect: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
+private fun ThemePanel(
+    selected: AppTheme,
+    onSelect: (AppTheme) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     RecessedPanel(modifier = modifier, label = "Theme") {
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AppTheme.entries.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { theme ->
-                        ThemeTile(theme, theme == selected, { onSelect(theme) }, Modifier.weight(1f))
+                        ThemeTile(theme, theme == selected, { onSelect(theme) }, Modifier.weight(1f), compact)
                     }
                 }
             }
@@ -173,7 +185,13 @@ private fun ThemePanel(selected: AppTheme, onSelect: (AppTheme) -> Unit, modifie
 // A tile drawn in its own theme's colors (so each previews itself), outlined in the *current*
 // theme's accent when selected.
 @Composable
-private fun ThemeTile(theme: AppTheme, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ThemeTile(
+    theme: AppTheme,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     val p = theme.palette
     val current = VMote.colors
     val shape = RoundedCornerShape(12.dp)
@@ -184,7 +202,8 @@ private fun ThemeTile(theme: AppTheme, selected: Boolean, onClick: () -> Unit, m
             .border(if (selected) 2.dp else 1.dp, if (selected) current.accent else p.outlineVariant, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             // More room above than below: the power key sits high in the art and must stay clear of the border.
-            .padding(top = 14.dp, bottom = 10.dp),
+            // Compact trims 4dp each side so the tab fits the Fold's cover screen with the projector on.
+            .padding(top = if (compact) 10.dp else 14.dp, bottom = if (compact) 6.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -272,6 +291,7 @@ private fun ConnectionCard(
     viewModel: ConnectionViewModel,
     connectedIpAddress: String,
     modifier: Modifier = Modifier,
+    rowPadding: Dp = 8.dp,
 ) {
     val colors = VMote.colors
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
@@ -293,6 +313,7 @@ private fun ConnectionCard(
                 DisplayItem("MAC address", wakeMacAddress ?: "Not set"),
                 DisplayItem("Security code", if (securityCodeSaved) "Saved" else "None"),
             ),
+            rowPadding = rowPadding,
         )
         // Disconnect, the MAC and the security code aren't projector commands — they work while
         // off (design.md), and they are how the MAC and security code get changed, so these keys
