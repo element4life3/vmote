@@ -322,12 +322,17 @@ private fun ConnectionCard(
     val hasReplied by viewModel.hasReplied.collectAsState()
 
     RecessedPanel(modifier = modifier, label = "Connection") {
-        Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "Connected to $connectedIpAddress",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = PanelPadding + 1.dp), // Align with MAC address inside DisplayRows
+        )
         if (!hasReplied) {
             Text(
                 "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = PanelPadding + 1.dp), // Align with MAC address inside DisplayRows
             )
         }
         DisplayRows(
