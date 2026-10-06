@@ -85,12 +85,11 @@ private fun CompactLensStatusLayout(
     minHeight: Dp,
 ) {
     // The readout's rows tighten (statusRowPadding) so the tab fits the cover screen without
-    // scrolling, banner or not: measure the rest and the readout's unpadded height, then share
+    // scrolling, banner or not: measure the readout's unpadded height (its title included), then share
     // out what's left. Converges in one step — the unpadded height doesn't depend on the padding
     // (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
     // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
     val density = LocalDensity.current
-    var labelHeight by remember { mutableStateOf(0.dp) }
     var rowsNatural by remember { mutableStateOf(0.dp) }
     // The first frame can only guess the padding (nothing's measured yet), so it's drawn
     // transparent; the second, with the real padding, is the first one seen. Without this the
@@ -98,10 +97,11 @@ private fun CompactLensStatusLayout(
     // out with — not from a flag set during layout, which the same frame's draw already sees.
     val measured = rowsNatural > 0.dp
     val outerPadding = 16.dp
-    val labelGap = 10.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
-        otherContentDp = (labelHeight + labelGap).value,
+        // Nothing else on the tab: the title sits inside the readout, so it's part of the measured
+        // height (a fixed-height row, unaffected by the padding) and counts as "natural".
+        otherContentDp = 0f,
         rowsNaturalDp = rowsNatural.value,
         rowCount = STATUS_LABELS.size,
     ).dp
@@ -112,12 +112,7 @@ private fun CompactLensStatusLayout(
             .heightIn(min = minHeight)
             .graphicsLayer { alpha = if (measured) 1f else 0f }
             .padding(outerPadding),
-        // The label stays right above its readout, like the wide layout: with just two children,
-        // spreading them evenly left the label floating in a gap. statusRowPadding already uses up
-        // the spare height, so nothing is left over to spread.
-        verticalArrangement = Arrangement.spacedBy(labelGap),
     ) {
-        PanelLabel("Status", Modifier.onSizeChanged { labelHeight = with(density) { it.height.toDp() } })
         StatusDisplay(
             statusValues,
             rowPadding = rowPadding,
@@ -135,9 +130,7 @@ private fun WideLensStatusLayout(statusValues: Map<String, String>) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(WidePadding),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PanelLabel("Status")
         StatusDisplay(statusValues, rowPadding = 14.dp)
     }
 }
@@ -148,5 +141,6 @@ private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp, mod
         STATUS_LABELS.map { (code, label) -> DisplayItem(label, statusValues.shown(code)) },
         modifier = modifier,
         rowPadding = rowPadding,
+        label = "Status",
     )
 }

@@ -190,11 +190,15 @@ fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
     }
 }
 
-/** The Status readout: label on the left, glowing value on the right, one row each. */
+/**
+ * The Status readout: label on the left, glowing value on the right, one row each. [label] is the
+ * panel's title inside the well, like every other panel; leave it out when the rows already sit
+ * inside a titled panel.
+ */
 @Composable
-fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadding: Dp = 8.dp) {
+fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadding: Dp = 8.dp, label: String? = null) {
     val colors = VMote.colors
-    RecessedPanel(modifier = modifier) {
+    RecessedPanel(modifier = modifier, label = label) {
         items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = colors.container)
             Row(
