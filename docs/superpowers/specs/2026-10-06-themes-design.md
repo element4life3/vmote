@@ -120,6 +120,22 @@ switches between them. The user installs it on the Fold 6 and checks:
 
 The answers decide "always tied to the theme" versus "optional switch", and confirm the shortcut-preserving name trick.
 
+### Icon test result (2026-10-06)
+
+Tested on the user's Galaxy Z Fold 6 (One UI launcher) with a two-icon test build, and on the emulator (Pixel launcher):
+
+1. Updating from a build where `.MainActivity` was the activity to one where it is an alias: the existing home-screen
+   shortcut still opened the app. ✅
+2. Swapping on leaving the app: the icon changed in about a second. On One UI the home-screen shortcut **stayed** and took
+   the new icon. On the Pixel launcher (emulator) the shortcut to the disabled entry was **removed** from the home screen.
+3. The app kept running through the swap (same process); no restart.
+4. Folding with the app open: the cover screen locked rather than continuing the app, so the activity really stopped and the
+   icon swapped while the user wasn't looking (`isChangingConfigurations` is false then). Acceptable: it only happens when
+   the app is out of view.
+
+**Decision (user, 2026-10-06): always tied to the theme, no switch** — accepting that on some non-Samsung launchers a
+home-screen shortcut is removed once when the theme (and so the icon) changes; the app stays in the app drawer.
+
 ## Testing
 
 - **Unit tests:** every theme defines every color; the order is Cinema, Midnight, Forest, Crimson,
