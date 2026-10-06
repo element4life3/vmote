@@ -98,9 +98,10 @@ private fun CompactLensStatusLayout(
     // out with — not from a flag set during layout, which the same frame's draw already sees.
     val measured = rowsNatural > 0.dp
     val outerPadding = 16.dp
+    val labelGap = 10.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
-        otherContentDp = labelHeight.value,
+        otherContentDp = (labelHeight + labelGap).value,
         rowsNaturalDp = rowsNatural.value,
         rowCount = STATUS_LABELS.size,
     ).dp
@@ -111,8 +112,10 @@ private fun CompactLensStatusLayout(
             .heightIn(min = minHeight)
             .graphicsLayer { alpha = if (measured) 1f else 0f }
             .padding(outerPadding),
-        // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
-        verticalArrangement = Arrangement.SpaceEvenly,
+        // The label stays right above its readout, like the wide layout: with just two children,
+        // spreading them evenly left the label floating in a gap. statusRowPadding already uses up
+        // the spare height, so nothing is left over to spread.
+        verticalArrangement = Arrangement.spacedBy(labelGap),
     ) {
         PanelLabel("Status", Modifier.onSizeChanged { labelHeight = with(density) { it.height.toDp() } })
         StatusDisplay(
