@@ -51,9 +51,7 @@ import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
-import com.mkonieczki.valerionremote.ui.theme.RecessWell
+import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 
 /** The MAC sheet's wording for why it's open. */
@@ -248,6 +246,7 @@ private fun ColumnScope.ScanView(
     onReaderUnavailable: () -> Unit,
     onTypeInstead: () -> Unit,
 ) {
+    val colors = VMote.colors
     val stabilizer = remember { MacScanStabilizer() }
     var slow by remember { mutableStateOf(false) }
     var sawUnlabelled by remember { mutableStateOf(false) }
@@ -284,7 +283,7 @@ private fun ColumnScope.ScanView(
                 .align(Alignment.Center)
                 .fillMaxWidth(0.76f)
                 .fillMaxHeight(0.22f)
-                .border(2.5.dp, LampOrange, RoundedCornerShape(12.dp)),
+                .border(2.5.dp, colors.accent, RoundedCornerShape(12.dp)),
         )
         Text(
             scanHintText(scanHint(slow, sawUnlabelled)),
@@ -327,24 +326,25 @@ private fun ColumnScope.BlockedView(
     onKey: () -> Unit,
     onTypeInstead: () -> Unit,
 ) {
+    val colors = VMote.colors
     SheetHeading(SCAN_TITLE, SCAN_BODY)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
             .clip(RoundedCornerShape(18.dp))
-            .background(RecessWell)
+            .background(colors.recessWell)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
         Box(
-            modifier = Modifier.size(54.dp).clip(CircleShape).background(LampOrange.copy(alpha = 0.2f)),
+            modifier = Modifier.size(54.dp).clip(CircleShape).background(colors.accent.copy(alpha = 0.2f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = LampOrange, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(26.dp))
         }
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = OnInkVariant, textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
         RubberKey(
             onClick = onKey,
             modifier = Modifier.fillMaxWidth(0.8f).height(50.dp),
@@ -359,22 +359,24 @@ private fun ColumnScope.BlockedView(
 
 @Composable
 private fun ScannedNote() {
+    val colors = VMote.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(KeyIcons.Check, contentDescription = null, tint = LampOrange, modifier = Modifier.size(16.dp))
-        Text(SCANNED_NOTE, style = MaterialTheme.typography.bodySmall, color = LampOrange)
+        Icon(KeyIcons.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(16.dp))
+        Text(SCANNED_NOTE, style = MaterialTheme.typography.bodySmall, color = colors.accent)
     }
 }
 
 // A full-width key: the sheet's secondary actions (Scan, Type it instead, Scan again).
 @Composable
 private fun WideKey(label: String, onClick: () -> Unit, icon: ImageVector? = null) {
+    val colors = VMote.colors
     RubberKey(onClick = onClick, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
         Row(
             modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = LampOrange, modifier = Modifier.size(20.dp))
+            if (icon != null) Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
             Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
@@ -404,6 +406,7 @@ fun SecurityCodeSheet(
     onSubmit: (String) -> Unit,
     onRemove: (() -> Unit)?,
 ) {
+    val colors = VMote.colors
     var input by rememberSaveable { mutableStateOf("") }
     var shown by rememberSaveable { mutableStateOf(false) }
     // The error shows until the user starts typing a new code.
@@ -431,7 +434,7 @@ fun SecurityCodeSheet(
                     Icon(
                         if (shown) KeyIcons.EyeOff else KeyIcons.Eye,
                         contentDescription = if (shown) "Hide code" else "Show code",
-                        tint = OnInkVariant,
+                        tint = colors.onSurfaceVariant,
                     )
                 }
             },
@@ -490,19 +493,20 @@ internal fun SheetHeading(title: String, body: String) {
 // The recessed "where to find it" note: an info dot, a small heading and the menu path.
 @Composable
 private fun WhereToFind(heading: String, path: String, note: String? = null) {
+    val colors = VMote.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(RecessWell)
+            .background(colors.recessWell)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(LampOrange.copy(alpha = 0.2f)),
+            modifier = Modifier.size(28.dp).clip(CircleShape).background(colors.accent.copy(alpha = 0.2f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(KeyIcons.Info, contentDescription = null, tint = LampOrange, modifier = Modifier.size(16.dp))
+            Icon(KeyIcons.Info, contentDescription = null, tint = colors.accent, modifier = Modifier.size(16.dp))
         }
         Column {
             PanelLabel(heading)
@@ -511,7 +515,7 @@ private fun WhereToFind(heading: String, path: String, note: String? = null) {
                 Text(
                     note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = OnInkVariant,
+                    color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }

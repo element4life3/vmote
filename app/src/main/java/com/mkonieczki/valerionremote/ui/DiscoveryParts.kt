@@ -47,8 +47,7 @@ import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
+import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -73,11 +72,11 @@ private const val DiscGlyphScale = 0.93f * 1.35f
 
 // The orange, shaded disc the projector sits on — the power key's face, so the search screen
 // matches the app icon: its gradient, a sheen over the top half, and a light rim fading down.
-private fun Modifier.projectorDisc(dimmed: Boolean): Modifier {
+private fun Modifier.projectorDisc(dimmed: Boolean, top: Color, bottom: Color): Modifier {
     val alpha = if (dimmed) 0.6f else 1f
     return this
         .clip(CircleShape)
-        .background(Brush.verticalGradient(listOf(PowerKeyTop.copy(alpha = alpha), PowerKeyBottom.copy(alpha = alpha))))
+        .background(Brush.verticalGradient(listOf(top.copy(alpha = alpha), bottom.copy(alpha = alpha))))
         .drawBehind {
             drawRect(
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f * alpha), Color.Transparent), endY = size.height * 0.33f)
@@ -108,6 +107,7 @@ fun ProjectorCore(
     dimmed: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val colors = VMote.colors
     val glow = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
@@ -129,7 +129,7 @@ fun ProjectorCore(
                     Modifier
                 }
             )
-            .projectorDisc(dimmed),
+            .projectorDisc(dimmed, colors.powerKeyTop, colors.powerKeyBottom),
         contentAlignment = Alignment.Center
     ) {
         DiscGlyph(discDiameter = diameter, dimmed = dimmed)
@@ -194,6 +194,7 @@ fun ProjectorRadar(
 // One found projector, as a rubber key: tap it to connect.
 @Composable
 fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
+    val colors = VMote.colors
     RubberKey(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
@@ -206,7 +207,7 @@ fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .projectorDisc(dimmed = false),
+                    .projectorDisc(dimmed = false, top = colors.powerKeyTop, bottom = colors.powerKeyBottom),
                 contentAlignment = Alignment.Center
             ) {
                 DiscGlyph(discDiameter = 40.dp, dimmed = false)

@@ -32,7 +32,7 @@ import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.RoundIconKey
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.Apricot
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /** Keeps the open panel (and so its projector menu) across folding and unfolding. */
 val LensPanelSaver: Saver<LensPanelState?, Any> = Saver(
@@ -132,15 +132,16 @@ private fun LensHeading(state: LensPanelState) {
     }
 }
 
-// SheetHeading's look, with the note (if any) run on after the instruction in Apricot.
+// SheetHeading's look, with the note (if any) run on after the instruction in the secondary color.
 @Composable
 private fun LensHeadingText(state: LensPanelState) {
+    val colors = VMote.colors
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(
             buildAnnotatedString {
                 append(state.instruction)
-                state.note?.let { note -> withStyle(SpanStyle(color = Apricot)) { append(" "); append(note) } }
+                state.note?.let { note -> withStyle(SpanStyle(color = colors.secondary)) { append(" "); append(note) } }
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

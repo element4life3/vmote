@@ -23,9 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mkonieczki.valerionremote.ui.theme.DPadEdge
-import com.mkonieczki.valerionremote.ui.theme.KeyTop
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /** The round navigation pad: four orange arrow zones around a raised OK key. */
 @Composable
@@ -45,6 +43,7 @@ fun DPad(
     // When set, the arrows repeat while held (onUp etc. fire on press, this on release); see KeyRepeater.
     onArrowRelease: (() -> Unit)? = null,
 ) {
+    val colors = VMote.colors
     val arrow = (diameter * 0.27f).coerceAtLeast(48.dp)
     val inset = diameter * 0.02f
     // Dims the whole disc (backdrop, arrows and OK together) as one group, matching the mockup —
@@ -60,7 +59,7 @@ fun DPad(
                 // Lit from slightly above centre, like the mockup's rubber disc.
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(KeyTop, DPadEdge),
+                        listOf(colors.keyTop, colors.dPadEdge),
                         center = Offset(size.width / 2, size.height * 0.35f),
                         radius = size.minDimension * 0.7f,
                     )
@@ -84,16 +83,17 @@ fun DPad(
 
 @Composable
 private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Unit, onRelease: (() -> Unit)?, lit: Boolean, modifier: Modifier) {
+    val colors = VMote.colors
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
     // Dimming is applied once, to the whole disc in DPad — not here too, which would double it up.
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(if (press.pressed) LampOrange.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (press.pressed) colors.accent.copy(alpha = 0.12f) else Color.Transparent)
             .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, tint = if (lit) LampOrange else LampOrange.copy(alpha = 0.22f), modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = description, tint = if (lit) colors.accent else colors.accent.copy(alpha = 0.22f), modifier = Modifier.size(24.dp))
     }
 }

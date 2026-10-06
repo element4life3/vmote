@@ -24,10 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.MinTouchTarget
-import com.mkonieczki.valerionremote.ui.theme.InkContainerHigh
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 private val LevelStepperKeySize = 44.dp
 
@@ -50,6 +47,7 @@ fun LevelStepper(
     increaseDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val colors = VMote.colors
     val keyShape = RoundedCornerShape(12.dp)
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -74,8 +72,8 @@ fun LevelStepper(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(3.dp))
                         .background(
-                            if (lit) Brush.verticalGradient(listOf(PowerKeyTop, PowerKeyBottom))
-                            else SolidColor(InkContainerHigh)
+                            if (lit) Brush.verticalGradient(listOf(colors.powerKeyTop, colors.powerKeyBottom))
+                            else SolidColor(colors.containerHigh)
                         )
                 )
             }
@@ -83,7 +81,7 @@ fun LevelStepper(
         Text(
             level?.toString() ?: "—",
             style = MaterialTheme.typography.titleLarge,
-            color = LampOrange,
+            color = colors.accent,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 28.dp),
         )

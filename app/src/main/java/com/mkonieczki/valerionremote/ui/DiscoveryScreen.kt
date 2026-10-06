@@ -20,8 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.GlowCenter
-import com.mkonieczki.valerionremote.ui.theme.Ink
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 @Composable
 fun DiscoveryScreen(
@@ -29,6 +28,7 @@ fun DiscoveryScreen(
     uiState: ConnectionUiState,
     snackbarHostState: SnackbarHostState
 ) {
+    val colors = VMote.colors
     var showManualEntry by rememberSaveable { mutableStateOf(false) }
     val searching = uiState is ConnectionUiState.Searching
     val onSearch: (() -> Unit)? = if (searching) null else viewModel::search
@@ -39,7 +39,7 @@ fun DiscoveryScreen(
             .drawBehind {
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(GlowCenter, Ink),
+                        colors = listOf(colors.glowCenter, colors.background),
                         center = Offset(size.width / 2, size.height * 0.32f),
                         radius = size.width * 0.95f
                     )

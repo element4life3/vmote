@@ -34,13 +34,9 @@ import com.mkonieczki.valerionremote.ui.BannerButton
 import com.mkonieczki.valerionremote.ui.BannerButtonAction
 import com.mkonieczki.valerionremote.ui.BannerContent
 import com.mkonieczki.valerionremote.ui.MinTouchTarget
-import com.mkonieczki.valerionremote.ui.theme.BannerAmberBottom
-import com.mkonieczki.valerionremote.ui.theme.BannerAmberTop
 import com.mkonieczki.valerionremote.ui.theme.BannerWarningBottom
 import com.mkonieczki.valerionremote.ui.theme.BannerWarningTop
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInk
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 private val BannerShape = RoundedCornerShape(16.dp)
 private val BannerIconSize = 34.dp
@@ -52,8 +48,6 @@ private val BannerButtonHeight = 40.dp
 private val BannerContentMinHeight = MinTouchTarget.dp
 // The banner shows at most this many subtitle lines; its fixed height is sized to fit them.
 private const val BannerSubtitleMaxLines = 2
-private val AmberBackground = Brush.verticalGradient(listOf(BannerAmberTop, BannerAmberBottom))
-private val WarningBackground = Brush.verticalGradient(listOf(BannerWarningTop, BannerWarningBottom))
 
 /**
  * The "projector is off" banner (docs/superpowers/mockups/2026-09-23-projector-off.html):
@@ -76,8 +70,13 @@ fun ProjectorOffBanner(
     onButtonClick: (BannerButtonAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = if (content.warning) MaterialTheme.colorScheme.error else LampOrange
-    val background = if (content.warning) WarningBackground else AmberBackground
+    val colors = VMote.colors
+    val accent = if (content.warning) MaterialTheme.colorScheme.error else colors.accent
+    val background = if (content.warning) {
+        Brush.verticalGradient(listOf(BannerWarningTop, BannerWarningBottom))
+    } else {
+        Brush.verticalGradient(listOf(colors.bannerAmberTop, colors.bannerAmberBottom))
+    }
     val titleStyle = MaterialTheme.typography.titleSmall
     val subtitleStyle = MaterialTheme.typography.bodySmall
     // Measured, not summed from lineHeight: a laid-out Text comes out a little taller than its line
@@ -123,11 +122,11 @@ fun ProjectorOffBanner(
                 // utterance rather than two separate announcements.
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(content.title, style = titleStyle, color = OnInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(content.title, style = titleStyle, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 content.subtitle,
                 style = subtitleStyle,
-                color = OnInkVariant,
+                color = colors.onSurfaceVariant,
                 maxLines = BannerSubtitleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )

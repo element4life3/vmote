@@ -33,12 +33,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import com.mkonieczki.valerionremote.ui.packRows
 import com.mkonieczki.valerionremote.ui.rowPaddingWeights
-import com.mkonieczki.valerionremote.ui.theme.Apricot
-import com.mkonieczki.valerionremote.ui.theme.Ink
-import com.mkonieczki.valerionremote.ui.theme.InkContainer
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
-import com.mkonieczki.valerionremote.ui.theme.RecessWell
+import com.mkonieczki.valerionremote.ui.theme.VMote
+import com.mkonieczki.valerionremote.ui.theme.VMotePalette
 
 // Panel layout constants, defined once: the panels below use them, and the compact tabs' sizing
 // math (PictureScreen.kt, AdvancedScreen.kt) adds them up to know how much height isn't keys.
@@ -64,6 +60,7 @@ val LabelledPanelChrome: Dp = PanelPadding * 2 + PanelLabelHeight + PanelContent
 
 @Composable
 fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null) {
+    val colors = VMote.colors
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = PanelLabelHeight).padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -72,10 +69,10 @@ fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null)
         Text(
             text.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-            color = OnInkVariant,
+            color = colors.onSurfaceVariant,
         )
         if (tag != null) {
-            Text(tag, style = MaterialTheme.typography.labelSmall, color = LampOrange)
+            Text(tag, style = MaterialTheme.typography.labelSmall, color = colors.accent)
         }
     }
 }
@@ -89,9 +86,10 @@ fun RecessedPanel(
     highlighted: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = VMote.colors
     val shape = RoundedCornerShape(16.dp)
     val edge = if (highlighted) {
-        BorderStroke(1.dp, LampOrange.copy(alpha = 0.45f))
+        BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f))
     } else {
         // Dark along the top, a faint catch-light along the bottom: reads as sunk into the body.
         BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.Black, Color.White.copy(alpha = 0.04f))))
@@ -100,7 +98,7 @@ fun RecessedPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(RecessWell)
+            .background(colors.recessWell)
             .border(edge, shape)
             .padding(PanelPadding),
         verticalArrangement = Arrangement.spacedBy(PanelContentGap),
@@ -152,28 +150,30 @@ fun <T> KeyGrid(
  */
 @Composable
 fun BoxScope.BottomScrollFade(scrollState: ScrollState, height: Dp = 28.dp) {
+    val colors = VMote.colors
     if (!scrollState.canScrollForward) return
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .height(height)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Ink))),
+            .background(Brush.verticalGradient(listOf(Color.Transparent, colors.background))),
     )
 }
 
 data class DisplayItem(val label: String, val value: String, val weight: Float = 1f)
 
-private val displayValueStyle = TextStyle(
-    color = Apricot,
+private fun displayValueStyle(colors: VMotePalette) = TextStyle(
+    color = colors.secondary,
     fontSize = 14.sp,
     fontFeatureSettings = "tnum",
-    shadow = Shadow(color = LampOrange.copy(alpha = 0.35f), blurRadius = 8f),
+    shadow = Shadow(color = colors.accent.copy(alpha = 0.35f), blurRadius = 8f),
 )
 
 /** The Remote's "LCD": one row of small label-over-value cells. */
 @Composable
 fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
+    val colors = VMote.colors
     RecessedPanel(modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items.forEach { item ->
@@ -181,9 +181,9 @@ fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
                     Text(
                         item.label.uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                        color = OnInkVariant,
+                        color = colors.onSurfaceVariant,
                     )
-                    Text(item.value, style = displayValueStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.value, style = displayValueStyle(colors), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -193,15 +193,16 @@ fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
 /** The Status readout: label on the left, glowing value on the right, one row each. */
 @Composable
 fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadding: Dp = 8.dp) {
+    val colors = VMote.colors
     RecessedPanel(modifier = modifier) {
         items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(color = InkContainer)
+            if (index > 0) HorizontalDivider(color = colors.container)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = rowPadding),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(item.label, style = MaterialTheme.typography.bodyMedium, color = OnInkVariant)
-                Text(item.value, style = displayValueStyle)
+                Text(item.label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(item.value, style = displayValueStyle(colors))
             }
         }
     }

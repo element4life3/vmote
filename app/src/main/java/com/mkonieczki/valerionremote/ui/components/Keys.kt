@@ -48,16 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mkonieczki.valerionremote.ui.theme.KeyBottom
-import com.mkonieczki.valerionremote.ui.theme.KeyOkBottom
-import com.mkonieczki.valerionremote.ui.theme.KeyOkTop
-import com.mkonieczki.valerionremote.ui.theme.KeyTop
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInk
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
-import com.mkonieczki.valerionremote.ui.theme.OnLampOrange
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyBottom
-import com.mkonieczki.valerionremote.ui.theme.PowerKeyTop
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 enum class KeyTone { Rubber, Ok, Power }
 
@@ -162,29 +153,30 @@ fun RubberKey(
     contentDescription: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val colors = VMote.colors
     val press = rememberKeyPress()
     val pressed = press.pressed
     val haptics = LocalHapticFeedback.current
     val lit = active == true
     val (top, bottom) = when (tone) {
-        KeyTone.Rubber -> KeyTop to KeyBottom
-        KeyTone.Ok -> KeyOkTop to KeyOkBottom
-        KeyTone.Power -> PowerKeyTop to PowerKeyBottom
+        KeyTone.Rubber -> colors.keyTop to colors.keyBottom
+        KeyTone.Ok -> colors.keyOkTop to colors.keyOkBottom
+        KeyTone.Power -> colors.powerKeyTop to colors.powerKeyBottom
     }
     val contentColor = when {
-        !enabled -> OnInkVariant.copy(alpha = 0.4f)
-        tone == KeyTone.Power -> OnLampOrange
-        lit -> LampOrange
-        else -> OnInk
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.4f)
+        tone == KeyTone.Power -> colors.onAccent
+        lit -> colors.accent
+        else -> colors.onBackground
     }
     val edge = if (lit) {
-        BorderStroke(1.5.dp, LampOrange)
+        BorderStroke(1.5.dp, colors.accent)
     } else {
         // The soft highlight along the key's top edge.
         val highlight = if (tone == KeyTone.Power) 0.35f else 0.07f
         BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = highlight), Color.Transparent)))
     }
-    val glow = if (lit || tone == KeyTone.Power) LampOrange else Color.Black
+    val glow = if (lit || tone == KeyTone.Power) colors.accent else Color.Black
     // The Power key never dims — it's the one key that still does something while the projector
     // is off (and it pulses instead on the Remote tab; see RemoteScreen's PowerKey). The OK key
     // (KeyTone.Ok, used only inside DPad) doesn't dim itself either: DPad dims its whole disc

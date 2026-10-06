@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.components.*
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
+import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 
 // Pull-to-refresh runs one poll round; its replies arrive asynchronously with no "done" signal,
@@ -173,6 +173,7 @@ private fun ConnectionCard(
     connectedIpAddress: String,
     modifier: Modifier = Modifier,
 ) {
+    val colors = VMote.colors
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
     val securityCodeSaved by viewModel.securityCodeSaved.collectAsState()
     // Not "no readings right now": those also age out, e.g. ten seconds after Standby.
@@ -184,7 +185,7 @@ private fun ConnectionCard(
             Text(
                 "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall,
-                color = OnInkVariant,
+                color = colors.onSurfaceVariant,
             )
         }
         DisplayRows(

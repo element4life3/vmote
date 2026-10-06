@@ -34,11 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.MinTouchTarget
-import com.mkonieczki.valerionremote.ui.theme.KeyBottom
-import com.mkonieczki.valerionremote.ui.theme.KeyTop
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInk
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 private val RockerLabelHeight = 16.dp
 private val RockerMinHalfHeight = MinTouchTarget.dp
@@ -62,6 +58,7 @@ fun Rocker(
     // When set, both halves repeat while held (onTop/onBottom fire on press, this on release); see KeyRepeater.
     onRelease: (() -> Unit)? = null,
 ) {
+    val colors = VMote.colors
     val shape = RoundedCornerShape(percent = 50)
     // Each half is never shorter than 48dp, even if that makes the rocker taller than [height].
     val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
@@ -74,7 +71,7 @@ fun Rocker(
             .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .shadow(6.dp, shape)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(KeyTop, KeyBottom)))
+            .background(Brush.verticalGradient(listOf(colors.keyTop, colors.keyBottom)))
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent)), shape),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -82,7 +79,7 @@ fun Rocker(
         Text(
             label,
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-            color = OnInkVariant,
+            color = colors.onSurfaceVariant,
             modifier = Modifier.height(RockerLabelHeight).wrapContentHeight(Alignment.CenterVertically),
         )
         RockerHalf(bottomIcon, bottomDescription, onBottom, onRelease, Modifier.height(halfHeight))
@@ -91,6 +88,7 @@ fun Rocker(
 
 @Composable
 private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Unit, onRelease: (() -> Unit)?, modifier: Modifier) {
+    val colors = VMote.colors
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
     // Dimming is applied once, to the whole rocker in Rocker — not here too, which would double it up.
@@ -101,7 +99,7 @@ private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Un
             .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, tint = OnInk, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = colors.onBackground, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -123,15 +121,16 @@ fun TogglePill(
     width: Dp = 56.dp,
     height: Dp = 108.dp,
 ) {
+    val colors = VMote.colors
     val shape = RoundedCornerShape(percent = 50)
     val halfHeight = ((height - RockerLabelHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
     val dimmed = LocalKeysDimmed.current
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
-    val tint = if (on) LampOrange else OnInk
-    val wordTint = if (on) LampOrange else OnInkVariant
+    val tint = if (on) colors.accent else colors.onBackground
+    val wordTint = if (on) colors.accent else colors.onSurfaceVariant
     val edge = if (on) {
-        Brush.verticalGradient(listOf(LampOrange, LampOrange))
+        Brush.verticalGradient(listOf(colors.accent, colors.accent))
     } else {
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))
     }
@@ -142,7 +141,7 @@ fun TogglePill(
             .alpha(if (dimmed) DimmedKeyAlpha else 1f)
             .shadow(6.dp, shape)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(KeyTop, KeyBottom)))
+            .background(Brush.verticalGradient(listOf(colors.keyTop, colors.keyBottom)))
             .border(if (on) 1.5.dp else 1.dp, edge, shape)
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
             .semantics {

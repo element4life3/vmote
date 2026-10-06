@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,8 +45,6 @@ import com.mkonieczki.valerionremote.net.muteToggle
 import com.mkonieczki.valerionremote.net.pictureGroupOf
 import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
-import com.mkonieczki.valerionremote.ui.theme.LampOrange
-import com.mkonieczki.valerionremote.ui.theme.OnInkVariant
 
 // POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
 // the first query of a round decides whether the projector answered at all.
@@ -130,6 +129,7 @@ internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float): Float =
 
 @Composable
 private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp) {
+    val colors = VMote.colors
     val scale = remoteCompactScale(availableHeight = minHeight.value, maxWidth = maxWidth.value)
     val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
@@ -154,7 +154,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
                 Text(
                     remoteWordmark(model),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 3.5.sp),
-                    color = OnInkVariant,
+                    color = colors.onSurfaceVariant,
                     // One line whatever the model: "VISIONMASTER PRO2" is the longest known.
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
@@ -274,6 +274,7 @@ private const val PowerHoldMs = 1000
 
 @Composable
 private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
+    val colors = VMote.colors
     val availability by viewModel.availability.collectAsState()
     val mode = powerKeyMode(availability)
     val pulsing = powerKeyPulses(availability) && animationsEnabled()
@@ -345,7 +346,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
             .drawBehind {
                 if (pulsing) {
                     drawCircle(
-                        color = LampOrange.copy(alpha = (phase.value * PowerPulseMaxGlow).coerceIn(0f, 1f)),
+                        color = colors.accent.copy(alpha = (phase.value * PowerPulseMaxGlow).coerceIn(0f, 1f)),
                         radius = this.size.minDimension / 2f * (1f + phase.value * PowerPulseMaxGrow),
                     )
                 }
@@ -354,7 +355,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                     val stroke = 4.dp.toPx()
                     val inset = -stroke * 1.5f
                     drawArc(
-                        color = LampOrange,
+                        color = colors.accent,
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,

@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.mkonieczki.valerionremote.ui.theme.RecessWell
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /**
  * A sunken entry well, like the panels on the tabs, instead of Material's outlined text field.
@@ -51,6 +51,7 @@ fun RecessedTextField(
     isError: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val colors = VMote.colors
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val edge = when {
@@ -77,7 +78,7 @@ fun RecessedTextField(
                     .fillMaxWidth()
                     .height(54.dp)
                     .clip(shape)
-                    .background(RecessWell)
+                    .background(colors.recessWell)
                     .border(edge, shape)
                     .padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
