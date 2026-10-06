@@ -23,6 +23,9 @@ internal fun firmwareText(reply: String?): String {
     return if (first.isEmpty() || first.startsWith("ERR")) NO_VALUE else first
 }
 
+/** What long-pressing the firmware row copies: the text shown, or null (nothing to copy) for the placeholder. */
+internal fun firmwareCopyText(reply: String?): String? = firmwareText(reply).takeIf { it != NO_VALUE }
+
 internal class FeedbackEmail(val subject: String, val body: String)
 
 /** The feedback email: a blank line to write in, then what a bug report needs. */

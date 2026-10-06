@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,6 +20,13 @@ class AboutInfoTest {
         assertEquals(NO_VALUE, firmwareText("   "))
         assertEquals(NO_VALUE, firmwareText("ERR1"))
         assertEquals(NO_VALUE, firmwareText("ERR4"))
+    }
+
+    @Test
+    fun `copy text is the firmware shown, or null when there is none`() {
+        assertEquals("V0000.01.00E.Q0718", firmwareCopyText("V0000.01.00E.Q0718 23 OEM01.0.0.0"))
+        assertNull(firmwareCopyText(null))
+        assertNull(firmwareCopyText("ERR1"))
     }
 
     @Test

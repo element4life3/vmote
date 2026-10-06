@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -25,13 +26,18 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
@@ -81,6 +87,9 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
 private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val context = LocalContext.current
     val colors = VMote.colors
+    val clipboard = LocalClipboard.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val availability by viewModel.availability.collectAsState()
     val rawFirmware by viewModel.firmware.collectAsState()
     val model by viewModel.projectorModel.collectAsState()
@@ -96,7 +105,20 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
         DisplayRows(
             listOf(
                 DisplayItem("VMote version", version),
-                DisplayItem("Projector firmware", firmwareText(firmware)),
+                DisplayItem(
+                    "Projector firmware",
+                    firmwareText(firmware),
+                    // Only with a reading: the placeholder has nothing to copy, so no gesture at all.
+                    onLongPress = firmwareCopyText(firmware)?.let { text ->
+                        {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Projector firmware", text))) }
+                            // Android 13+ shows its own "copied" pop-up; older versions show nothing.
+                            if (Build.VERSION.SDK_INT < 33) viewModel.showNotice("Copied")
+                        }
+                    },
+                    longPressLabel = "Copy firmware version",
+                ),
             ),
             rowPadding = rowPadding,
         )

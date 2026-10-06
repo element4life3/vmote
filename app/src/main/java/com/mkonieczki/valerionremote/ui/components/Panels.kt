@@ -3,6 +3,7 @@ package com.mkonieczki.valerionremote.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -161,7 +162,14 @@ fun BoxScope.BottomScrollFade(scrollState: ScrollState, height: Dp = 28.dp) {
     )
 }
 
-data class DisplayItem(val label: String, val value: String, val weight: Float = 1f)
+/** [onLongPress], when set, makes a DisplayRows row hold-to-act (with [longPressLabel] for TalkBack); a tap does nothing. */
+data class DisplayItem(
+    val label: String,
+    val value: String,
+    val weight: Float = 1f,
+    val onLongPress: (() -> Unit)? = null,
+    val longPressLabel: String? = null,
+)
 
 private fun displayValueStyle(colors: VMotePalette) = TextStyle(
     color = colors.secondary,
@@ -202,7 +210,20 @@ fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadd
         items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = colors.container)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = rowPadding),
+                // Only rows that opt in get a gesture. The empty onClick keeps a plain tap inert,
+                // and no indication means no ripple.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (item.onLongPress == null) Modifier else Modifier.combinedClickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClick = {},
+                            onLongClickLabel = item.longPressLabel,
+                            onLongClick = item.onLongPress,
+                        ),
+                    )
+                    .padding(vertical = rowPadding),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(item.label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
