@@ -1,12 +1,12 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -14,10 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
 import com.mkonieczki.valerionremote.ui.theme.VMote
@@ -36,16 +41,16 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(WidePadding),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    ThemePanel(selected, viewModel::selectTheme, Modifier.weight(1f))
                     ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))
+                    ThemePanel(selected, viewModel::selectTheme, Modifier.weight(1f))
                 }
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    ThemePanel(selected, viewModel::selectTheme)
                     ConnectionCard(viewModel, connectedIpAddress)
+                    ThemePanel(selected, viewModel::selectTheme)
                 }
             }
         }
@@ -80,11 +85,12 @@ private fun ThemeTile(theme: AppTheme, selected: Boolean, onClick: () -> Unit, m
             .background(p.background)
             .border(if (selected) 2.dp else 1.dp, if (selected) current.accent else p.outlineVariant, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 10.dp),
+            // More room above than below: the power key sits high in the art and must stay clear of the border.
+            .padding(top = 14.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        MiniRemote(p, Modifier.size(56.dp))
+        MiniRemote(p)
         Text(
             theme.label,
             style = MaterialTheme.typography.labelMedium,
@@ -93,25 +99,70 @@ private fun ThemeTile(theme: AppTheme, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
-// A tiny D-pad (disc, OK key, four accent arrows) with the power key at its top left.
+// A small copy of the real D-pad and power key, drawn in the tile's own palette. Built from plain
+// boxes rather than DPad/RubberKey so nothing inside is clickable or dimmed: the tile is the one target.
+// Laid out in dp on a 64dp art box, the proportions of the approved mockup.
 @Composable
 private fun MiniRemote(p: VMotePalette, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val r = size.minDimension / 2 * 0.86f
-        val c = Offset(size.width / 2, size.height / 2 + size.height * 0.04f)
-        drawCircle(
-            Brush.radialGradient(listOf(p.keyTop, p.dPadEdge), center = Offset(c.x, c.y - r * 0.3f), radius = r * 1.4f),
-            radius = r, center = c,
+    val discRadius = 25.dp
+    val okSize = discRadius * 2 * 0.43f
+    Box(modifier.size(64.dp)) {
+        // Centered at y=36 rather than 32 to leave the top-left corner for the power key.
+        Box(
+            Modifier
+                .size(discRadius * 2)
+                .align(Alignment.TopCenter)
+                .offset(y = 11.dp)
+                .shadow(3.dp, CircleShape)
+                .clip(CircleShape)
+                .drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(p.keyTop, p.dPadEdge),
+                            center = Offset(size.width / 2, size.height / 2 - size.width / 2 * 0.3f),
+                            radius = size.width / 2 * 1.4f,
+                        )
+                    )
+                },
         )
-        val ok = r * 0.38f
-        drawCircle(Brush.verticalGradient(listOf(p.keyOkTop, p.keyOkBottom), startY = c.y - ok, endY = c.y + ok), radius = ok, center = c)
-        val arrow = r * 0.72f
-        listOf(Offset(0f, -arrow), Offset(0f, arrow), Offset(-arrow, 0f), Offset(arrow, 0f)).forEach {
-            drawCircle(p.accent, radius = r * 0.08f, center = c + it)
+        // A 12dp icon draws the 24-unit vectors' 2-unit stroke at about 1dp, the thin line we want;
+        // each chevron is centered 18dp from the disc center, which puts its tip near the edge.
+        listOf(
+            KeyIcons.Up to Pair(0.dp, -18.dp), KeyIcons.Down to Pair(0.dp, 18.dp),
+            KeyIcons.Left to Pair(-18.dp, 0.dp), KeyIcons.Right to Pair(18.dp, 0.dp),
+        ).forEach { (icon, at) ->
+            Icon(
+                icon, contentDescription = null, tint = p.accent,
+                modifier = Modifier.size(12.dp).align(Alignment.TopCenter).offset(x = at.first, y = 36.dp + at.second - 6.dp),
+            )
         }
-        val power = r * 0.26f
-        val pc = Offset(power, power)
-        drawCircle(Brush.verticalGradient(listOf(p.powerKeyTop, p.powerKeyBottom), startY = 0f, endY = power * 2), radius = power, center = pc)
+        Box(
+            Modifier
+                .size(okSize)
+                .align(Alignment.TopCenter)
+                .offset(y = 36.dp - okSize / 2)
+                .shadow(3.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(p.keyOkTop, p.keyOkBottom)))
+                .border(0.8.dp, Color.White.copy(alpha = 0.07f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "OK", color = p.onBackground, fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp, fontSize = 8.sp, lineHeight = 8.sp,
+            )
+        }
+        Box(
+            Modifier
+                .offset(1.dp, 1.dp)
+                .size(14.dp)
+                .shadow(3.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(p.powerKeyTop, p.powerKeyBottom))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(KeyIcons.Power, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(9.dp))
+        }
     }
 }
 

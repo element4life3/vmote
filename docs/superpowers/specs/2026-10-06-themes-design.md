@@ -58,14 +58,17 @@ Unchanged: the Play Store listing and screenshots, layout, sizes, key shapes, an
 
 - A fifth tab, **Settings**, with a gear icon, after Status, in both the bottom bar (folded) and
   the navigation rail (unfolded).
-- **Theme** section first: six mini-remote tiles in a 3×2 grid, in the order above. Each tile shows
-  a tiny D-pad (four accent dots, a center OK) and a power key in that theme's colors, on that
-  theme's background, with the name underneath. The current theme's tile has an accent outline and
+- **Connection** section first: the existing Connection card (connected IP, MAC address,
+  security code, Change MAC / Security code / Disconnect), moved unchanged from the Status tab.
+- **Theme** section second: six tiles in a 3×2 grid, in the order above. Each tile is a mini copy of
+  the real D-pad (rubber disc, thin chevron arrows, a raised OK key labeled "OK") plus the power key
+  with its icon, in that theme's colors on that theme's background, with the name underneath. The
+  power key is inset from the tile's border. The current theme's tile has an accent outline and
   its name in the accent color. Tapping a tile applies the theme to the whole app at once; there is no
   Save button.
-- **Connection** section second: the existing Connection card (connected IP, MAC address,
-  security code, Change MAC / Security code / Disconnect), moved unchanged from the Status tab.
-- Unfolded, Theme and Connection sit side by side; folded, they stack.
+- The order (Connection first) and the D-pad tiles were the user's change on 2026-10-06, after seeing
+  the first build.
+- Unfolded, Connection (left) and Theme (right) sit side by side; folded, they stack.
 - The Status tab then shows only the projector's status.
 - The theme can only be changed while connected (the Find screen has no tabs), but the Find screen
   is drawn in the chosen theme.
