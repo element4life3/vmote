@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -13,10 +14,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.mkonieczki.valerionremote.ui.AppRoot
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
+import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.theme.ValerionRemoteTheme
 
 class MainActivity : ComponentActivity() {
     private val connectionViewModel: ConnectionViewModel by viewModels()
+
+    // The phone volume button VMote took over (see onKeyDown), so its release goes to the
+    // projector too, and a button it didn't take is left alone.
+    private var heldVolumeKey: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +39,44 @@ class MainActivity : ComponentActivity() {
                     AppRoot(connectionViewModel)
                 }
             }
+        }
+    }
+
+    // While VMote is open and the projector is on, the phone's volume buttons change the
+    // projector's volume instead of the phone's, repeating while held like the on-screen VOL keys
+    // (Denon/Marantz-style). Off or out of reach, they change the phone's volume as usual.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val command = when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> AwolCommands.VOLUME_UP
+            KeyEvent.KEYCODE_VOLUME_DOWN -> AwolCommands.VOLUME_DOWN
+            else -> null
+        }
+        if (command != null && (heldVolumeKey == keyCode || connectionViewModel.volumeButtonsControlProjector)) {
+            // Android's own key repeats are swallowed: KeyRepeater paces the repeats itself.
+            if (event.repeatCount == 0 && heldVolumeKey != keyCode) {
+                heldVolumeKey = keyCode
+                connectionViewModel.pressAndHold(command)
+            }
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == heldVolumeKey) {
+            heldVolumeKey = null
+            connectionViewModel.releaseHeldKey()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    // Leaving the app mid-press never sends its key-up here: let go so the repeat stops.
+    override fun onPause() {
+        super.onPause()
+        if (heldVolumeKey != null) {
+            heldVolumeKey = null
+            connectionViewModel.releaseHeldKey()
         }
     }
 }

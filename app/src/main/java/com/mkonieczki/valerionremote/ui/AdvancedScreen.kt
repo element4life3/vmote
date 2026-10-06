@@ -125,7 +125,15 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
     // Which lens keys this model gets (only the Max can shift; see lensModesFor).
     val model by viewModel.projectorModel.collectAsState()
     val lensModes = lensModesFor(model)
-    lens?.let { LensSheet(it, lensModes, onStep = applyLensStep, onSend = { commands -> viewModel.sendCommands(commands) }) }
+    lens?.let {
+        LensSheet(
+            it, lensModes,
+            onStep = applyLensStep,
+            onSend = { commands -> viewModel.sendCommands(commands) },
+            onHold = { command -> viewModel.pressAndHold(command) },
+            onRelease = viewModel::releaseHeldKey,
+        )
+    }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.

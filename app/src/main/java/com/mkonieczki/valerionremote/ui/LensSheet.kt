@@ -62,26 +62,35 @@ private val LensMode.label: String
  * (see LensPanel.kt for the rules). [onStep] sends a step's commands and returns whether they were
  * let through; the caller keeps the state. Every way of closing it (Done, swipe, back) goes through
  * [LensPanelState.close], so the projector's menu closes with it. [modes] are the mode keys this
- * projector gets (see lensModesFor).
+ * projector gets (see lensModesFor). The arrows repeat while held ([onHold] on press, [onRelease] on
+ * release; see KeyRepeater), so zoom and focus can be walked in steps without tapping each one.
  */
 @Composable
-fun LensSheet(state: LensPanelState, modes: List<LensMode>, onStep: (LensStep) -> Unit, onSend: (List<AwolCommand>) -> Unit) {
+fun LensSheet(
+    state: LensPanelState,
+    modes: List<LensMode>,
+    onStep: (LensStep) -> Unit,
+    onSend: (List<AwolCommand>) -> Unit,
+    onHold: (AwolCommand) -> Unit,
+    onRelease: () -> Unit,
+) {
     SetupSheet(onDismiss = { onStep(state.close()) }) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val side = maxWidth >= 520.dp
             val pad: @Composable () -> Unit = {
                 val lit = state.litArrows
                 DPad(
-                    onUp = { onSend(listOf(AwolCommands.NAV_UP)) },
-                    onDown = { onSend(listOf(AwolCommands.NAV_DOWN)) },
-                    onLeft = { onSend(listOf(AwolCommands.NAV_LEFT)) },
-                    onRight = { onSend(listOf(AwolCommands.NAV_RIGHT)) },
+                    onUp = { onHold(AwolCommands.NAV_UP) },
+                    onDown = { onHold(AwolCommands.NAV_DOWN) },
+                    onLeft = { onHold(AwolCommands.NAV_LEFT) },
+                    onRight = { onHold(AwolCommands.NAV_RIGHT) },
                     onOk = { onSend(listOf(AwolCommands.NAV_OK)) },
                     diameter = if (side) 220.dp else 200.dp,
                     upLit = LensArrow.Up in lit,
                     downLit = LensArrow.Down in lit,
                     leftLit = LensArrow.Left in lit,
                     rightLit = LensArrow.Right in lit,
+                    onArrowRelease = onRelease,
                 )
             }
             if (side) {

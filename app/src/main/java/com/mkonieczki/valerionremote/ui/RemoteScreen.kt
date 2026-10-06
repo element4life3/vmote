@@ -398,12 +398,13 @@ private fun InputRow(
 @Composable
 private fun NavigationPad(viewModel: ConnectionViewModel, diameter: Dp) {
     DPad(
-        onUp = { viewModel.sendCommand(AwolCommands.NAV_UP) },
-        onDown = { viewModel.sendCommand(AwolCommands.NAV_DOWN) },
-        onLeft = { viewModel.sendCommand(AwolCommands.NAV_LEFT) },
-        onRight = { viewModel.sendCommand(AwolCommands.NAV_RIGHT) },
+        onUp = { viewModel.pressAndHold(AwolCommands.NAV_UP) },
+        onDown = { viewModel.pressAndHold(AwolCommands.NAV_DOWN) },
+        onLeft = { viewModel.pressAndHold(AwolCommands.NAV_LEFT) },
+        onRight = { viewModel.pressAndHold(AwolCommands.NAV_RIGHT) },
         onOk = { viewModel.sendCommand(AwolCommands.NAV_OK) },
         diameter = diameter,
+        onArrowRelease = viewModel::releaseHeldKey,
     )
 }
 
@@ -422,11 +423,12 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp =
     Rocker(
         label = "VOL",
         topIcon = KeyIcons.Plus, topDescription = "Volume up",
-        onTop = { viewModel.sendCommand(AwolCommands.VOLUME_UP) },
+        onTop = { viewModel.pressAndHold(AwolCommands.VOLUME_UP) },
         bottomIcon = KeyIcons.Minus, bottomDescription = "Volume down",
-        onBottom = { viewModel.sendCommand(AwolCommands.VOLUME_DOWN) },
+        onBottom = { viewModel.pressAndHold(AwolCommands.VOLUME_DOWN) },
         width = width,
         height = height,
+        onRelease = viewModel::releaseHeldKey,
     )
 }
 

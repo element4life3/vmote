@@ -59,6 +59,8 @@ fun Rocker(
     modifier: Modifier = Modifier,
     width: Dp = 56.dp,
     height: Dp = 108.dp,
+    // When set, both halves repeat while held (onTop/onBottom fire on press, this on release); see KeyRepeater.
+    onRelease: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(percent = 50)
     // Each half is never shorter than 48dp, even if that makes the rocker taller than [height].
@@ -76,19 +78,19 @@ fun Rocker(
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent)), shape),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        RockerHalf(topIcon, topDescription, onTop, Modifier.height(halfHeight))
+        RockerHalf(topIcon, topDescription, onTop, onRelease, Modifier.height(halfHeight))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
             color = OnInkVariant,
             modifier = Modifier.height(RockerLabelHeight).wrapContentHeight(Alignment.CenterVertically),
         )
-        RockerHalf(bottomIcon, bottomDescription, onBottom, Modifier.height(halfHeight))
+        RockerHalf(bottomIcon, bottomDescription, onBottom, onRelease, Modifier.height(halfHeight))
     }
 }
 
 @Composable
-private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier) {
+private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Unit, onRelease: (() -> Unit)?, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
     // Dimming is applied once, to the whole rocker in Rocker — not here too, which would double it up.
@@ -96,7 +98,7 @@ private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Un
         modifier = modifier
             .fillMaxWidth()
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
-            .keyClickable(press, haptics, onClick = onClick),
+            .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = OnInk, modifier = Modifier.size(22.dp))

@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -102,6 +104,43 @@ internal fun Modifier.keyClickable(
         onClick()
     },
 )
+
+/**
+ * Like [keyClickable], for keys that repeat while held (D-pad arrows, volume): [onPress] fires
+ * the moment the key goes down and [onRelease] when it's let go (see KeyRepeater), so a tap is
+ * one press and a hold repeats. A click with no press first (TalkBack's double-tap) presses and
+ * releases at once.
+ */
+@Composable
+internal fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelease: () -> Unit): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val currentPress by rememberUpdatedState(onPress)
+    val currentRelease by rememberUpdatedState(onRelease)
+    // Whether this press already fired from going down: the click that ends a tap must not fire again.
+    val down = remember { booleanArrayOf(false) }
+    LaunchedEffect(press.pressed) {
+        if (press.pressed) {
+            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            down[0] = true
+            currentPress()
+        } else if (down[0]) {
+            down[0] = false
+            currentRelease()
+        }
+    }
+    return clickable(
+        interactionSource = press.interaction,
+        indication = null,
+        role = Role.Button,
+        onClick = {
+            if (!down[0]) {
+                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                currentPress()
+                currentRelease()
+            }
+        },
+    )
+}
 
 /**
  * A raised soft-touch key: sinks ~2dp and loses its shadow while pressed, ticks the haptics, and

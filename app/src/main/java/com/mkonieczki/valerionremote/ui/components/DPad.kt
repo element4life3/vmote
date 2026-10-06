@@ -42,6 +42,8 @@ fun DPad(
     downLit: Boolean = true,
     leftLit: Boolean = true,
     rightLit: Boolean = true,
+    // When set, the arrows repeat while held (onUp etc. fire on press, this on release); see KeyRepeater.
+    onArrowRelease: (() -> Unit)? = null,
 ) {
     val arrow = (diameter * 0.27f).coerceAtLeast(48.dp)
     val inset = diameter * 0.02f
@@ -65,10 +67,10 @@ fun DPad(
                 )
             },
     ) {
-        DPadArrow(KeyIcons.Up, "Up", onUp, upLit, Modifier.align(Alignment.TopCenter).padding(top = inset).size(arrow))
-        DPadArrow(KeyIcons.Down, "Down", onDown, downLit, Modifier.align(Alignment.BottomCenter).padding(bottom = inset).size(arrow))
-        DPadArrow(KeyIcons.Left, "Left", onLeft, leftLit, Modifier.align(Alignment.CenterStart).padding(start = inset).size(arrow))
-        DPadArrow(KeyIcons.Right, "Right", onRight, rightLit, Modifier.align(Alignment.CenterEnd).padding(end = inset).size(arrow))
+        DPadArrow(KeyIcons.Up, "Up", onUp, onArrowRelease, upLit, Modifier.align(Alignment.TopCenter).padding(top = inset).size(arrow))
+        DPadArrow(KeyIcons.Down, "Down", onDown, onArrowRelease, downLit, Modifier.align(Alignment.BottomCenter).padding(bottom = inset).size(arrow))
+        DPadArrow(KeyIcons.Left, "Left", onLeft, onArrowRelease, leftLit, Modifier.align(Alignment.CenterStart).padding(start = inset).size(arrow))
+        DPadArrow(KeyIcons.Right, "Right", onRight, onArrowRelease, rightLit, Modifier.align(Alignment.CenterEnd).padding(end = inset).size(arrow))
         RubberKey(
             onClick = onOk,
             modifier = Modifier.align(Alignment.Center).size(diameter * 0.43f),
@@ -81,7 +83,7 @@ fun DPad(
 }
 
 @Composable
-private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Unit, lit: Boolean, modifier: Modifier) {
+private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Unit, onRelease: (() -> Unit)?, lit: Boolean, modifier: Modifier) {
     val press = rememberKeyPress()
     val haptics = LocalHapticFeedback.current
     // Dimming is applied once, to the whole disc in DPad — not here too, which would double it up.
@@ -89,7 +91,7 @@ private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Uni
         modifier = modifier
             .clip(CircleShape)
             .background(if (press.pressed) LampOrange.copy(alpha = 0.12f) else Color.Transparent)
-            .keyClickable(press, haptics, onClick = onClick),
+            .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = if (lit) LampOrange else LampOrange.copy(alpha = 0.22f), modifier = Modifier.size(24.dp))

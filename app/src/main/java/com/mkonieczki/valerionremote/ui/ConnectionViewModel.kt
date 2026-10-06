@@ -505,6 +505,27 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         return true
     }
 
+    // Press-and-hold repeat for the D-pad arrows and volume, on screen and the phone's own volume buttons.
+    private val keyRepeater = KeyRepeater(viewModelScope, ::sendKeyCommand)
+
+    /**
+     * A key that repeats while held: sends [command] at once, then again while held until
+     * [releaseHeldKey] (see KeyRepeater). False, and nothing sent, while presses are held back.
+     */
+    fun pressAndHold(command: AwolCommand): Boolean {
+        if (holdBackPress()) return false
+        keyRepeater.press(command)
+        return true
+    }
+
+    fun releaseHeldKey() = keyRepeater.release()
+
+    /**
+     * Whether the phone's volume buttons control the projector right now: only while it's on.
+     * Off, waking or out of reach, they keep changing the phone's own volume.
+     */
+    val volumeButtonsControlProjector: Boolean get() = availability.value == ProjectorAvailability.On
+
     private suspend fun sendKeyCommand(command: AwolCommand): Boolean {
         val name = command.commandName
         replyRouter.sent(name, SentKind.SETTING)
