@@ -227,8 +227,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         viewModelScope.launch {
-            // Same corrupt-prefs fallback as the address: unreadable means today's look.
-            _appTheme.value = AppTheme.fromStored(prefs.savedThemeName.catch { emit(null) }.first())
+            // Same corrupt-prefs fallback as the address: unreadable means today's look. Only
+            // fills the empty slot, so a theme picked before this read finishes isn't undone.
+            _appTheme.compareAndSet(null, AppTheme.fromStored(prefs.savedThemeName.catch { emit(null) }.first()))
         }
         viewModelScope.launch {
             connection.responses.collect { response ->
@@ -680,7 +681,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     fun selectTheme(theme: AppTheme) {
         _appTheme.value = theme
-        viewModelScope.launch { prefs.saveThemeName(theme.name) }
+        viewModelScope.launch {
+            try {
+                prefs.saveThemeName(theme.name)
+            } catch (e: IOException) {
+                // The colors already switched; only the next launch would forget them.
+                showMessage("Couldn't save the theme")
+            }
+        }
     }
 
     /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */
