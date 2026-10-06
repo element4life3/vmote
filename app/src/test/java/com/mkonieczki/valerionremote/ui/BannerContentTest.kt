@@ -110,4 +110,10 @@ class BannerContentTest {
         assertFalse(powerKeyPulses(ProjectorAvailability.CodeNeeded))
         assertFalse(powerKeyPulses(ProjectorAvailability.CodeWrong))
     }
+
+    @Test
+    fun `the settings tab gets the banner's buttons like the other non-remote tabs`() {
+        assertEquals(BannerButton("Power On", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.Off, AppTab.Settings))
+        assertEquals(BannerButton("Enter code", BannerButtonAction.EnterCode), bannerButton(ProjectorAvailability.CodeNeeded, AppTab.Settings))
+    }
 }

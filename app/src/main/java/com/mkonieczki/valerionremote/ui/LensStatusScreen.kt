@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.components.*
-import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 
 // Pull-to-refresh runs one poll round; its replies arrive asynchronously with no "done" signal,
@@ -48,7 +47,7 @@ private val StatusQueries = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
+fun LensStatusScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, StatusQueries)
     val statusValues by viewModel.statusValues.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
@@ -72,9 +71,9 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
         // must sit outside the scrollable content.
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             if (maxWidth >= WideLayoutMinWidth) {
-                WideLensStatusLayout(viewModel, connectedIpAddress, statusValues)
+                WideLensStatusLayout(statusValues)
             } else {
-                CompactLensStatusLayout(viewModel, connectedIpAddress, statusValues, maxHeight)
+                CompactLensStatusLayout(statusValues, maxHeight)
             }
         }
     }
@@ -82,8 +81,6 @@ fun LensStatusScreen(viewModel: ConnectionViewModel, connectedIpAddress: String)
 
 @Composable
 private fun CompactLensStatusLayout(
-    viewModel: ConnectionViewModel,
-    connectedIpAddress: String,
     statusValues: Map<String, String>,
     minHeight: Dp,
 ) {
@@ -93,7 +90,6 @@ private fun CompactLensStatusLayout(
     // (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
     // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
     val density = LocalDensity.current
-    var cardHeight by remember { mutableStateOf(0.dp) }
     var labelHeight by remember { mutableStateOf(0.dp) }
     var rowsNatural by remember { mutableStateOf(0.dp) }
     // The first frame can only guess the padding (nothing's measured yet), so it's drawn
@@ -104,7 +100,7 @@ private fun CompactLensStatusLayout(
     val outerPadding = 16.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
-        otherContentDp = (cardHeight + labelHeight).value,
+        otherContentDp = labelHeight.value,
         rowsNaturalDp = rowsNatural.value,
         rowCount = STATUS_LABELS.size,
     ).dp
@@ -118,11 +114,6 @@ private fun CompactLensStatusLayout(
         // Fill applies folded (spreads the panels across a tall cover screen); unfolded stays top-aligned.
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ConnectionCard(
-            viewModel,
-            connectedIpAddress,
-            modifier = Modifier.onSizeChanged { cardHeight = with(density) { it.height.toDp() } },
-        )
         PanelLabel("Status", Modifier.onSizeChanged { labelHeight = with(density) { it.height.toDp() } })
         StatusDisplay(
             statusValues,
@@ -134,25 +125,17 @@ private fun CompactLensStatusLayout(
     }
 }
 
-// Connection on the left, the readout on the right; both columns scroll together.
 @Composable
-private fun WideLensStatusLayout(
-    viewModel: ConnectionViewModel,
-    connectedIpAddress: String,
-    statusValues: Map<String, String>,
-) {
-    Row(
+private fun WideLensStatusLayout(statusValues: Map<String, String>) {
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(WidePadding),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PanelLabel("Status")
-            StatusDisplay(statusValues, rowPadding = 14.dp)
-        }
+        PanelLabel("Status")
+        StatusDisplay(statusValues, rowPadding = 14.dp)
     }
 }
 
@@ -163,52 +146,4 @@ private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp, mod
         modifier = modifier,
         rowPadding = rowPadding,
     )
-}
-
-// "Connected" only means an address was recorded (ProjectorConnection opens its session
-// lazily), so this card is where a user can see that nothing has come back and get out.
-@Composable
-private fun ConnectionCard(
-    viewModel: ConnectionViewModel,
-    connectedIpAddress: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = VMote.colors
-    val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
-    val securityCodeSaved by viewModel.securityCodeSaved.collectAsState()
-    // Not "no readings right now": those also age out, e.g. ten seconds after Standby.
-    val hasReplied by viewModel.hasReplied.collectAsState()
-
-    RecessedPanel(modifier = modifier, label = "Connection") {
-        Text("Connected to $connectedIpAddress", style = MaterialTheme.typography.bodyMedium)
-        if (!hasReplied) {
-            Text(
-                "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        DisplayRows(
-            listOf(
-                DisplayItem("MAC address", wakeMacAddress ?: "Not set"),
-                DisplayItem("Security code", if (securityCodeSaved) "Saved" else "None"),
-            ),
-        )
-        // Disconnect, the MAC and the security code aren't projector commands — they work while
-        // off (design.md), and they are how the MAC and security code get changed, so these keys
-        // must not look inactive like the rest of the (genuinely blocked) UI.
-        CompositionLocalProvider(LocalKeysDimmed provides false) {
-            // One row: a second row of keys was what tipped the cover screen into scrolling.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextKey(
-                    if (wakeMacAddress == null) "Add MAC" else "Change MAC",
-                    { viewModel.openMacSettings() },
-                    Modifier.weight(1f),
-                    height = 40.dp,
-                )
-                TextKey("Security code", { viewModel.openCodeSettings() }, Modifier.weight(1f), height = 40.dp)
-                TextKey("Disconnect", { viewModel.disconnect() }, Modifier.weight(1f), height = 40.dp)
-            }
-        }
-    }
 }

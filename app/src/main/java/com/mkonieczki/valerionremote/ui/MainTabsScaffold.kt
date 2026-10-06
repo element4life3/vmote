@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
+import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
 
@@ -70,6 +73,7 @@ enum class AppTab(val label: String) {
     // Short: the label has to fit the navigation rail's width on the unfolded screen, where
     // "Lens & Status" was clipped at the left edge.
     LensStatus("Status"),
+    Settings("Settings"),
 }
 
 @Composable
@@ -114,6 +118,7 @@ fun MainTabsScaffold(
                             AppTab.Picture -> PictureIcon(tint)
                             AppTab.Advanced -> AdvancedIcon(tint)
                             AppTab.LensStatus -> LensStatusIcon(tint)
+                            AppTab.Settings -> Icon(KeyIcons.Gear, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
                         }
                     },
                     label = { Text(tab.label) },
@@ -176,7 +181,8 @@ fun MainTabsScaffold(
                             AppTab.Remote -> RemoteScreen(viewModel)
                             AppTab.Picture -> PictureScreen(viewModel)
                             AppTab.Advanced -> AdvancedScreen(viewModel)
-                            AppTab.LensStatus -> LensStatusScreen(viewModel, connectedIpAddress)
+                            AppTab.LensStatus -> LensStatusScreen(viewModel)
+                            AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
                         }
                     }
                 }
