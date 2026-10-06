@@ -16,12 +16,30 @@ val AwolCommand.parameter: String
 val AwolCommand.query: AwolCommand
     get() = AwolCommand("${code.take(2)}$commandName ?", "$label status")
 
+// Some Visionmaster Max units (an Italian tester's, same firmware as the user's) call the SDR
+// "Theater" mode "Cinema": they report it and accept only that name ("%3PICT Theater" -> ERR2).
+// Their HDR mode is still "HDR Theater".
+private const val THEATER = "Theater"
+internal const val CINEMA = "Cinema"
+
 /** True when the projector's current setting (per [readings]) is what [command] sets. */
 fun isActive(command: AwolCommand, readings: Map<String, String>): Boolean {
     val parameter = command.parameter
     if (parameter.isEmpty() || parameter == "?") return false
-    return readings[command.commandName] == parameter
+    val reading = readings[command.commandName]
+    return reading == parameter || (command.commandName == "PICT" && parameter == THEATER && reading == CINEMA)
 }
+
+/** [command], with the SDR Theater mode renamed to "Cinema" for a projector that [usesCinema]. */
+fun withPictureModeName(command: AwolCommand, usesCinema: Boolean): AwolCommand =
+    if (usesCinema && command.commandName == "PICT" && command.parameter == THEATER) {
+        AwolCommand("%3PICT $CINEMA", command.label)
+    } else {
+        command
+    }
+
+/** Whether [command] is the SDR Theater mode under its sheet name (what a "Cinema" projector refuses). */
+fun isTheaterByItsSheetName(command: AwolCommand): Boolean = command.commandName == "PICT" && command.parameter == THEATER
 
 enum class PictureGroup(val label: String, val modes: List<AwolCommand>) {
     SDR("SDR", AwolCommands.PICTURE_MODES_SDR),
@@ -46,7 +64,7 @@ fun pictureGroupOf(pictureMode: String?, signalInfo: String?): PictureGroup? {
             // Before "HDR ": "HDR10+ Game" must not read as HDR.
             pictureMode.startsWith("HDR10+ ") -> return PictureGroup.HDR10_PLUS
             pictureMode.startsWith("HDR ") || pictureMode == "IMAX Mode" -> return PictureGroup.HDR
-            AwolCommands.PICTURE_MODES_SDR.any { it.parameter == pictureMode } -> return PictureGroup.SDR
+            AwolCommands.PICTURE_MODES_SDR.any { it.parameter == pictureMode } || pictureMode == CINEMA -> return PictureGroup.SDR
         }
     }
     val hdrFormat = signalInfo?.trim()?.split(" ")?.getOrNull(HDR_FORMAT_FIELD)

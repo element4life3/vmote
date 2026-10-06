@@ -8,6 +8,7 @@ import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.AwolResponse
+import com.mkonieczki.valerionremote.net.CINEMA
 import com.mkonieczki.valerionremote.net.CodeProblem
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.net.LocalNetworkMonitor
@@ -31,10 +32,12 @@ import com.mkonieczki.valerionremote.net.ReplyEffect
 import com.mkonieczki.valerionremote.net.ReplyRouter
 import com.mkonieczki.valerionremote.net.SentKind
 import com.mkonieczki.valerionremote.net.commandName
+import com.mkonieczki.valerionremote.net.isTheaterByItsSheetName
 import com.mkonieczki.valerionremote.net.pruneStale
 import com.mkonieczki.valerionremote.net.replyErrorShown
 import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
+import com.mkonieczki.valerionremote.net.withPictureModeName
 import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
@@ -204,6 +207,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private val replyRouter = ReplyRouter()
     private var pollJob: Job? = null
+
+    // Whether this projector calls the SDR Theater mode "Cinema" (see withPictureModeName):
+    // learned when it reports Cinema, or when it refuses "Theater" as invalid. Per connection.
+    @Volatile private var usesCinema = false
+    // A "%3PICT Theater" is out and unanswered: an ERR2 for it may mean "say Cinema" (see the replies).
+    @Volatile private var theaterSent = false
+    // "Cinema" was sent to try that name after a refused "Theater": only its OK proves the
+    // projector uses it. A projector that refused Theater for another reason (HDR playing, where
+    // SDR modes are refused) refuses Cinema too, and keeps "Theater".
+    @Volatile private var cinemaTried = false
     private var pollQueries: List<AwolCommand> = emptyList()
 
     init {
@@ -236,6 +249,26 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 _pollOutcome.value = PollOutcome.SUCCEEDED
                 // Next time it goes quiet, look for it straight away.
                 lastBackgroundSearchAtMs = null
+                if (command == "PICT") {
+                    when {
+                        response is AwolResponse.Success && response.value == CINEMA -> usesCinema = true
+                        // Its "Cinema" was taken: this projector uses that name from now on.
+                        response is AwolResponse.Success && response.value == "OK" && cinemaTried -> usesCinema = true
+                        // A projector that calls Theater "Cinema" refuses the sheet's name as
+                        // invalid: try its name instead, without showing the refusal (yet).
+                        response is AwolResponse.Error && response.code == "ERR2" && theaterSent -> {
+                            theaterSent = false
+                            cinemaTried = true
+                            sendSetting(withPictureModeName(AwolCommands.PICTURE_MODES_SDR.first(::isTheaterByItsSheetName), usesCinema = true))
+                            return@collect
+                        }
+                    }
+                    // Any other PICT answer settles both: "Cinema" refused too shows its error below.
+                    if (response !is AwolResponse.Success || response.value == "OK") {
+                        theaterSent = false
+                        cinemaTried = false
+                    }
+                }
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -288,6 +321,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Connected with its Found/NothingFound result.
         projectorSearch.cancel()
         _hasReplied.value = false
+        usesCinema = false
+        theaterSent = false
+        cinemaTried = false
         resetAvailability()
         viewModelScope.launch {
             try {
@@ -1047,8 +1083,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */
     /** True if the press was let through (not held back because nothing would answer), like [sendCommands]. */
-    fun sendSetting(command: AwolCommand): Boolean {
+    fun sendSetting(setting: AwolCommand): Boolean {
         if (holdBackPress()) return false
+        val command = withPictureModeName(setting, usesCinema)
+        if (isTheaterByItsSheetName(command)) theaterSent = true
         viewModelScope.launch {
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)
