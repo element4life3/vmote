@@ -120,7 +120,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         onError = { showMessage(it) }
     )
 
-    // Null until the saved theme is read: MainActivity draws nothing until then, so the first
+    // Null until the saved theme is read: RemoteActivity draws nothing until then, so the first
     // frame is already in the right colors.
     private val _appTheme = MutableStateFlow<AppTheme?>(null)
     val appTheme: StateFlow<AppTheme?> = _appTheme.asStateFlow()

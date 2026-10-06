@@ -13,6 +13,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 // does everything has to redraw anyway.
 val LocalPalette = staticCompositionLocalOf { AppTheme.Default.palette }
 
+// The theme itself, for things that depend on which one it is rather than on its colors (the projector artwork).
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.Default }
+
 /** The active theme's colors: `VMote.colors.accent`, `VMote.colors.keyTop`, … */
 object VMote {
     val colors: VMotePalette
@@ -67,7 +70,7 @@ fun colorSchemeFor(p: VMotePalette): ColorScheme = darkColorScheme(
 @Composable
 fun ValerionRemoteTheme(theme: AppTheme = AppTheme.Default, content: @Composable () -> Unit) {
     val colorScheme = remember(theme) { colorSchemeFor(theme.palette) }
-    CompositionLocalProvider(LocalPalette provides theme.palette) {
+    CompositionLocalProvider(LocalPalette provides theme.palette, LocalAppTheme provides theme) {
         MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
     }
 }

@@ -41,12 +41,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mkonieczki.valerionremote.R
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
+import com.mkonieczki.valerionremote.ui.theme.LauncherIcons
+import com.mkonieczki.valerionremote.ui.theme.LocalAppTheme
 import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlin.math.cos
 import kotlin.math.sin
@@ -57,7 +58,7 @@ import kotlin.math.sin
 @Composable
 fun ProjectorGlyph(size: Dp, modifier: Modifier = Modifier, dimmed: Boolean = false) {
     Image(
-        painter = painterResource(R.drawable.ic_launcher_foreground),
+        painter = painterResource(LauncherIcons.foreground(LocalAppTheme.current)),
         contentDescription = null,
         modifier = modifier.size(size),
         alpha = if (dimmed) 0.6f else 1f,

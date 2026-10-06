@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mirrors Ink in ui/theme/Color.kt. -->
+    <!-- Mirrors Cinema's background (ui/theme/Palette.kt); every theme's background is near this black, so the pre-Compose window never flashes. -->
     <color name="window_background">#0D0D10</color>
 </resources>

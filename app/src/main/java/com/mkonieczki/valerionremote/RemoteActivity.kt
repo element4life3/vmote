@@ -17,9 +17,10 @@ import androidx.compose.ui.Modifier
 import com.mkonieczki.valerionremote.ui.AppRoot
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
 import com.mkonieczki.valerionremote.net.AwolCommands
+import com.mkonieczki.valerionremote.ui.theme.LauncherIcons
 import com.mkonieczki.valerionremote.ui.theme.ValerionRemoteTheme
 
-class MainActivity : ComponentActivity() {
+class RemoteActivity : ComponentActivity() {
     private val connectionViewModel: ConnectionViewModel by viewModels()
 
     // The phone volume button VMote took over (see onKeyDown), so its release goes to the
@@ -79,6 +80,16 @@ class MainActivity : ComponentActivity() {
     }
 
     // Leaving the app mid-press never sends its key-up here: let go so the repeat stops.
+    // The launcher icon follows the theme, swapped only once the user has left the app: doing it
+    // while they're in it can close the app on some launchers.
+    override fun onStop() {
+        super.onStop()
+        val theme = connectionViewModel.appTheme.value
+        if (LauncherIcons.shouldSwapIcons(isChangingConfigurations, theme)) {
+            LauncherIcons.apply(this, theme!!)
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         if (heldVolumeKey != null) {
