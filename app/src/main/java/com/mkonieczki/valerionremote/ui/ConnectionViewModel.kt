@@ -81,6 +81,7 @@ private const val POLL_INTERVAL_MS = 3_000L
 // The reading that says whether the projector is on (%1POWR ?), by command name.
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
 private const val POWER_ON_READING = "1"
+private val FIRMWARE_READING = AwolCommands.FIRMWARE_QUERY.commandName
 private val KEEP_POWER = setOf(POWER_READING)
 
 sealed class ConnectionUiState {
@@ -112,6 +113,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val messages: SharedFlow<UiMessage> = _messages
 
     private fun showMessage(text: String) = _messages.tryEmit(UiMessage(text))
+
+    /** A snackbar from the UI itself (e.g. no email app to open). */
+    fun showNotice(text: String) {
+        showMessage(text)
+    }
 
     private val projectorSearch = ProjectorSearch(
         scope = viewModelScope,
@@ -171,6 +177,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // until it's known. Saved, so it shows from launch even while the projector is in standby.
     private val _projectorModel = MutableStateFlow<String?>(null)
     val projectorModel: StateFlow<String?> = _projectorModel.asStateFlow()
+
+    // The raw %2SVER reply. Not kept among the readings: those age out after ten seconds, and the
+    // firmware is asked for once, not polled. Cleared with them, since it belongs to one projector.
+    private val _firmware = MutableStateFlow<String?>(null)
+    val firmware: StateFlow<String?> = _firmware.asStateFlow()
 
     // Whether this connection has asked for the model yet: once, when the projector first answers.
     @Volatile private var modelAsked = false
@@ -280,6 +291,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         cinemaTried = false
                     }
                 }
+                if (command == FIRMWARE_READING) {
+                    _firmware.value = (response as? AwolResponse.Success)?.value
+                }
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -370,6 +384,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             pollJob = null
             replyRouter.clear()
             _readings.value = emptyMap()
+            _firmware.value = null
             _uiState.value = ConnectionUiState.Disconnected
         }
     }
@@ -474,6 +489,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
+        _firmware.value = null
         replyRouter.clear()
     }
 
@@ -926,6 +942,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // A background search already running is left to finish (at most one search window):
             // cancelling it on a tab switch made the next tab start over, ~6 s later. It
             // re-checks the connection before acting, and no new one starts without polling.
+        }
+    }
+
+    /** Asks the projector for its firmware, once; the reply lands in [firmware]. For the About box. */
+    fun queryFirmware() {
+        viewModelScope.launch {
+            if (uiState.value is ConnectionUiState.Connected) quietQuery(AwolCommands.FIRMWARE_QUERY)
         }
     }
 

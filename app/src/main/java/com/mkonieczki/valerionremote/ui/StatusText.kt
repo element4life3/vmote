@@ -33,7 +33,10 @@ internal fun List<com.mkonieczki.valerionremote.net.AwolCommand>.energySavingLas
 /** The Status tab's Format row: the picture's format, read from the Signal (%3SINF) reply. */
 internal const val FORMAT_ROW = "FORMAT"
 
-/** The worded reading for [code], or "—" when there is no fresh one. */
+/** What a value shows when there is no fresh reading of it. */
+internal const val NO_VALUE = "—"
+
+/** The worded reading for [code], or [NO_VALUE] when there is no fresh one. */
 internal fun Map<String, String>.shown(code: String): String =
-    if (code == FORMAT_ROW) this["SINF"]?.let(::formatSignalFormat) ?: "—"
-    else this[code]?.let { friendlyValue(code, it) } ?: "—"
+    if (code == FORMAT_ROW) this["SINF"]?.let(::formatSignalFormat) ?: NO_VALUE
+    else this[code]?.let { friendlyValue(code, it) } ?: NO_VALUE

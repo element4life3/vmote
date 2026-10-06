@@ -1,5 +1,11 @@
 package com.mkonieczki.valerionremote.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -19,11 +25,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
 import com.mkonieczki.valerionremote.ui.theme.VMote
@@ -43,7 +51,11 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))
-                    ThemePanel(selected, viewModel::selectTheme, Modifier.weight(1f))
+                    // Connection stays alone on the left; About sits under Theme.
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        ThemePanel(selected, viewModel::selectTheme)
+                        AboutPanel(viewModel)
+                    }
                 }
             } else {
                 Column(
@@ -52,10 +64,95 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                 ) {
                     ConnectionCard(viewModel, connectedIpAddress)
                     ThemePanel(selected, viewModel::selectTheme)
+                    AboutPanel(viewModel)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun AboutPanel(viewModel: ConnectionViewModel) {
+    val context = LocalContext.current
+    val colors = VMote.colors
+    val availability by viewModel.availability.collectAsState()
+    val rawFirmware by viewModel.firmware.collectAsState()
+    val model by viewModel.projectorModel.collectAsState()
+    val on = availability == ProjectorAvailability.On
+    // Asked once each time the projector becomes On while this tab is showing (it is only
+    // composed while selected): the firmware doesn't change, so it is not polled. Off or
+    // unreachable, a reading from earlier is not shown.
+    LaunchedEffect(on) { if (on) viewModel.queryFirmware() }
+    val firmware = if (on) rawFirmware else null
+    val version = remember(context) { versionText(appVersionName(context), isDebuggable(context)) }
+
+    RecessedPanel(label = "About") {
+        DisplayRows(
+            listOf(
+                DisplayItem("VMote version", version),
+                DisplayItem("Projector firmware", firmwareText(firmware)),
+            ),
+        )
+        // Neither key is a projector command, so neither dims (see SettingsScreen).
+        CompositionLocalProvider(LocalKeysDimmed provides false) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextKey(
+                    "Send feedback",
+                    {
+                        val email = feedbackEmail(
+                            version = version,
+                            phone = "${Build.MANUFACTURER} ${Build.MODEL}",
+                            androidRelease = Build.VERSION.RELEASE,
+                            projectorModel = model,
+                            firmware = firmware?.let(::firmwareText)?.takeIf { it != NO_VALUE },
+                        )
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$FEEDBACK_ADDRESS")).apply {
+                            putExtra(Intent.EXTRA_SUBJECT, email.subject)
+                            putExtra(Intent.EXTRA_TEXT, email.body)
+                        }
+                        if (!context.tryStart(intent)) {
+                            viewModel.showNotice("No email app found. Write to $FEEDBACK_ADDRESS")
+                        }
+                    },
+                    Modifier.weight(1f),
+                    height = 40.dp,
+                )
+                TextKey(
+                    "Privacy policy",
+                    {
+                        if (!context.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))) {
+                            viewModel.showNotice("No browser found")
+                        }
+                    },
+                    Modifier.weight(1f),
+                    height = 40.dp,
+                )
+            }
+        }
+        Text(
+            "VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+// The installed app's own versionName, so it can't drift from build.gradle.kts.
+private fun appVersionName(context: Context): String? = try {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+} catch (e: Exception) {
+    null
+}
+
+private fun isDebuggable(context: Context): Boolean =
+    context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+/** False when nothing on the phone handles [intent]. */
+private fun Context.tryStart(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (e: ActivityNotFoundException) {
+    false
 }
 
 @Composable

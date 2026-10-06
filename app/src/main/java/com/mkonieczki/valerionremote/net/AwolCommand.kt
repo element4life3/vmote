@@ -17,6 +17,9 @@ object AwolCommands {
     // Identity: the model, e.g. "VisionMaster Max" (the sheet lists Plus, Plus2, Pro, Pro2, Max).
     val PRODUCT_NAME_QUERY = AwolCommand("%1INF2 ?", "Product Name")
 
+    // The projector's firmware, e.g. "V0000.01.00E.Q0718 23 OEM01.0.0.0" (verified on a Max).
+    val FIRMWARE_QUERY = AwolCommand("%2SVER ?", "Firmware")
+
     // Input
     val INPUT_HOME = AwolCommand("%1INPT 30", "Home")
     val INPUT_HDMI1 = AwolCommand("%1INPT 31", "HDMI 1")
