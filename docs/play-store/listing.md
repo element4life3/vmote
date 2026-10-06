@@ -26,19 +26,27 @@ FIND AND CONNECT
 REMOTE
 • Power on from standby, and hold to turn off
 • D-pad, OK, back, home, menu and settings keys
-• Volume and mute
+• Hold an arrow or volume key to repeat it
+• Volume and mute, with the projector's mute state shown
+• Use your phone's volume buttons to change the projector's volume
 • Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one highlighted
 
 PICTURE AND ADVANCED
 • Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
+• Settings the current video format doesn't allow are marked Locked
 • Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
 STATUS AT A GLANCE
 • Input, signal resolution and frame rate
 • HDR format, color depth and color format
 • Picture mode, laser level, fan speed and temperatures
+
+MAKE IT YOURS
+• Six color themes: Cinema, Midnight, Forest, Crimson, Violet and Slate
+• The app icon changes to match your theme
+• See your projector's firmware version and send feedback right from Settings
 
 WORKS ON ANY PHONE, GREAT ON FOLDABLES
 • Big, soft-touch keys that are easy to hit without looking
@@ -68,9 +76,10 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
 - App icon: 512 × 512 PNG (`graphics/vmote-play-icon-512.png`)
 - Feature graphic: 1024 × 500 PNG (`graphics/vmote-feature-graphic.png`)
 - Phone screenshots (`graphics/screenshots/phone_*.png`, 1080 × 1920, in upload order): remote, picture,
-  advanced, lens, status, find. Taken on a Pixel 9 Pro XL emulator and framed, since modern phones are
+  advanced, lens, status, themes (Settings in Midnight), forest (Remote in Forest), find. Taken on a Pixel 9 Pro XL
+  emulator against a fake projector playing HDR10 (Gamma Locked, tone mapping Low), and framed, since modern phones are
   taller than Play's 2:1 limit.
 - Tablet screenshots (`graphics/screenshots/tablet_*.png`, 1920 × 1080): unfolded Fold, framed 16:9 with
   captions (Play requires 16:9 or 9:16 screenshots). 7-inch slot = 3 picture, 4 status; 10-inch slot =
-  1 remote, 2 advanced. Keep the two slots DIFFERENT: on a large screen Play shows both sets in one row,
+  1 remote, 2 advanced, 5 settings (Violet). Keep the two slots DIFFERENT: on a large screen Play shows both sets in one row,
   so the same images in both slots appear twice.
