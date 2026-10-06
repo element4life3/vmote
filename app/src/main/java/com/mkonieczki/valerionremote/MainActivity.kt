@@ -11,6 +11,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.mkonieczki.valerionremote.ui.AppRoot
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
@@ -34,9 +36,14 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         setContent {
-            ValerionRemoteTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppRoot(connectionViewModel)
+            // Nothing is drawn until the saved theme is read (the window background shows), so
+            // the app never flashes Cinema before switching to the user's theme.
+            val theme by connectionViewModel.appTheme.collectAsState()
+            theme?.let { current ->
+                ValerionRemoteTheme(current) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        AppRoot(connectionViewModel)
+                    }
                 }
             }
         }

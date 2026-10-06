@@ -52,6 +52,7 @@ import com.mkonieczki.valerionremote.net.WAKE_SWITCH_GRACE_MS
 import com.mkonieczki.valerionremote.net.WakeRoundsResult
 import com.mkonieczki.valerionremote.net.wakeRounds
 import com.mkonieczki.valerionremote.net.projectorAvailability
+import com.mkonieczki.valerionremote.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -118,6 +119,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         onState = { _uiState.value = it },
         onError = { showMessage(it) }
     )
+
+    // Null until the saved theme is read: MainActivity draws nothing until then, so the first
+    // frame is already in the right colors.
+    private val _appTheme = MutableStateFlow<AppTheme?>(null)
+    val appTheme: StateFlow<AppTheme?> = _appTheme.asStateFlow()
 
     // The projector's MAC for Wake-on-LAN, or null if the user hasn't entered one.
     private val _wakeMacAddress = MutableStateFlow<String?>(null)
@@ -220,6 +226,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private var pollQueries: List<AwolCommand> = emptyList()
 
     init {
+        viewModelScope.launch {
+            // Same corrupt-prefs fallback as the address: unreadable means today's look.
+            _appTheme.value = AppTheme.fromStored(prefs.savedThemeName.catch { emit(null) }.first())
+        }
         viewModelScope.launch {
             connection.responses.collect { response ->
                 // A reply before this connection wrote anything is a straggler from the session
@@ -666,6 +676,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             replyRouter.written(command.commandName, kind)
             throw e
         }
+    }
+
+    fun selectTheme(theme: AppTheme) {
+        _appTheme.value = theme
+        viewModelScope.launch { prefs.saveThemeName(theme.name) }
     }
 
     /** Saves [input] as the projector's MAC; false (nothing saved) if it isn't a valid MAC. */

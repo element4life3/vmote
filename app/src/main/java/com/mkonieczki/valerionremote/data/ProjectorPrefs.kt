@@ -14,6 +14,7 @@ private val PROJECTOR_MAC_KEY = stringPreferencesKey("projector_mac")
 private val PROJECTOR_SECURITY_CODE_KEY = stringPreferencesKey("projector_security_code")
 private val PROJECTOR_MODEL_KEY = stringPreferencesKey("projector_model")
 private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
+private val APP_THEME_KEY = stringPreferencesKey("app_theme")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -66,5 +67,12 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun setMacPromptShown() {
         context.projectorDataStore.edit { it[MAC_PROMPT_SHOWN_KEY] = true }
+    }
+
+    // The color theme's AppTheme name (see AppTheme.fromStored for unknown values).
+    val savedThemeName: Flow<String?> = context.projectorDataStore.data.map { it[APP_THEME_KEY] }
+
+    suspend fun saveThemeName(name: String) {
+        context.projectorDataStore.edit { it[APP_THEME_KEY] = name }
     }
 }
