@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,7 +107,8 @@ private fun ThemeTile(theme: AppTheme, selected: Boolean, onClick: () -> Unit, m
 private fun MiniRemote(p: VMotePalette, modifier: Modifier = Modifier) {
     val discRadius = 25.dp
     val okSize = discRadius * 2 * 0.43f
-    Box(modifier.size(64.dp)) {
+    // Decorative art: hide it from TalkBack so the "OK" isn't read aloud; the tile's label names the theme.
+    Box(modifier.size(64.dp).clearAndSetSemantics {}) {
         // Centered at y=36 rather than 32 to leave the top-left corner for the power key.
         Box(
             Modifier

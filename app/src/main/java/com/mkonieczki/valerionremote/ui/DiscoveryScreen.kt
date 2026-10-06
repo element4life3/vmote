@@ -259,7 +259,7 @@ private fun DiscoveryActions(
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The main key keeps one position across every state, so nothing jumps under the
-        // user's thumb as a search starts and finishes. It's orange (like Power) when it's the
+        // user's thumb as a search starts and finishes. It's the accent color (like Power) when it's the
         // thing to do next, and plain rubber while searching or once there's a result to tap.
         when (uiState) {
             is ConnectionUiState.Searching -> key("Stop", KeyTone.Rubber, onStop, null)

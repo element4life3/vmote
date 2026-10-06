@@ -71,8 +71,8 @@ fun ProjectorGlyph(size: Dp, modifier: Modifier = Modifier, dimmed: Boolean = fa
 // 1.35 on top of that is the size the user picked from mockups.
 private const val DiscGlyphScale = 0.93f * 1.35f
 
-// The orange, shaded disc the projector sits on — the power key's face, so the search screen
-// matches the app icon: its gradient, a sheen over the top half, and a light rim fading down.
+// The shaded disc the projector sits on, in the theme's power-key color — the power key's face, so
+// the search screen matches the app icon: its gradient, a sheen over the top half, and a light rim fading down.
 private fun Modifier.projectorDisc(dimmed: Boolean, top: Color, bottom: Color): Modifier {
     val alpha = if (dimmed) 0.6f else 1f
     return this
@@ -99,7 +99,7 @@ private fun DiscGlyph(discDiameter: Dp, dimmed: Boolean) {
     )
 }
 
-// The projector on its orange disc, softly lit from behind. The click target is applied
+// The projector on its power-key-colored disc, softly lit from behind. The click target is applied
 // after the glow is drawn so the circular clip doesn't cut the glow off.
 @Composable
 fun ProjectorCore(
@@ -323,7 +323,7 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
                     onClick = { onConnect(ipAddress.trim()) },
                     modifier = keyModifier.weight(1.4f),
                     shape = shape,
-                    // Orange only once there's an address to connect to.
+                    // Accent color only once there's an address to connect to.
                     tone = if (canConnect) KeyTone.Power else KeyTone.Rubber,
                     enabled = canConnect
                 ) { label("Connect") }

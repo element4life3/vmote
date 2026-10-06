@@ -135,7 +135,7 @@ internal fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelea
 
 /**
  * A raised soft-touch key: sinks ~2dp and loses its shadow while pressed, ticks the haptics, and
- * when [active] (the projector's current setting) shows an orange label and ring.
+ * when [active] (the projector's current setting) shows an accent-colored label and ring.
  *
  * [active] is null for a key that isn't a setting (Power, OK, Return, ...): it then carries no
  * selected state, so TalkBack doesn't announce "not selected" on every plain button.

@@ -144,8 +144,9 @@ home-screen shortcut is removed once when the theme (and so the icon) changes; t
 - **Unit tests:** every theme defines every color; the order is Cinema, Midnight, Forest, Crimson,
   Violet, Slate; Cinema's values equal today's constants; unknown or missing stored names give
   Cinema; the icon switcher picks the right entry per theme and leaves things alone when it already
-  matches; the Status tab's cover-screen fit test is updated for the removed Connection card, and
-  the Settings tab gets one for the cover screen.
+  matches; the Status tab's cover-screen fit test is updated for the removed Connection card. The
+  Settings tab simply scrolls (no fit logic like Status), so it is checked on the emulator/phone
+  instead of with a unit test.
 - **Emulator (Fold AVD, folded and unfolded):** each theme on every tab, the Find screen, MAC and
   security-code sheets, the off banner (amber and warning), and a snackbar. Screenshots go to the
   user.

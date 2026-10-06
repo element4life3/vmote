@@ -546,7 +546,7 @@ private fun SheetKeys(
             onClick = onConfirm,
             modifier = Modifier.height(50.dp).weight(1.4f),
             shape = shape,
-            // Orange only once there's something valid to confirm (like the IP sheet's Connect).
+            // Accent color only once there's something valid to confirm (like the IP sheet's Connect).
             tone = if (confirmEnabled) KeyTone.Power else KeyTone.Rubber,
             enabled = confirmEnabled,
         ) { label(confirmLabel) }

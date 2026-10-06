@@ -255,7 +255,7 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
-// The one power key, always orange (the user's choice): a tap turns the projector on; while it's
+// The one power key, always in the accent color (the user's choice): a tap turns the projector on; while it's
 // on, holding the key turns it off — a stray tap mustn't end a film. See powerKeyMode. Whether
 // it's off shows in the banner and the key's pulse.
 //

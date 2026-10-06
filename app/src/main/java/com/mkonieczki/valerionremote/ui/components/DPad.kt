@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
-/** The round navigation pad: four orange arrow zones around a raised OK key. */
+/** The round navigation pad: four accent-colored arrow zones around a raised OK key. */
 @Composable
 fun DPad(
     onUp: () -> Unit,

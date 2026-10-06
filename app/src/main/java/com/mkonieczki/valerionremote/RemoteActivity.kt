@@ -79,7 +79,6 @@ class RemoteActivity : ComponentActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
-    // Leaving the app mid-press never sends its key-up here: let go so the repeat stops.
     // The launcher icon follows the theme, swapped only once the user has left the app: doing it
     // while they're in it can close the app on some launchers.
     override fun onStop() {
@@ -90,6 +89,7 @@ class RemoteActivity : ComponentActivity() {
         }
     }
 
+    // Leaving the app mid-press never sends its key-up here: let go so the repeat stops.
     override fun onPause() {
         super.onPause()
         if (heldVolumeKey != null) {

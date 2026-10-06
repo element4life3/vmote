@@ -77,7 +77,7 @@ fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null)
     }
 }
 
-/** The inset well that groups keys like a cluster on a real remote. [highlighted] outlines it in orange. */
+/** The inset well that groups keys like a cluster on a real remote. [highlighted] outlines it in the accent color. */
 @Composable
 fun RecessedPanel(
     modifier: Modifier = Modifier,

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The power key's orange, shaded like the app's rubber keys: lighter at the top with a soft
+<!-- This theme's power-key color, shaded like the app's rubber keys: lighter at the top with a soft
      sheen along the top edge, a touch darker at the bottom. The shading spans the visible 72dp
      (18..90), not the full 108dp layer, so every launcher mask shows the whole gradient. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

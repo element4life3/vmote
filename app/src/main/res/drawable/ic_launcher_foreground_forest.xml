@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The projector as one of the app's rubber keys: a dark body shaded top to bottom with a lit top
-     edge, sitting on a soft shadow, with the lens as a lit orange key in a recessed ring. Kept
+     edge, sitting on a soft shadow, with the lens as a lit key in the power-key color in a recessed ring. Kept
      inside the adaptive icon's 66dp safe circle so no launcher mask crops it.
-     Also drawn in-app (DiscoveryParts' ProjectorGlyph) on an orange disc, so it is the single
-     source for the projector artwork. The sensor and lens ring are filled with orange here rather
+     Also drawn in-app (DiscoveryParts' ProjectorGlyph) on a disc in the power-key color, so it is the single
+     source for the projector artwork. The sensor and lens ring are filled with that color here rather
      than left as holes, so the projector looks the same on any backdrop.
      Filled shapes and gradients only, no strokes: on the target phone the platform renderer
      (launcher, splash screen) dropped strokes that Compose drew from the same file. -->
@@ -43,7 +43,7 @@
             android:fillColor="#73105A30"
             android:pathData="M42,74h24a2,2 0,0 1,2 2a2,2 0,0 1,-2 2h-24a2,2 0,0 1,-2 -2a2,2 0,0 1,2 -2z" />
     </group>
-    <!-- orange behind the sensor and lens ring (see note at top) -->
+    <!-- power-key color behind the sensor and lens ring (see note at top) -->
     <path
         android:fillColor="#FF52C083"
         android:pathData="M36.5,44h5a2.5,2.5 0,0 1,0 5h-5a2.5,2.5 0,0 1,0 -5z" />
@@ -110,7 +110,7 @@
             </gradient>
         </aapt:attr>
     </path>
-    <!-- lens: a lit orange key -->
+    <!-- lens: a lit key in the power-key color -->
     <path android:pathData="M57,49a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z">
         <aapt:attr name="android:fillColor">
             <gradient

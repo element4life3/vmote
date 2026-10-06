@@ -106,7 +106,7 @@ private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Un
 /**
  * A one-piece pill the size of a [Rocker], for an on/off key (Sound): [icon] sits where the
  * rocker's top key does, [label] lines up with the rocker's label, and [state] sits right under
- * it. [on] lights the icon, both words and the outline orange. TalkBack reads [description] (what
+ * it. [on] lights the icon, both words and the outline in the accent color. TalkBack reads [description] (what
  * a tap does) and [state].
  */
 @Composable

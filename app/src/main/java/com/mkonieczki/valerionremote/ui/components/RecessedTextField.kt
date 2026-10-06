@@ -35,7 +35,7 @@ import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /**
  * A sunken entry well, like the panels on the tabs, instead of Material's outlined text field.
- * The border lights orange while it has focus, or the error colour when [isError]. [hidden] shows
+ * The border lights in the accent color while it has focus, or the error color when [isError]. [hidden] shows
  * dots instead of the text (the security code); [trailing] sits at the end (its show/hide eye).
  */
 @Composable
