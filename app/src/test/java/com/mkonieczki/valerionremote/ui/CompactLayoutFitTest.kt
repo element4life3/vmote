@@ -18,6 +18,8 @@ class CompactLayoutFitTest {
     private val large = Phone("412x915", 412f, 915f)
     private val typical = Phone("360x780", 360f, 780f)
     private val small = Phone("360x640", 360f, 640f)
+    // Galaxy Z Fold 6 cover screen, 904x2316 px at the Fold AVD's 390 dpi (2.4375 px/dp).
+    private val foldCover = Phone("fold cover", 371f, 950f)
 
     private fun optionTabFits(phone: Phone, fixedHeight: Float, keyRows: Int): Boolean {
         val keyHeight = optionKeyHeight(phone.available, fixedHeight, keyRows)
@@ -27,10 +29,11 @@ class CompactLayoutFitTest {
     // --- Picture -------------------------------------------------------------------------
 
     @Test
-    fun `picture's compact layout is eight key rows over 224dp of chrome`() {
+    fun `picture's compact layout is eight key rows over 312dp of chrome`() {
         assertEquals(8, PictureCompactKeyRows)
-        // 16dp outer padding x2, four labelled panels at 40dp each, four extra 8dp grid rows.
-        assertEquals(224f, PictureCompactFixedHeight, 0.001f)
+        // 16dp outer padding x2, four labelled mode panels at 40dp each and four extra 8dp grid
+        // rows, plus the aspect-ratio panel: 40dp of chrome and its 48dp row, which doesn't scale.
+        assertEquals(312f, PictureCompactFixedHeight, 0.001f)
     }
 
     @Test
@@ -38,9 +41,19 @@ class CompactLayoutFitTest {
         assertTrue(optionTabFits(large, PictureCompactFixedHeight, PictureCompactKeyRows))
     }
 
+    // The aspect-ratio row costs 88dp that can't shrink, and the keys are already at the 48dp
+    // floor on a typical phone (it had 16dp to spare before), so it now scrolls by the difference.
+    // Accepted: the Fold's cover screen (the target) still fits.
     @Test
-    fun `picture fits a typical phone`() {
-        assertTrue(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
+    fun `picture scrolls a little on a typical phone, which is accepted`() {
+        assertFalse(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
+        val needed = optionContentHeight(PictureCompactFixedHeight, PictureCompactKeyRows, 48f)
+        assertEquals(72f, needed - typical.available, 0.001f)
+    }
+
+    @Test
+    fun `picture fits the Fold's cover screen`() {
+        assertTrue(optionTabFits(foldCover, PictureCompactFixedHeight, PictureCompactKeyRows))
     }
 
     @Test

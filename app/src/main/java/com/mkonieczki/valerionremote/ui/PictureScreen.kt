@@ -6,13 +6,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mkonieczki.valerionremote.net.ASPECT_RATIO_LOCKED_MESSAGE
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.aspectRatioLocked
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.pictureGroupOf
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
@@ -27,10 +32,13 @@ private val PictureQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
+    // With SINF, what decides whether aspect ratio is locked (see aspectRatioLocked).
+    AwolCommands.INPUT_QUERY,
+    AwolCommands.ASPECT_RATIO_QUERY,
 )
 
 // Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
-// four stacked panels' chrome comes from Panels.kt's shared constants, and the row count from the
+// four stacked mode panels' chrome comes from Panels.kt's shared constants, and the row count from the
 // same column choice and packing ModeGroupPanel's KeyGrid uses, so neither can drift from the
 // real layout. CompactLayoutFitTest pins the result to the reference phone sizes.
 private val PictureCompactOuterPadding = 16.dp // the compact Column's own padding, both edges
@@ -52,7 +60,10 @@ internal val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
 internal val PictureCompactFixedHeight: Float = (
     PictureCompactOuterPadding * 2 +
         LabelledPanelChrome * PictureGroupCount +
-        KeyGridSpacing * (PictureCompactKeyRows - PictureGroupCount)
+        KeyGridSpacing * (PictureCompactKeyRows - PictureGroupCount) +
+        // The aspect-ratio panel under the mode panels: a labelled panel around one row that holds
+        // the 48dp touch-target minimum, so none of it shrinks with the keys.
+        LabelledPanelChrome + AspectRatioRowHeight.dp
     ).value
 
 @Composable
@@ -60,6 +71,21 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, PictureQueries)
     val readings by viewModel.statusValues.collectAsState()
     val nowPlaying = pictureGroupOf(readings["PICT"], readings["SINF"])
+    val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
+    // Closes itself if the projector locks it while open (the source stopped), so no key can be
+    // tapped just to be refused.
+    var aspectSheetOpen by rememberSaveable { mutableStateOf(false) }
+    if (aspectSheetOpen && !aspectLocked) {
+        AspectRatioSheet(readings, onSend = { viewModel.sendSetting(it) }, onDismiss = { aspectSheetOpen = false })
+    }
+    val aspectPanel: @Composable (Modifier) -> Unit = { modifier ->
+        AspectRatioPanel(
+            readings["ASPR"], aspectLocked,
+            onOpen = { aspectSheetOpen = true },
+            onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
+            modifier = modifier,
+        )
+    }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
@@ -99,8 +125,11 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
                         panel(PictureGroup.DOLBY_VISION)
                     }
                 }
+                // Full width under the two columns, like Lens on the Advanced tab.
+                aspectPanel(Modifier)
             } else {
                 PictureGroup.entries.forEach { panel(it) }
+                aspectPanel(Modifier)
             }
         }
         // Compact only: a hint that there's more below when the shrunk keys still don't all fit

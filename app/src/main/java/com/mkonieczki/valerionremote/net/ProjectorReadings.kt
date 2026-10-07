@@ -207,6 +207,9 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
     is AwolResponse.Error ->
         if (answered == SentKind.QUERY) {
             ReplyEffect.Forget(response.command)
+        } else if (response.command == "ASPR" && response.code == "ERR3") {
+            // The projector says "not available" when no HDMI source is playing (see AspectRatio.kt).
+            ReplyEffect.ShowError(ASPECT_RATIO_LOCKED_MESSAGE)
         } else {
             ReplyEffect.ShowError("${response.command}: ${response.message}")
         }

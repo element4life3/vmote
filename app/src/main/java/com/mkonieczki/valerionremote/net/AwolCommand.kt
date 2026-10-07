@@ -148,8 +148,28 @@ object AwolCommands {
     val ZOOM_MENU = AwolCommand("%3ZMMN ?", "Zoom")
     val FOCUS_MENU = AwolCommand("%3FCMN ?", "Focus")
 
-    // Status queries
+    // Aspect ratio. Verified on a Max (firmware Q0718, 2026-10-07): all ten values set fine on an
+    // HDMI source with a signal; the AWOL sheet only lists the query. See AspectRatio.kt for when
+    // the projector refuses them.
     val ASPECT_RATIO_QUERY = AwolCommand("%3ASPR ?", "Aspect Ratio")
+    val ASPECT_RATIOS = listOf(
+        AwolCommand("%3ASPR 0", "Auto"),
+        AwolCommand("%3ASPR 1", "4:3"),
+        AwolCommand("%3ASPR 2", "Zoom"),
+        AwolCommand("%3ASPR 3", "16:9"),
+        AwolCommand("%3ASPR 4", "21:9"),
+        AwolCommand("%3ASPR 5", "32:9"),
+    )
+    // For a projector with an anamorphic lens fitted; labeled under their own heading, so the
+    // short labels are enough here (aspectRatioName gives the full ones).
+    val ASPECT_RATIOS_ANAMORPHIC = listOf(
+        AwolCommand("%3ASPR 6", "16:9"),
+        AwolCommand("%3ASPR 7", "2.39:1"),
+        AwolCommand("%3ASPR 8", "1.85:1"),
+        AwolCommand("%3ASPR 9", "2.0:1"),
+    )
+
+    // Status queries
     val SIGNAL_INFO_QUERY = AwolCommand("%3SINF ?", "Signal Info")
     val FAN_SPEED_QUERY = AwolCommand("%3FANS ?", "Fan Speed")
     val TEMPERATURE_QUERY = AwolCommand("%3TEMP ?", "Temperature")

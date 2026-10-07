@@ -235,9 +235,6 @@ private fun LuminancePanel(viewModel: ConnectionViewModel, reading: String?) {
 }
 
 
-// How much a locked row's keys fade: still readable, clearly not in use.
-private const val LockedKeyAlpha = 0.32f
-
 // A row of setting keys. When the playing format locks it ([lock] is the reason, see
 // AdvancedLocks.kt), the keys fade and highlight nothing, the label says "Locked" (short, so the
 // half-width Tone mapping panel never grows a second label line), and a tap shows [lock] instead
