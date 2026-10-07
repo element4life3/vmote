@@ -36,6 +36,7 @@ import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
 import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.LevelStepper
+import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
 import com.mkonieczki.valerionremote.ui.components.LevelStepperHeight
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RubberKey

@@ -68,6 +68,9 @@ val LocalKeysDimmed = compositionLocalOf { false }
 /** How transparent a dimmed key renders: about 40%, per the approved design. */
 internal const val DimmedKeyAlpha = 0.4f
 
+/** How much a locked setting's keys fade (Gamma, Aspect ratio): still readable, clearly not in use. */
+internal const val LockedKeyAlpha = 0.32f
+
 /** Press state for a key-like surface: the interaction source backing it, and whether it's pressed. */
 internal class KeyPress(val interaction: MutableInteractionSource, val pressed: Boolean)
 

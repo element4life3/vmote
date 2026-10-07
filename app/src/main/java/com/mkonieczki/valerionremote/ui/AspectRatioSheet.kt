@@ -22,6 +22,7 @@ import com.mkonieczki.valerionremote.net.aspectRatioName
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyTone
+import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RubberKey
@@ -30,9 +31,6 @@ import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /** The aspect-ratio row's height: one key at the touch-target minimum, which never shrinks (see optionKeyHeight). */
 internal const val AspectRatioRowHeight = 48
-
-// How much a locked control fades: still readable, clearly not in use.
-internal const val LockedKeyAlpha = 0.32f
 
 /**
  * The Picture tab's Aspect ratio box: one row showing what the projector reports (the dash with no
@@ -49,6 +47,9 @@ fun AspectRatioPanel(reading: String?, locked: Boolean, onOpen: () -> Unit, onLo
             onClick = if (locked) onLockedTap else onOpen,
             modifier = Modifier.fillMaxWidth().height(AspectRatioRowHeight.dp).then(if (locked) Modifier.alpha(LockedKeyAlpha) else Modifier),
             shape = RoundedCornerShape(12.dp),
+            // One spoken description, so TalkBack neither reads the chevron nor misses "locked"
+            // (the tag lives in the panel label, outside the row).
+            contentDescription = "Aspect ratio, $name" + if (locked) ", locked" else "",
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
