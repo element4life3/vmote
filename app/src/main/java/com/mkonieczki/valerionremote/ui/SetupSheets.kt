@@ -482,14 +482,18 @@ internal fun SetupSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissOnBack),
     ) {
-        Column(
-            modifier = Modifier
-                .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
-        if (showsMessages && hosts != null) SnackbarHost(hostState = hosts.sheet)
+        // The message floats over the bottom of the content rather than adding to it, so the keys
+        // never move under a finger when one appears.
+        Box {
+            Column(
+                modifier = Modifier
+                    .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+            if (showsMessages && hosts != null) SnackbarHost(hostState = hosts.sheet, modifier = Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 

@@ -19,7 +19,12 @@ class MessageHosts(val main: SnackbarHostState = SnackbarHostState(), val sheet:
     /** The host the next message belongs in. */
     val current: SnackbarHostState get() = if (sheetsOpen > 0) sheet else main
 
-    fun sheetOpened() { sheetsOpen++ }
+    // A message already showing on the main host would keep running behind the sheet and hold up
+    // the next one, so it goes: the next message shows at once, in the sheet.
+    fun sheetOpened() {
+        sheetsOpen++
+        main.currentSnackbarData?.dismiss()
+    }
 
     // A message still showing in the sheet's host would never time out (the host's timer runs in
     // its composition, which is gone) and would hold up every message behind it.
