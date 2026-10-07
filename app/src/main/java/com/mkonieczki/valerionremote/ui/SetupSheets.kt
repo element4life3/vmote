@@ -464,8 +464,18 @@ internal fun SetupSheet(
     fillHeight: Boolean = false,
     // False while a view inside handles back itself (the scan views go back to the form).
     dismissOnBack: Boolean = true,
+    // True for a sheet whose keys send projector commands: the app's messages ("Turn the projector
+    // on first", errors) show inside it, since the screen's own host is behind the sheet's window.
+    showsMessages: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val hosts = LocalMessageHosts.current
+    if (showsMessages && hosts != null) {
+        DisposableEffect(hosts) {
+            hosts.sheetOpened()
+            onDispose { hosts.sheetClosed() }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -479,6 +489,7 @@ internal fun SetupSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
+        if (showsMessages && hosts != null) SnackbarHost(hostState = hosts.sheet)
     }
 }
 

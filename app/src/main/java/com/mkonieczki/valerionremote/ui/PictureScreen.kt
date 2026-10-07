@@ -72,17 +72,21 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     val readings by viewModel.statusValues.collectAsState()
     val nowPlaying = pictureGroupOf(readings["PICT"], readings["SINF"])
     val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
-    // Closes itself if the projector locks it while open (the source stopped), so no key can be
-    // tapped just to be refused.
+    // Opens while locked too, to show the options; it follows the lock live (keys dim and the line
+    // under the title changes), and a tap on a locked key says why instead of sending.
     var aspectSheetOpen by rememberSaveable { mutableStateOf(false) }
-    if (aspectSheetOpen && !aspectLocked) {
-        AspectRatioSheet(readings, onSend = { viewModel.sendSetting(it) }, onDismiss = { aspectSheetOpen = false })
+    if (aspectSheetOpen) {
+        AspectRatioSheet(
+            readings, aspectLocked,
+            onSend = { viewModel.sendSetting(it) },
+            onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
+            onDismiss = { aspectSheetOpen = false },
+        )
     }
     val aspectPanel: @Composable (Modifier) -> Unit = { modifier ->
         AspectRatioPanel(
             readings["ASPR"], aspectLocked,
             onOpen = { aspectSheetOpen = true },
-            onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
             modifier = modifier,
         )
     }

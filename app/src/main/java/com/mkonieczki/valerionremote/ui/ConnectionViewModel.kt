@@ -774,8 +774,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     /** The power key held while the projector is on: standby. */
     fun powerOff() = sendCommand(AwolCommands.POWER_STANDBY)
 
-    /** A tap on a setting the playing format locks: say why instead of sending (see AdvancedLocks.kt). */
+    /**
+     * A tap on a setting the playing format locks: say why instead of sending (see AdvancedLocks.kt).
+     * While nothing would answer, that comes first: the lock came from readings that may be stale.
+     */
     fun showLockedSetting(reason: String) {
+        if (holdBackPress()) return
         showMessage(reason)
     }
 

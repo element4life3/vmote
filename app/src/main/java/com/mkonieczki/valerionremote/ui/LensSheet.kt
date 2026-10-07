@@ -74,7 +74,7 @@ fun LensSheet(
     onHold: (AwolCommand) -> Unit,
     onRelease: () -> Unit,
 ) {
-    SetupSheet(onDismiss = { onStep(state.close()) }) {
+    SetupSheet(onDismiss = { onStep(state.close()) }, showsMessages = true) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val side = maxWidth >= 520.dp
             val pad: @Composable () -> Unit = {
