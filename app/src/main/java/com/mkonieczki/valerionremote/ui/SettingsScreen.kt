@@ -94,9 +94,9 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val firmware by viewModel.firmware.collectAsState()
     val model by viewModel.projectorModel.collectAsState()
     val on = availability == ProjectorAvailability.On
-    // Asked once each time the projector becomes On while this tab is showing (it is only
-    // composed while selected): the firmware doesn't change, so it is not polled. Off or
-    // unreachable, the remembered reading from earlier still shows.
+    // Asked once each time the projector becomes On while this tab is on screen (including
+    // mid-swipe): the firmware doesn't change, so it is not polled. Off or unreachable, the
+    // remembered reading from earlier still shows.
     LaunchedEffect(on) { if (on) viewModel.queryFirmware() }
     val version = remember(context) { versionText(appVersionName(context), isDebuggable(context)) }
 
