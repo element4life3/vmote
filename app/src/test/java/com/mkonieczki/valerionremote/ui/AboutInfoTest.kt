@@ -23,6 +23,20 @@ class AboutInfoTest {
     }
 
     @Test
+    fun `a good reply replaces the remembered firmware`() {
+        assertEquals("V2 23 OEM", firmwareToRemember("V1", "V2 23 OEM"))
+        assertEquals("V1", firmwareToRemember(null, " V1 "))
+    }
+
+    @Test
+    fun `an error or blank reply keeps the remembered firmware`() {
+        assertEquals("V1", firmwareToRemember("V1", "ERR1"))
+        assertEquals("V1", firmwareToRemember("V1", null))
+        assertEquals("V1", firmwareToRemember("V1", "  "))
+        assertNull(firmwareToRemember(null, "ERR4"))
+    }
+
+    @Test
     fun `copy text is the firmware shown, or null when there is none`() {
         assertEquals("V0000.01.00E.Q0718", firmwareCopyText("V0000.01.00E.Q0718 23 OEM01.0.0.0"))
         assertNull(firmwareCopyText(null))

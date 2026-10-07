@@ -23,6 +23,13 @@ internal fun firmwareText(reply: String?): String {
     return if (first.isEmpty() || first.startsWith("ERR")) NO_VALUE else first
 }
 
+/**
+ * The firmware reading to remember after a %2SVER reply: the reply when it is a real reading,
+ * otherwise [remembered] unchanged, so an error (or a blank reply) never wipes a good value.
+ */
+internal fun firmwareToRemember(remembered: String?, reply: String?): String? =
+    if (firmwareText(reply) == NO_VALUE) remembered else reply?.trim()
+
 /** What long-pressing the firmware row copies: the text shown, or null (nothing to copy) for the placeholder. */
 internal fun firmwareCopyText(reply: String?): String? = firmwareText(reply).takeIf { it != NO_VALUE }
 

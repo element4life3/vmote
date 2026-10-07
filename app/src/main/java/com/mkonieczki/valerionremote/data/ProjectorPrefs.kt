@@ -13,6 +13,7 @@ private val PROJECTOR_IP_KEY = stringPreferencesKey("projector_ip")
 private val PROJECTOR_MAC_KEY = stringPreferencesKey("projector_mac")
 private val PROJECTOR_SECURITY_CODE_KEY = stringPreferencesKey("projector_security_code")
 private val PROJECTOR_MODEL_KEY = stringPreferencesKey("projector_model")
+private val PROJECTOR_FIRMWARE_KEY = stringPreferencesKey("projector_firmware")
 private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 private val APP_THEME_KEY = stringPreferencesKey("app_theme")
 
@@ -60,6 +61,18 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun clearProjectorModel() {
         context.projectorDataStore.edit { it.remove(PROJECTOR_MODEL_KEY) }
+    }
+
+    // The last firmware reading (%2SVER), so About can show it while the projector is in standby.
+    // It belongs to the projector the model does, and is cleared along with it.
+    val savedProjectorFirmware: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_FIRMWARE_KEY] }
+
+    suspend fun saveProjectorFirmware(firmware: String) {
+        context.projectorDataStore.edit { it[PROJECTOR_FIRMWARE_KEY] = firmware }
+    }
+
+    suspend fun clearProjectorFirmware() {
+        context.projectorDataStore.edit { it.remove(PROJECTOR_FIRMWARE_KEY) }
     }
 
     // Whether the one-time "Turn it on from VMote" MAC prompt has been shown.

@@ -178,8 +178,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _projectorModel = MutableStateFlow<String?>(null)
     val projectorModel: StateFlow<String?> = _projectorModel.asStateFlow()
 
-    // The raw %2SVER reply. Not kept among the readings: those age out after ten seconds, and the
-    // firmware is asked for once, not polled. Cleared with them, since it belongs to one projector.
+    // The last good %2SVER reply. Not kept among the readings: those age out after ten seconds, and
+    // the firmware is asked for once, not polled. Saved like the model, so it shows while the
+    // projector is off; forgotten with the model, since it belongs to one projector.
     private val _firmware = MutableStateFlow<String?>(null)
     val firmware: StateFlow<String?> = _firmware.asStateFlow()
 
@@ -292,7 +293,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 }
                 if (command == FIRMWARE_READING) {
-                    _firmware.value = (response as? AwolResponse.Success)?.value
+                    rememberFirmware((response as? AwolResponse.Success)?.value)
                 }
                 when (val effect = replyEffect(response, answered)) {
                     is ReplyEffect.Store -> {
@@ -319,6 +320,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             connection.setSecurityCode(code)
             _securityCodeSaved.value = code != null
             _projectorModel.value = prefs.savedProjectorModel.catch { emit(null) }.first()
+            _firmware.value = prefs.savedProjectorFirmware.catch { emit(null) }.first()
             // DataStore.data emits IOException if the prefs file is corrupt or unreadable.
             // viewModelScope has no exception handler, so an uncaught throw here would crash
             // the process on every launch with no way to recover short of clearing app data;
@@ -384,7 +386,6 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             pollJob = null
             replyRouter.clear()
             _readings.value = emptyMap()
-            _firmware.value = null
             _uiState.value = ConnectionUiState.Disconnected
         }
     }
@@ -489,7 +490,6 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
-        _firmware.value = null
         replyRouter.clear()
     }
 
@@ -505,10 +505,25 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    private fun rememberFirmware(reply: String?) {
+        val keep = firmwareToRemember(_firmware.value, reply)
+        if (keep == null || keep == _firmware.value) return
+        _firmware.value = keep
+        viewModelScope.launch {
+            try {
+                prefs.saveProjectorFirmware(keep)
+            } catch (e: IOException) {
+                // Best-effort: it's read again the next time the projector is on.
+            }
+        }
+    }
+
     private suspend fun forgetModel() {
         _projectorModel.value = null
+        _firmware.value = null
         try {
             prefs.clearProjectorModel()
+            prefs.clearProjectorFirmware()
         } catch (e: IOException) {
             // Best-effort, like forgetting the IP.
         }
