@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -104,22 +105,41 @@ internal fun Modifier.keyClickable(
  * the moment the key goes down and [onRelease] when it's let go (see KeyRepeater), so a tap is
  * one press and a hold repeats. A click with no press first (TalkBack's double-tap) presses and
  * releases at once.
+ *
+ * While held, the tab swipe is off ([LocalSwipeLock]), so a finger drifting sideways can't turn the
+ * hold into a swipe. The press is released however it ends: lifting the finger, sliding it off the
+ * key (both end the press), or the key leaving the screen while held (e.g. a tab tapped with
+ * another finger) — a key left repeating would keep moving the projector.
  */
 @Composable
 internal fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelease: () -> Unit): Modifier {
     val haptics = LocalHapticFeedback.current
     val currentPress by rememberUpdatedState(onPress)
     val currentRelease by rememberUpdatedState(onRelease)
+    val swipeLock = LocalSwipeLock.current
     // Whether this press already fired from going down: the click that ends a tap must not fire again.
     val down = remember { booleanArrayOf(false) }
     LaunchedEffect(press.pressed) {
         if (press.pressed) {
+            swipeLock.hold(down)
             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
             down[0] = true
             currentPress()
-        } else if (down[0]) {
-            down[0] = false
-            currentRelease()
+        } else {
+            swipeLock.letGo(down)
+            if (down[0]) {
+                down[0] = false
+                currentRelease()
+            }
+        }
+    }
+    DisposableEffect(swipeLock) {
+        onDispose {
+            swipeLock.letGo(down)
+            if (down[0]) {
+                down[0] = false
+                currentRelease()
+            }
         }
     }
     return clickable(

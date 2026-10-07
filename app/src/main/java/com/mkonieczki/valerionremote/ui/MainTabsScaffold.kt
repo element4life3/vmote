@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -30,17 +32,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
+import com.mkonieczki.valerionremote.ui.components.LocalSwipeLock
 import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
+import com.mkonieczki.valerionremote.ui.components.SwipeLock
+import kotlinx.coroutines.launch
 
 /**
  * A plain mutable box, remembered across recompositions but not a Compose [androidx.compose.runtime.State]
@@ -76,16 +79,40 @@ enum class AppTab(val label: String) {
     Settings("Settings"),
 }
 
+// The tabs are pages of a pager, in tab-bar order: AppTab.entries is the one source of that order.
+internal val TabPageCount = AppTab.entries.size
+
+/** The pager page [this] tab sits on. */
+internal val AppTab.page: Int get() = ordinal
+
+/** The tab on [page]; a page past either end is the end tab (the pager doesn't wrap around). */
+internal fun tabAt(page: Int): AppTab = AppTab.entries[page.coerceIn(0, TabPageCount - 1)]
+
+/**
+ * Whether [page] polls the projector: only the page the pager has settled on. While a swipe is
+ * under way the next page is already composed and partly on screen, but the settled page keeps
+ * polling until the pager comes to rest on another — so two tabs never poll at once.
+ */
+internal fun pagePolls(page: Int, settledPage: Int): Boolean = page == settledPage
+
 @Composable
 fun MainTabsScaffold(
     viewModel: ConnectionViewModel,
     connectedIpAddress: String,
     snackbarHostState: SnackbarHostState
 ) {
-    // rememberSaveable, not remember: folding or unfolding the device is a configuration
-    // change that recreates the activity, and plain remember would drop the user back to
-    // the Remote tab on every fold — during the exact interaction this app is built for.
-    var selectedTab by rememberSaveable { mutableStateOf(AppTab.Remote) }
+    // The tabs are pages: swipe left/right on a tab's content for the next/previous one (no
+    // wrap-around), or tap the bar/rail to go straight to one. rememberPagerState is saved, not
+    // just remembered: folding or unfolding the device is a configuration change that recreates
+    // the activity, and the user would otherwise land back on the Remote tab on every fold — during
+    // the exact interaction this app is built for.
+    val pagerState = rememberPagerState { TabPageCount }
+    // The page the pager is heading for, so the bar/rail highlight (and the banner's button) follows
+    // a swipe as it goes, and jumps straight to a tapped tab rather than through the ones between.
+    val selectedTab = tabAt(pagerState.targetPage)
+    val scope = rememberCoroutineScope()
+    // Off while a hold-to-repeat key is held (see SwipeLock): a drifting finger mustn't swipe.
+    val swipeLock = remember { SwipeLock() }
     val availability by viewModel.availability.collectAsState()
     // NavigationSuiteScope.() -> Unit (navigationSuiteItems) is a plain, non-@Composable
     // lambda — item() just registers metadata for later composition, so composable reads
@@ -111,7 +138,7 @@ fun MainTabsScaffold(
                 item(
                     modifier = if (rail && tab == AppTab.entries.first()) firstRailItemPadding else Modifier,
                     selected = selected,
-                    onClick = { selectedTab = tab },
+                    onClick = { scope.launch { pagerState.animateScrollToPage(tab.page) } },
                     icon = {
                         when (tab) {
                             AppTab.Remote -> RemoteIcon(tint)
@@ -175,14 +202,31 @@ fun MainTabsScaffold(
                 }
                 // Every key but Power dims (stays pressable) while the projector can't take
                 // commands; see LocalKeysDimmed's doc for which composables read it.
-                CompositionLocalProvider(LocalKeysDimmed provides availability.blocksPresses) {
-                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        when (selectedTab) {
-                            AppTab.Remote -> RemoteScreen(viewModel)
-                            AppTab.Picture -> PictureScreen(viewModel)
-                            AppTab.Advanced -> AdvancedScreen(viewModel)
-                            AppTab.LensStatus -> LensStatusScreen(viewModel)
-                            AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                CompositionLocalProvider(
+                    LocalKeysDimmed provides availability.blocksPresses,
+                    LocalSwipeLock provides swipeLock,
+                ) {
+                    // Only the pages swiped across are composed (beyondViewportPageCount 0): a tab
+                    // off screen does nothing. Each page fills the pager, so the tabs' fit logic
+                    // (BoxWithConstraints) sees the same size it did before the pager. Keyed by tab,
+                    // so a page keeps its saved state while it's off screen.
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                        beyondViewportPageCount = 0,
+                        userScrollEnabled = !swipeLock.locked,
+                        key = { tabAt(it) },
+                    ) { page ->
+                        CompositionLocalProvider(
+                            LocalPollingActive provides pagePolls(page, pagerState.settledPage),
+                        ) {
+                            when (tabAt(page)) {
+                                AppTab.Remote -> RemoteScreen(viewModel)
+                                AppTab.Picture -> PictureScreen(viewModel)
+                                AppTab.Advanced -> AdvancedScreen(viewModel)
+                                AppTab.LensStatus -> LensStatusScreen(viewModel)
+                                AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                            }
                         }
                     }
                 }

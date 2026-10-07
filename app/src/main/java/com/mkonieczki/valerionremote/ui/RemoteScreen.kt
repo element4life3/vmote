@@ -298,6 +298,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     val holdFired = remember { MutableRef(false) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val swipeLock = LocalSwipeLock.current
     // Purely visual, and purely draw-phase: drawBehind and graphicsLayer{} both defer reading
     // `phase` and `holdProgress` to the draw phase instead of the composable body, so the 60fps
     // animations never trigger recomposition. Neither affects the key's measured size either, so
@@ -330,9 +331,23 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     viewModel.powerOff()
                                 }
-                                waitForUpOrCancellation()
-                                hold.cancel()
-                                scope.launch { holdProgress.snapTo(0f) }
+                                // Like the repeating keys (see SwipeLock): once the key has been down
+                                // for Android's tap timeout (the delay a key's press waits for inside a
+                                // scrollable), a finger drifting sideways mustn't swipe the tab and
+                                // cancel the hold. A quick flick that starts here is still a swipe.
+                                // Let go however the gesture ends, including the key being disposed.
+                                val lockSwipe = scope.launch {
+                                    delay(android.view.ViewConfiguration.getTapTimeout().toLong())
+                                    swipeLock.hold(holdFired)
+                                }
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    hold.cancel()
+                                    lockSwipe.cancel()
+                                    swipeLock.letGo(holdFired)
+                                    scope.launch { holdProgress.snapTo(0f) }
+                                }
                             }
                         }
                         // Holding is awkward with TalkBack: offer turning off as an action instead.
