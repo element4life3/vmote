@@ -59,6 +59,7 @@ internal val UnfoldedRemoteQueries = listOf(
     AwolCommands.PICTURE_MODE_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
+    AwolCommands.MOTION_ENHANCEMENT_QUERY,
     AwolCommands.MUTE_QUERY,
 )
 
@@ -204,7 +205,8 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             listOf(
                 DisplayItem("Input", readings.shown("INPT"), weight = 0.8f),
                 DisplayItem("Signal", readings.shown("SINF"), weight = 1.5f),
-                DisplayItem("Picture", readings.shown("PICT"), weight = 1.2f),
+                // Picture is already on the picture-mode panel below.
+                DisplayItem("Motion", readings.shown("MOTN"), weight = 1.2f),
                 DisplayItem("Laser", readings.shown("LASL"), weight = 0.7f),
             )
         )

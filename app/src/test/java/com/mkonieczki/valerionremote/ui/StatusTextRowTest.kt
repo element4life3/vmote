@@ -17,4 +17,13 @@ class StatusTextRowTest {
         assertEquals("—", emptyMap<String, String>().shown(FORMAT_ROW))
         assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(FORMAT_ROW))
     }
+
+    @Test
+    fun `motion reads as its setting's name`() {
+        assertEquals("Off", mapOf("MOTN" to "0").shown("MOTN"))
+        assertEquals("Film", mapOf("MOTN" to "2").shown("MOTN"))
+        assertEquals("Smooth", mapOf("MOTN" to "5").shown("MOTN"))
+        // A value outside the sheet's list is shown as it came.
+        assertEquals("9", mapOf("MOTN" to "9").shown("MOTN"))
+    }
 }

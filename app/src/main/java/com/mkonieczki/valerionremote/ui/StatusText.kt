@@ -1,10 +1,12 @@
 package com.mkonieczki.valerionremote.ui
 
+import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
 import com.mkonieczki.valerionremote.net.formatFanSpeeds
 import com.mkonieczki.valerionremote.net.formatSignalFormat
 import com.mkonieczki.valerionremote.net.formatSignalInfo
 import com.mkonieczki.valerionremote.net.formatTemperatures
+import com.mkonieczki.valerionremote.net.parameter
 
 /** How a reading is worded on screen, by command name ("INPT" "31" -> "HDMI 1"). */
 internal fun friendlyValue(code: String, raw: String): String = when (code) {
@@ -23,6 +25,7 @@ internal fun friendlyValue(code: String, raw: String): String = when (code) {
     "FANS" -> formatFanSpeeds(raw) ?: "—"
     "TEMP" -> formatTemperatures(raw) ?: "—"
     "LASL" -> "$raw / $LASER_LUMINANCE_MAX"
+    "MOTN" -> AwolCommands.MOTION_ENHANCEMENTS.firstOrNull { it.parameter == raw }?.label ?: raw
     else -> raw
 }
 
