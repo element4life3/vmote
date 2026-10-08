@@ -44,7 +44,7 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 import kotlinx.coroutines.delay
 
 // POWR first: see RemoteScreen's queries.
-private val AdvancedQueries = listOf(
+internal val AdvancedQueries = listOf(
     AwolCommands.POWER_QUERY,
     // Early, so locked rows (Gamma, Tone mapping) show as soon as the tab opens (see AdvancedLocks.kt).
     AwolCommands.SIGNAL_INFO_QUERY,

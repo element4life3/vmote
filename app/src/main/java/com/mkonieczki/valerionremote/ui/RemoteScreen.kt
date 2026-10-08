@@ -49,8 +49,8 @@ import com.mkonieczki.valerionremote.ui.components.*
 // POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
 // the first query of a round decides whether the projector answered at all.
 // Folded, only the input keys and the Sound key light up, so only those are read (besides power).
-private val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.MUTE_QUERY)
-private val UnfoldedRemoteQueries = listOf(
+internal val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.MUTE_QUERY)
+internal val UnfoldedRemoteQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,

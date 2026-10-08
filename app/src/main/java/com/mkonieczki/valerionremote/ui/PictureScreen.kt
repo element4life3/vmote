@@ -28,7 +28,7 @@ import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 
 // POWR first: see RemoteScreen's queries.
-private val PictureQueries = listOf(
+internal val PictureQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,

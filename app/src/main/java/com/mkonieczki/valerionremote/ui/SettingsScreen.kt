@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
@@ -47,8 +48,14 @@ import com.mkonieczki.valerionremote.ui.theme.VMotePalette
 // Row padding for the Connection and About boxes in the compact layout (default is 8dp).
 private val CompactRowPadding = 5.dp
 
+// Only power, like the first query on every other tab: it's how the banner notices standby and
+// how the About box knows the projector came on, to ask for its firmware. Nothing else here is
+// a live reading.
+internal val SettingsQueries = listOf(AwolCommands.POWER_QUERY)
+
 @Composable
 fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
+    PollWhileVisible(viewModel, SettingsQueries)
     val theme by viewModel.appTheme.collectAsState()
     val selected = theme ?: AppTheme.Default
     // Neither the theme nor the connection are projector commands: they work while it's off, so

@@ -34,7 +34,7 @@ private val STATUS_LABELS = linkedMapOf(
 )
 
 // POWR first: see RemoteScreen's queries.
-private val StatusQueries = listOf(
+internal val StatusQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
