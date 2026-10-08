@@ -33,6 +33,7 @@ REMOTE
 
 PICTURE AND ADVANCED
 • Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
+• Aspect ratio: Auto, 4:3, Zoom, 16:9, 21:9, 32:9 and the anamorphic modes
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
 • Settings the current video format doesn't allow are marked Locked
@@ -50,6 +51,7 @@ MAKE IT YOURS
 
 WORKS ON ANY PHONE, GREAT ON FOLDABLES
 • Big, soft-touch keys that are easy to hit without looking
+• Swipe left or right to move between tabs
 • On foldables, a compact remote on the cover screen and a full control deck when you unfold
 
 SETUP TIP
