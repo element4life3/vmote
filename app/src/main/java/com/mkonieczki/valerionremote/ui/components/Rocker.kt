@@ -87,8 +87,9 @@ fun Rocker(
     }
 }
 
-// The LEVEL rocker's middle: the volume number above the LEVEL label.
-private val LevelMiddleHeight = 30.dp
+// The LEVEL rocker's middle: the volume number above the LEVEL label (one labelLarge and one
+// labelSmall line, 20 + 16sp line heights).
+private val LevelMiddleHeight = 36.dp
 
 /** The shortest a [LevelRocker] lays out: two 48dp halves plus the number and label. */
 val LevelRockerMinHeight: Dp = RockerMinHalfHeight * 2 + LevelMiddleHeight

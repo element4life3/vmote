@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -71,7 +72,8 @@ fun VolumePresetsPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modi
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(colors.recessWell)
+                                .background(colors.keyBottom)
+                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(10.dp))
                                 .padding(vertical = 8.dp),
                         )
                     }
