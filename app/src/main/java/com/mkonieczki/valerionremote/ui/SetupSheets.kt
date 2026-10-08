@@ -539,12 +539,12 @@ private fun WhereToFind(heading: String, path: String, note: String? = null) {
 }
 
 @Composable
-private fun ErrorText(text: String) {
+internal fun ErrorText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
-private fun SheetKeys(
+internal fun SheetKeys(
     dismissLabel: String,
     onDismiss: () -> Unit,
     confirmLabel: String,

@@ -71,18 +71,19 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     // Connection stays alone on the left; About sits under Theme.
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
+                        VolumePresetsPanel(viewModel)
                         AboutPanel(viewModel)
                     }
                 }
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    // Tighter spacing throughout so all three boxes fit the Fold's cover screen
-                    // without scrolling while the projector is on.
+                    // Tighter spacing throughout; the page scrolls to reach About.
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     ConnectionCard(viewModel, connectedIpAddress, rowPadding = CompactRowPadding)
                     ThemePanel(selected, viewModel::selectTheme, compact = true)
+                    VolumePresetsPanel(viewModel)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
             }
