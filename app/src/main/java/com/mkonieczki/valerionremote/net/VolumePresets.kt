@@ -1,0 +1,66 @@
+package com.mkonieczki.valerionremote.net
+
+// Volume presets for the projector's built-in speakers (see the 2026-10-08 volume presets spec).
+// Measured on a VisionMaster Max: with the speakers, %3VOLM n sets the volume to n and %3VOLM ?
+// reads it back; with audio going to a receiver, %3VOLM n only steps the receiver down. VMote can't
+// tell the two apart, so presets are an opt-in setting for speaker owners.
+
+val DEFAULT_VOLUME_PRESETS = listOf(5, 10, 15, 20, 25)
+const val MAX_VOLUME_PRESETS = 5
+private val LEVEL_RANGE = 1..100
+
+const val HIGHEST_LEVEL_MESSAGE = "Already at the highest level"
+const val LOWEST_LEVEL_MESSAGE = "Already at the lowest level"
+
+/** The edit drawer's five boxes read as levels, or the first problem and which box (0-4) has it. */
+sealed interface PresetInput {
+    data class Valid(val levels: List<Int>) : PresetInput
+    data class Invalid(val message: String, val badBox: Int?) : PresetInput
+}
+
+/** Reads the boxes: empty ones skipped wherever they are, then sorted low to high. */
+fun parsePresetBoxes(boxes: List<String>): PresetInput {
+    val seen = mutableSetOf<Int>()
+    for ((index, box) in boxes.withIndex()) {
+        val text = box.trim()
+        if (text.isEmpty()) continue
+        val level = text.toIntOrNull()
+        if (level == null || level !in LEVEL_RANGE) return PresetInput.Invalid("Levels go from 1 to 100", index)
+        if (!seen.add(level)) return PresetInput.Invalid("$level is already used", index)
+    }
+    if (seen.isEmpty()) return PresetInput.Invalid("Add at least one level", null)
+    return PresetInput.Valid(seen.sorted())
+}
+
+fun encodePresets(levels: List<Int>): String = levels.joinToString(",")
+
+/** The stored levels, cleaned up (in range, no repeats, sorted, at most five); the defaults if none survive. */
+fun decodePresets(text: String?): List<Int> {
+    val levels = text.orEmpty().split(",")
+        .mapNotNull { it.trim().toIntOrNull() }
+        .filter { it in LEVEL_RANGE }
+        .distinct()
+        .sorted()
+        .take(MAX_VOLUME_PRESETS)
+    return levels.ifEmpty { DEFAULT_VOLUME_PRESETS }
+}
+
+/** What a LEVEL press does. */
+sealed interface LevelStep {
+    data class Send(val level: Int) : LevelStep
+    data object AtTop : LevelStep
+    data object AtBottom : LevelStep
+}
+
+/**
+ * The level for ▲ ([up]) or ▼ from [current] (the projector's reading), given [levels] sorted and
+ * non-empty. With no reading, either key goes to the lowest level, the quietest choice.
+ */
+fun stepLevel(levels: List<Int>, current: Int?, up: Boolean): LevelStep {
+    if (current == null) return LevelStep.Send(levels.first())
+    return if (up) {
+        levels.firstOrNull { it > current }?.let { LevelStep.Send(it) } ?: LevelStep.AtTop
+    } else {
+        levels.lastOrNull { it < current }?.let { LevelStep.Send(it) } ?: LevelStep.AtBottom
+    }
+}

@@ -1,0 +1,102 @@
+package com.mkonieczki.valerionremote.net
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class VolumePresetsTest {
+    @Test
+    fun `defaults are five levels from 5 to 25`() {
+        assertEquals(listOf(5, 10, 15, 20, 25), DEFAULT_VOLUME_PRESETS)
+        assertEquals(5, MAX_VOLUME_PRESETS)
+    }
+
+    @Test
+    fun `empty boxes are skipped wherever they are`() {
+        assertEquals(PresetInput.Valid(listOf(5, 15, 30)), parsePresetBoxes(listOf("5", "", "15", " ", "30")))
+        assertEquals(PresetInput.Valid(listOf(20)), parsePresetBoxes(listOf("", "", "", "", "20")))
+    }
+
+    @Test
+    fun `levels are sorted low to high`() {
+        assertEquals(PresetInput.Valid(listOf(5, 10, 40)), parsePresetBoxes(listOf("40", "5", "", "10", "")))
+    }
+
+    @Test
+    fun `a repeated number is refused, pointing at the second box`() {
+        assertEquals(PresetInput.Invalid("10 is already used", badBox = 2), parsePresetBoxes(listOf("5", "10", "10", "", "")))
+    }
+
+    @Test
+    fun `leading zeros and spaces count as the same number`() {
+        assertEquals(PresetInput.Valid(listOf(5, 10)), parsePresetBoxes(listOf(" 05", "10", "", "", "")))
+        assertEquals(PresetInput.Invalid("5 is already used", badBox = 1), parsePresetBoxes(listOf("5", "005", "", "", "")))
+    }
+
+    @Test
+    fun `all boxes empty needs at least one level`() {
+        assertEquals(PresetInput.Invalid("Add at least one level", badBox = null), parsePresetBoxes(listOf("", "", "", "", "")))
+    }
+
+    @Test
+    fun `levels outside 1 to 100 are refused`() {
+        assertEquals(PresetInput.Invalid("Levels go from 1 to 100", badBox = 0), parsePresetBoxes(listOf("0", "10", "", "", "")))
+        assertEquals(PresetInput.Invalid("Levels go from 1 to 100", badBox = 3), parsePresetBoxes(listOf("5", "10", "15", "101", "")))
+        assertEquals(PresetInput.Valid(listOf(1, 100)), parsePresetBoxes(listOf("100", "1", "", "", "")))
+    }
+
+    @Test
+    fun `encode and decode round-trip`() {
+        assertEquals("5,10,15,20,25", encodePresets(DEFAULT_VOLUME_PRESETS))
+        assertEquals(listOf(5, 15, 30), decodePresets("5,15,30"))
+    }
+
+    @Test
+    fun `decode cleans up bad stored text`() {
+        assertEquals(DEFAULT_VOLUME_PRESETS, decodePresets(null))
+        assertEquals(DEFAULT_VOLUME_PRESETS, decodePresets(""))
+        assertEquals(DEFAULT_VOLUME_PRESETS, decodePresets("abc"))
+        assertEquals(listOf(5), decodePresets("0,200,5,5"))
+        assertEquals(listOf(1, 2, 3, 4, 5), decodePresets("6,5,4,3,2,1"))
+    }
+
+    private val levels = listOf(5, 10, 15, 20, 25)
+
+    @Test
+    fun `up and down go to the next level`() {
+        assertEquals(LevelStep.Send(15), stepLevel(levels, current = 10, up = true))
+        assertEquals(LevelStep.Send(5), stepLevel(levels, current = 10, up = false))
+    }
+
+    @Test
+    fun `between levels up and down go to the neighbors`() {
+        assertEquals(LevelStep.Send(15), stepLevel(levels, current = 12, up = true))
+        assertEquals(LevelStep.Send(10), stepLevel(levels, current = 12, up = false))
+    }
+
+    @Test
+    fun `at the ends nothing is sent`() {
+        assertEquals(LevelStep.AtTop, stepLevel(levels, current = 25, up = true))
+        assertEquals(LevelStep.AtBottom, stepLevel(levels, current = 5, up = false))
+    }
+
+    @Test
+    fun `readings outside the levels`() {
+        assertEquals(LevelStep.AtTop, stepLevel(levels, current = 40, up = true))
+        assertEquals(LevelStep.Send(25), stepLevel(levels, current = 40, up = false))
+        assertEquals(LevelStep.AtBottom, stepLevel(levels, current = 2, up = false))
+        assertEquals(LevelStep.Send(5), stepLevel(levels, current = 2, up = true))
+    }
+
+    @Test
+    fun `no reading goes to the lowest level whichever key`() {
+        assertEquals(LevelStep.Send(5), stepLevel(levels, current = null, up = true))
+        assertEquals(LevelStep.Send(5), stepLevel(levels, current = null, up = false))
+    }
+
+    @Test
+    fun `a single level`() {
+        assertEquals(LevelStep.Send(20), stepLevel(listOf(20), current = 3, up = true))
+        assertEquals(LevelStep.AtTop, stepLevel(listOf(20), current = 20, up = true))
+        assertEquals(LevelStep.AtBottom, stepLevel(listOf(20), current = 20, up = false))
+    }
+}
