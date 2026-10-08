@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,6 +44,7 @@ import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.muteToggle
 import com.mkonieczki.valerionremote.net.pictureGroupOf
+import com.mkonieczki.valerionremote.net.pictureModeLock
 import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
 
@@ -232,7 +234,8 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
 }
 
 // Shows only the group for what's playing. When the group can't be told (nothing fresh, or a
-// mode name we don't recognise), keep showing the last one rather than jumping to SDR.
+// mode name we don't recognise), keep showing the last one rather than jumping to SDR. A mode the
+// projector would refuse (its Game mode off HDMI, see PictureModeLocks.kt) fades and says why.
 @Composable
 private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<String, String>, modifier: Modifier) {
     val detected = pictureGroupOf(readings["PICT"], readings["SINF"])
@@ -244,11 +247,12 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
         // puts it after the row's other keys instead of centring it (unlike the Picture tab's
         // 3-column grids), so it lands left-aligned at the end of the last row.
         KeyGrid(group.modes.energySavingLast(), columns = 4) { command, keyModifier ->
+            val lock = pictureModeLock(command, detected, readings["INPT"])
             TextKey(
                 command.label,
-                { viewModel.sendSetting(command) },
-                keyModifier,
-                active = isActive(command, readings),
+                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(command) },
+                if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                active = lock == null && isActive(command, readings),
                 fontSize = if (command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
             )
         }

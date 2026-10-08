@@ -210,6 +210,9 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
         } else if (response.command == "ASPR" && response.code == "ERR3") {
             // The projector says "not available" when no HDMI source is playing (see AspectRatio.kt).
             ReplyEffect.ShowError(ASPECT_RATIO_LOCKED_MESSAGE)
+        } else if (response.command == "PICT" && response.code == "ERR2") {
+            // A mode the projector won't take for what's playing (see PictureModeLocks.kt).
+            ReplyEffect.ShowError(PICTURE_MODE_REFUSED_MESSAGE)
         } else {
             ReplyEffect.ShowError("${response.command}: ${response.message}")
         }

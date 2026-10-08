@@ -10,20 +10,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.ASPECT_RATIO_LOCKED_MESSAGE
+import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.PictureGroup
 import com.mkonieczki.valerionremote.net.aspectRatioLocked
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.pictureGroupOf
+import com.mkonieczki.valerionremote.net.pictureModeLock
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
 import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
+import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 
@@ -102,7 +106,7 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
         ).dp
         val labelSize = optionKeyLabelSize(keyHeight.value).sp
         val panel: @Composable (PictureGroup) -> Unit = { group ->
-            ModeGroupPanel(viewModel, group, readings, playing = group == nowPlaying, wide = wide, compactKeyHeight = keyHeight, compactLabelSize = labelSize)
+            ModeGroupPanel(viewModel, group, readings, nowPlaying = nowPlaying, wide = wide, compactKeyHeight = keyHeight, compactLabelSize = labelSize)
         }
         val scrollState = rememberScrollState()
         Column(
@@ -142,14 +146,16 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     }
 }
 
-// The group matching what's playing is outlined and tagged; its active mode is lit. Every group
-// stays pressable, since the reading can lag the content by a few seconds.
+// The group matching what's playing is outlined and tagged; its active mode is lit. Modes the
+// projector would refuse (see PictureModeLocks.kt) fade like Advanced's locked keys, and a tap says
+// why instead of sending; a group with every mode locked is tagged "Locked". The reading can lag the
+// content by a few seconds, so a tap in that gap may show the reason once before the next poll.
 @Composable
 private fun ModeGroupPanel(
     viewModel: ConnectionViewModel,
     group: PictureGroup,
     readings: Map<String, String>,
-    playing: Boolean,
+    nowPlaying: PictureGroup?,
     wide: Boolean,
     compactKeyHeight: Dp,
     compactLabelSize: TextUnit,
@@ -159,9 +165,16 @@ private fun ModeGroupPanel(
     } else {
         pictureCompactColumns(group)
     }
+    val playing = group == nowPlaying
+    val lockOf = { command: AwolCommand -> pictureModeLock(command, nowPlaying, readings["INPT"]) }
+    val allLocked = group.modes.all { lockOf(it) != null }
     RecessedPanel(
         label = group.label,
-        tag = if (playing) "● Now playing" else null,
+        tag = when {
+            playing -> "● Now playing"
+            allLocked -> "Locked"
+            else -> null
+        },
         highlighted = playing,
     ) {
         KeyGrid(
@@ -173,11 +186,12 @@ private fun ModeGroupPanel(
             centerLastRow = true,
         ) { command, keyModifier ->
             val baseLabelSize = if (wide) 13f else compactLabelSize.value
+            val lock = lockOf(command)
             TextKey(
                 command.label,
-                { viewModel.sendSetting(command) },
-                keyModifier,
-                active = isActive(command, readings),
+                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(command) },
+                if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                active = lock == null && isActive(command, readings),
                 height = if (wide) 56.dp else compactKeyHeight,
                 fontSize = if (command.label == "Energy Saving") {
                     energySavingLabelSize(baseLabelSize).sp
