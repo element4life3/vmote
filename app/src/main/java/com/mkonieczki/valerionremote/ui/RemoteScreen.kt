@@ -480,12 +480,14 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp =
 private fun VolumeLevelRocker(viewModel: ConnectionViewModel, readings: Map<String, String>, height: Dp, width: Dp = 56.dp) {
     val pending by viewModel.pendingVolumeLevel.collectAsState()
     val shown = pending ?: readings["VOLM"]?.toIntOrNull()
+    val receiverLock by viewModel.receiverLockReading.collectAsState()
     LevelRocker(
         value = shown?.toString() ?: NO_VALUE,
         onUp = { viewModel.stepVolumeLevel(up = true, current = shown) },
         onDown = { viewModel.stepVolumeLevel(up = false, current = shown) },
         width = width,
         height = height,
+        locked = receiverLock != null,
     )
 }
 

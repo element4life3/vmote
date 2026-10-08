@@ -82,6 +82,15 @@ Shown only while the setting is on. With it off, the Remote tab is exactly as in
 - **While the projector is off** it dims and a tap says why, like every other key.
 - **TalkBack:** "Volume level, 10. Next level up" / "Next level down".
 
+### Noticing a receiver (added 2026-10-08)
+
+Measured with the audio going to the AV receiver: `%3VOLM 5` answered OK but `%3VOLM ?` still read 18. With the
+built-in speakers the read-back is always the level sent. So after a LEVEL press, if the read-back (the reading after
+the set's OK) isn't the level sent, VMote says "Volume levels only work with the projector's built-in speakers. It
+looks like your sound goes to a receiver." and fades LEVEL like a locked key; taps then show that message and send
+nothing. It unlocks when the volume reading changes (each output keeps its own level, so switching back to the
+speakers shows up) or when VMote reconnects. The first press can't be avoided: it still steps the receiver down once.
+
 ### Reading the volume
 
 While the setting is on, the Remote tab adds `%3VOLM ?` to its poll (folded and unfolded), after power. With

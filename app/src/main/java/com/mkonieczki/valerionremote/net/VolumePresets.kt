@@ -81,3 +81,41 @@ fun invalidatesVolumeReading(command: AwolCommand): Boolean = command.commandNam
  */
 fun settlesPendingLevel(command: String?, effect: ReplyEffect): Boolean =
     command == VOLUME_READING && effect != ReplyEffect.Ignore
+
+// Receiver detection (measured 2026-10-08): with the built-in speakers, the read-back after
+// %3VOLM n is n; with audio going to a receiver the set answers OK but the reading doesn't move
+// (sent 5, read 18). VMote can only tell after one press, which still steps the receiver down.
+
+const val RECEIVER_MESSAGE =
+    "Volume levels only work with the projector's built-in speakers. It looks like your sound goes to a receiver."
+
+/** A LEVEL set awaiting its read-back: [sent], and whether the set's own OK has come ([okSeen]). */
+data class LevelCheck(val sent: Int, val okSeen: Boolean = false)
+
+data class LevelCheckResult(val check: LevelCheck?, val receiver: Boolean)
+
+/**
+ * Feeds a volume reply's [effect] to [check]. Only a reading after the set's OK is its read-back (a
+ * poll answer already on its way may carry the old level); one that isn't the level sent means a
+ * receiver. An error ends the check without blaming one.
+ */
+fun checkReadBack(check: LevelCheck?, effect: ReplyEffect): LevelCheckResult = when {
+    check == null -> LevelCheckResult(null, receiver = false)
+    effect == ReplyEffect.Ignore -> LevelCheckResult(check.copy(okSeen = true), receiver = false)
+    effect is ReplyEffect.Store && !check.okSeen -> LevelCheckResult(check, receiver = false)
+    effect is ReplyEffect.Store -> {
+        val level = effect.value.trim().toIntOrNull()
+        LevelCheckResult(null, receiver = level != null && level != check.sent)
+    }
+    else -> LevelCheckResult(null, receiver = false)
+}
+
+/** [check] after [effect], when only the check matters. */
+fun levelCheckAfter(check: LevelCheck?, effect: ReplyEffect): LevelCheck? = checkReadBack(check, effect).check
+
+/**
+ * Whether a receiver lock taken at [lockedReading] ends with the volume [reading]: it does once the
+ * reading changes (each output keeps its own level, so switching to the speakers shows up).
+ */
+fun receiverLockClears(lockedReading: String?, reading: String?): Boolean =
+    lockedReading != null && reading != null && reading != lockedReading

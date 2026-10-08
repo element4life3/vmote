@@ -5,6 +5,10 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
+import com.mkonieczki.valerionremote.net.LevelCheck
+import com.mkonieczki.valerionremote.net.RECEIVER_MESSAGE
+import com.mkonieczki.valerionremote.net.checkReadBack
+import com.mkonieczki.valerionremote.net.receiverLockClears
 import com.mkonieczki.valerionremote.net.invalidatesVolumeReading
 import com.mkonieczki.valerionremote.net.settlesPendingLevel
 import com.mkonieczki.valerionremote.net.DEFAULT_VOLUME_PRESETS
@@ -155,6 +159,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _pendingVolumeLevel = MutableStateFlow<Int?>(null)
     val pendingVolumeLevel: StateFlow<Int?> = _pendingVolumeLevel.asStateFlow()
     private var pendingLevelTimeout: Job? = null
+    // The last LEVEL set awaiting its read-back, to spot a receiver (see checkReadBack).
+    private var levelCheck: LevelCheck? = null
+    // Set to the volume reading when a LEVEL set didn't take (audio going to a receiver): LEVEL
+    // then sends nothing until that reading changes or VMote reconnects (see receiverLockClears).
+    private val _receiverLockReading = MutableStateFlow<String?>(null)
+    val receiverLockReading: StateFlow<String?> = _receiverLockReading.asStateFlow()
     // The held key is a VOL step: on release, read the volume again for LEVEL (see releaseHeldKey).
     private var heldKeyChangesVolume = false
 
@@ -329,6 +339,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 val effect = replyEffect(response, answered)
                 if (settlesPendingLevel(command, effect)) _pendingVolumeLevel.value = null
+                if (command == VOLUME_READING_NAME) {
+                    val result = checkReadBack(levelCheck, effect)
+                    levelCheck = result.check
+                    if (result.receiver && effect is ReplyEffect.Store) {
+                        _receiverLockReading.value = effect.value
+                        showMessage(RECEIVER_MESSAGE)
+                    } else if (effect is ReplyEffect.Store && receiverLockClears(_receiverLockReading.value, effect.value)) {
+                        _receiverLockReading.value = null
+                    }
+                }
                 when (effect) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -385,6 +405,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         usesCinema = false
         theaterSent = false
         cinemaTried = false
+        levelCheck = null
+        _receiverLockReading.value = null
         resetAvailability()
         viewModelScope.launch {
             try {
@@ -801,8 +823,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun stepVolumeLevel(up: Boolean, current: Int?): Int? {
         if (holdBackPress()) return null
+        if (_receiverLockReading.value != null) {
+            showMessage(RECEIVER_MESSAGE)
+            return null
+        }
         return when (val step = stepLevel(_volumePresetLevels.value, current, up)) {
             is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }?.also { level ->
+                levelCheck = LevelCheck(level)
                 _pendingVolumeLevel.value = level
                 pendingLevelTimeout?.cancel()
                 pendingLevelTimeout = viewModelScope.launch {

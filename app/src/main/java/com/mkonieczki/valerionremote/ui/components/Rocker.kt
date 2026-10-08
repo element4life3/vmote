@@ -106,6 +106,9 @@ fun LevelRocker(
     modifier: Modifier = Modifier,
     width: Dp = 56.dp,
     height: Dp = 108.dp,
+    // Fades like a locked setting (audio going to a receiver); the taps still go to onUp/onDown,
+    // which say why.
+    locked: Boolean = false,
 ) {
     val colors = VMote.colors
     val shape = RoundedCornerShape(percent = 50)
@@ -114,7 +117,7 @@ fun LevelRocker(
     Column(
         modifier = modifier
             .width(width)
-            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
+            .alpha(if (dimmed) DimmedKeyAlpha else if (locked) LockedKeyAlpha else 1f)
             .shadow(6.dp, shape)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(colors.keyTop, colors.keyBottom)))

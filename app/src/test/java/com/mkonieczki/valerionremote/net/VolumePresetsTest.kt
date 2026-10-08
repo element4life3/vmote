@@ -122,4 +122,40 @@ class VolumePresetsTest {
         assertEquals(false, settlesPendingLevel("INPT", ReplyEffect.Store("INPT", "31")))
         assertEquals(false, settlesPendingLevel(null, ReplyEffect.Ignore))
     }
+
+    // Receiver detection: with audio going to a receiver, %3VOLM n answers OK but the reading stays
+    // put (measured 2026-10-08: sent 5, read back 18). Only the read-back after the set's OK counts:
+    // a poll answer already on its way may carry the old level.
+    @Test
+    fun `a read-back that matches the level sent means the speakers took it`() {
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "5")))
+    }
+
+    @Test
+    fun `a read-back that didn't change to the level sent means a receiver`() {
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
+        assertEquals(LevelCheckResult(check = null, receiver = true), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "18")))
+    }
+
+    @Test
+    fun `a reading before the set's OK is an old poll answer and isn't judged`() {
+        val check = LevelCheck(sent = 5)
+        assertEquals(LevelCheckResult(check = check, receiver = false), checkReadBack(check, ReplyEffect.Store("VOLM", "18")))
+    }
+
+    @Test
+    fun `an error ends the check without blaming a receiver`() {
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.ShowError("VOLM: Invalid parameter")))
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Forget("VOLM")))
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(null, ReplyEffect.Store("VOLM", "18")))
+    }
+
+    @Test
+    fun `the receiver lock clears once the volume reading changes`() {
+        assertEquals(false, receiverLockClears(lockedReading = "18", reading = "18"))
+        assertEquals(true, receiverLockClears(lockedReading = "18", reading = "3"))
+        assertEquals(false, receiverLockClears(lockedReading = null, reading = "3"))
+    }
 }
