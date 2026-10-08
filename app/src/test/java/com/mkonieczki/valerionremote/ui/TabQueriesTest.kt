@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.AwolCommands
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class TabQueriesTest {
@@ -15,6 +16,8 @@ class TabQueriesTest {
         "Advanced" to AdvancedQueries,
         "Status" to StatusQueries,
         "Settings" to SettingsQueries,
+        "Remote folded with presets" to FoldedRemoteQueriesWithVolume,
+        "Remote unfolded with presets" to UnfoldedRemoteQueriesWithVolume,
     )
 
     @Test
@@ -27,5 +30,13 @@ class TabQueriesTest {
     @Test
     fun `Settings polls only power - it shows no other live reading`() {
         assertEquals(listOf(AwolCommands.POWER_QUERY), SettingsQueries)
+    }
+
+    @Test
+    fun `the volume is only read while presets are on`() {
+        assertFalse(AwolCommands.VOLUME_QUERY in FoldedRemoteQueries)
+        assertFalse(AwolCommands.VOLUME_QUERY in UnfoldedRemoteQueries)
+        assertEquals(FoldedRemoteQueries + AwolCommands.VOLUME_QUERY, FoldedRemoteQueriesWithVolume)
+        assertEquals(UnfoldedRemoteQueries + AwolCommands.VOLUME_QUERY, UnfoldedRemoteQueriesWithVolume)
     }
 }

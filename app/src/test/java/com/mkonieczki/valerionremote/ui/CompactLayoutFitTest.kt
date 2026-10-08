@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import com.mkonieczki.valerionremote.ui.components.LevelRockerMinHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -109,6 +110,23 @@ class CompactLayoutFitTest {
         listOf(large, typical, small).forEach { phone ->
             val scale = remoteCompactScale(phone.available, phone.width)
             val needed = remoteCompactMinHeight(scale, phone.width)
+            assertTrue("${phone.name}: needs $needed dp, has ${phone.available}", needed <= phone.available)
+        }
+    }
+
+    @Test
+    fun `with presets the rockers never shrink below the LEVEL rocker's height`() {
+        listOf(large, typical, small).forEach { phone ->
+            val scale = remoteCompactScale(phone.available, phone.width, withLevel = true)
+            assertTrue(remoteRockerHeight(scale, withLevel = true) >= LevelRockerMinHeight.value)
+        }
+    }
+
+    @Test
+    fun `with presets the remote still fits large and typical phones`() {
+        listOf(large, typical).forEach { phone ->
+            val scale = remoteCompactScale(phone.available, phone.width, withLevel = true)
+            val needed = remoteCompactMinHeight(scale, phone.width, withLevel = true)
             assertTrue("${phone.name}: needs $needed dp, has ${phone.available}", needed <= phone.available)
         }
     }

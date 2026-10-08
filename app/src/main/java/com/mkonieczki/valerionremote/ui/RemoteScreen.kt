@@ -62,6 +62,9 @@ internal val UnfoldedRemoteQueries = listOf(
     AwolCommands.MOTION_ENHANCEMENT_QUERY,
     AwolCommands.MUTE_QUERY,
 )
+// With volume presets on, the volume is read too, for the LEVEL rocker's number (last: least urgent).
+internal val FoldedRemoteQueriesWithVolume = FoldedRemoteQueries + AwolCommands.VOLUME_QUERY
+internal val UnfoldedRemoteQueriesWithVolume = UnfoldedRemoteQueries + AwolCommands.VOLUME_QUERY
 
 // "Home Screen", not "Home": the round Home key below is the remote's HOME button, and two
 // identically-labelled keys doing different things on one screen is a trap.
@@ -75,14 +78,15 @@ private val InputKeys = listOf(
 @Composable
 fun RemoteScreen(viewModel: ConnectionViewModel) {
     val readings by viewModel.statusValues.collectAsState()
+    val presets by viewModel.volumePresetsEnabled.collectAsState()
     // See AdaptiveLayout.kt for why 600dp and why this must sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth >= WideLayoutMinWidth) {
-            PollWhileVisible(viewModel, UnfoldedRemoteQueries)
-            WideRemoteLayout(viewModel, readings, minHeight = maxHeight)
+            PollWhileVisible(viewModel, if (presets) UnfoldedRemoteQueriesWithVolume else UnfoldedRemoteQueries)
+            WideRemoteLayout(viewModel, readings, minHeight = maxHeight, presets = presets)
         } else {
-            PollWhileVisible(viewModel, FoldedRemoteQueries)
-            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight, maxWidth = maxWidth)
+            PollWhileVisible(viewModel, if (presets) FoldedRemoteQueriesWithVolume else FoldedRemoteQueries)
+            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight, maxWidth = maxWidth, presets = presets)
         }
     }
 }
@@ -103,6 +107,7 @@ private const val RemoteFullDPadWidthFraction = 0.72f
 internal val RemoteNavKeySize = ScaledHeight(full = 62f, min = MinTouchTarget)
 private const val RemoteFullRockerWidth = 76f
 private val RemoteRockerHeight = ScaledHeight(full = 160f, min = RockerMinHeight.value)
+private val RemoteRockerHeightWithLevel = ScaledHeight(full = 160f, min = LevelRockerMinHeight.value)
 private val RemoteRockerSpacing = 18.dp
 // Gap between the five stacked groups (header, inputs, D-pad, nav keys, rockers) that the scale
 // leaves room for, so shrunk keys still have air between them. The layout itself spreads the
@@ -115,25 +120,30 @@ private const val RemoteGroupCount = 5
 private fun remoteDPadDiameter(maxWidth: Float): ScaledHeight =
     ScaledHeight(full = minOf(RemoteFullDPadDiameter, (maxWidth - RemoteHorizontalPadding.value * 2) * RemoteFullDPadWidthFraction))
 
-/** The compact Remote's five stacked groups, top to bottom. */
-private fun remoteParts(maxWidth: Float): List<ScaledHeight> =
-    listOf(RemotePowerSize, RemoteInputHeight, remoteDPadDiameter(maxWidth), RemoteNavKeySize, RemoteRockerHeight)
+/** The compact Remote's five stacked groups, top to bottom; [withLevel] plans for the LEVEL rocker's taller minimum. */
+private fun remoteParts(maxWidth: Float, withLevel: Boolean): List<ScaledHeight> =
+    listOf(RemotePowerSize, RemoteInputHeight, remoteDPadDiameter(maxWidth), RemoteNavKeySize,
+        if (withLevel) RemoteRockerHeightWithLevel else RemoteRockerHeight)
 
 /** The compact Remote's scale for [availableHeight] x [maxWidth] dp, leaving the nominal group gaps free. */
-internal fun remoteCompactScale(availableHeight: Float, maxWidth: Float): Float = remoteScale(
+internal fun remoteCompactScale(availableHeight: Float, maxWidth: Float, withLevel: Boolean = false): Float = remoteScale(
     availableHeight = availableHeight,
     fixedHeight = RemoteVerticalPadding.value * 2 + RemoteGroupSpacing.value * (RemoteGroupCount - 1),
-    parts = remoteParts(maxWidth),
+    parts = remoteParts(maxWidth, withLevel),
 )
 
 /** What the compact Remote's Column actually needs at [scale]: padding plus every group, no gaps (SpaceEvenly). */
-internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float): Float =
-    stackHeight(scale, fixedHeight = RemoteVerticalPadding.value * 2, parts = remoteParts(maxWidth))
+internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float, withLevel: Boolean = false): Float =
+    stackHeight(scale, fixedHeight = RemoteVerticalPadding.value * 2, parts = remoteParts(maxWidth, withLevel))
+
+/** The bottom row's rocker height at [scale]; with LEVEL showing, never below its minimum. */
+internal fun remoteRockerHeight(scale: Float, withLevel: Boolean): Float =
+    (if (withLevel) RemoteRockerHeightWithLevel else RemoteRockerHeight).at(scale)
 
 @Composable
-private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp) {
+private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, maxWidth: Dp, presets: Boolean) {
     val colors = VMote.colors
-    val scale = remoteCompactScale(availableHeight = minHeight.value, maxWidth = maxWidth.value)
+    val scale = remoteCompactScale(availableHeight = minHeight.value, maxWidth = maxWidth.value, withLevel = presets)
     val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -170,8 +180,9 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
             NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
             Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing)) {
                 val rockerWidth = (RemoteFullRockerWidth * scale).dp
-                val rockerHeight = RemoteRockerHeight.at(scale).dp
+                val rockerHeight = remoteRockerHeight(scale, withLevel = presets).dp
                 VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
+                if (presets) VolumeLevelRocker(viewModel, readings, width = rockerWidth, height = rockerHeight)
                 SoundToggle(viewModel, readings, width = rockerWidth, height = rockerHeight)
             }
         }
@@ -186,7 +197,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
 // power + inputs, the pad between the two rockers, the round keys, then the picture-mode and
 // black-level panels that use the rest of the inner screen.
 @Composable
-private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp) {
+private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, presets: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -219,7 +230,16 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            VolumeRocker(viewModel, height = 124.dp)
+            if (presets) {
+                // LEVEL takes VOL's place beside the D-pad; VOL sits one place further out, drawn
+                // outside this slot so the row's centering (and the D-pad and SOUND) stay put.
+                Box {
+                    VolumeLevelRocker(viewModel, readings, height = 124.dp)
+                    Box(Modifier.offset(x = -(56.dp + 12.dp))) { VolumeRocker(viewModel, height = 124.dp) }
+                }
+            } else {
+                VolumeRocker(viewModel, height = 124.dp)
+            }
             NavigationPad(viewModel, diameter = 220.dp)
             SoundToggle(viewModel, readings, height = 124.dp)
         }
@@ -451,6 +471,32 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp =
         width = width,
         height = height,
         onRelease = viewModel::releaseHeldKey,
+    )
+}
+
+// How long a sent level is shown before falling back to the projector's reading.
+private const val PENDING_LEVEL_MS = 2_000L
+
+// Volume presets: ▲/▼ send the next preset level (see stepVolumeLevel), one per tap. The number is
+// the projector's %3VOLM reading, or the level just sent until that reading catches up.
+@Composable
+private fun VolumeLevelRocker(viewModel: ConnectionViewModel, readings: Map<String, String>, height: Dp, width: Dp = 56.dp) {
+    val reading = readings["VOLM"]?.toIntOrNull()
+    var pending by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(reading) { if (pending != null && reading == pending) pending = null }
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            delay(PENDING_LEVEL_MS)
+            pending = null
+        }
+    }
+    val shown = pending ?: reading
+    LevelRocker(
+        value = shown?.toString() ?: NO_VALUE,
+        onUp = { viewModel.stepVolumeLevel(up = true, current = shown)?.let { pending = it } },
+        onDown = { viewModel.stepVolumeLevel(up = false, current = shown)?.let { pending = it } },
+        width = width,
+        height = height,
     )
 }
 

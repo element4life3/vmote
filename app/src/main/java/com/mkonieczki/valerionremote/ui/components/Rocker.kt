@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +84,52 @@ fun Rocker(
             modifier = Modifier.height(RockerLabelHeight).wrapContentHeight(Alignment.CenterVertically),
         )
         RockerHalf(bottomIcon, bottomDescription, onBottom, onRelease, Modifier.height(halfHeight))
+    }
+}
+
+// The LEVEL rocker's middle: the volume number above the LEVEL label.
+private val LevelMiddleHeight = 30.dp
+
+/** The shortest a [LevelRocker] lays out: two 48dp halves plus the number and label. */
+val LevelRockerMinHeight: Dp = RockerMinHalfHeight * 2 + LevelMiddleHeight
+
+/**
+ * The volume-presets rocker: ▲/▼ halves (one step per tap, no repeat) around the projector's current
+ * [value] (e.g. "10", or "—") above the word LEVEL.
+ */
+@Composable
+fun LevelRocker(
+    value: String,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = 56.dp,
+    height: Dp = 108.dp,
+) {
+    val colors = VMote.colors
+    val shape = RoundedCornerShape(percent = 50)
+    val halfHeight = ((height - LevelMiddleHeight) / 2).coerceAtLeast(RockerMinHalfHeight)
+    val dimmed = LocalKeysDimmed.current
+    Column(
+        modifier = modifier
+            .width(width)
+            .alpha(if (dimmed) DimmedKeyAlpha else 1f)
+            .shadow(6.dp, shape)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(colors.keyTop, colors.keyBottom)))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent)), shape),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        RockerHalf(KeyIcons.Up, "Volume level $value. Next level up", onUp, null, Modifier.height(halfHeight))
+        Column(
+            modifier = Modifier.height(LevelMiddleHeight).clearAndSetSemantics { },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(value, style = MaterialTheme.typography.labelLarge, color = colors.accent)
+            Text("LEVEL", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp), color = colors.onSurfaceVariant)
+        }
+        RockerHalf(KeyIcons.Down, "Volume level $value. Next level down", onDown, null, Modifier.height(halfHeight))
     }
 }
 
