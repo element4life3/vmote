@@ -16,6 +16,8 @@ private val PROJECTOR_MODEL_KEY = stringPreferencesKey("projector_model")
 private val PROJECTOR_FIRMWARE_KEY = stringPreferencesKey("projector_firmware")
 private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 private val APP_THEME_KEY = stringPreferencesKey("app_theme")
+private val VOLUME_PRESETS_ENABLED_KEY = booleanPreferencesKey("volume_presets_enabled")
+private val VOLUME_PRESET_LEVELS_KEY = stringPreferencesKey("volume_preset_levels")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -87,5 +89,19 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun saveThemeName(name: String) {
         context.projectorDataStore.edit { it[APP_THEME_KEY] = name }
+    }
+
+    // Volume presets (app-wide, not per projector): off by default; levels as "5,10,15" (see decodePresets).
+    val savedVolumePresetsEnabled: Flow<Boolean> =
+        context.projectorDataStore.data.map { it[VOLUME_PRESETS_ENABLED_KEY] ?: false }
+
+    suspend fun saveVolumePresetsEnabled(enabled: Boolean) {
+        context.projectorDataStore.edit { it[VOLUME_PRESETS_ENABLED_KEY] = enabled }
+    }
+
+    val savedVolumePresetLevels: Flow<String?> = context.projectorDataStore.data.map { it[VOLUME_PRESET_LEVELS_KEY] }
+
+    suspend fun saveVolumePresetLevels(text: String) {
+        context.projectorDataStore.edit { it[VOLUME_PRESET_LEVELS_KEY] = text }
     }
 }

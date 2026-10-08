@@ -5,6 +5,13 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
+import com.mkonieczki.valerionremote.net.DEFAULT_VOLUME_PRESETS
+import com.mkonieczki.valerionremote.net.HIGHEST_LEVEL_MESSAGE
+import com.mkonieczki.valerionremote.net.LOWEST_LEVEL_MESSAGE
+import com.mkonieczki.valerionremote.net.LevelStep
+import com.mkonieczki.valerionremote.net.decodePresets
+import com.mkonieczki.valerionremote.net.encodePresets
+import com.mkonieczki.valerionremote.net.stepLevel
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.AwolResponse
@@ -131,6 +138,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _appTheme = MutableStateFlow<AppTheme?>(null)
     val appTheme: StateFlow<AppTheme?> = _appTheme.asStateFlow()
 
+    // Volume presets for the projector's built-in speakers (see VolumePresets.kt).
+    private val _volumePresetsEnabled = MutableStateFlow(false)
+    val volumePresetsEnabled: StateFlow<Boolean> = _volumePresetsEnabled.asStateFlow()
+    private val _volumePresetLevels = MutableStateFlow(DEFAULT_VOLUME_PRESETS)
+    val volumePresetLevels: StateFlow<List<Int>> = _volumePresetLevels.asStateFlow()
+
     // The projector's MAC for Wake-on-LAN, or null if the user hasn't entered one.
     private val _wakeMacAddress = MutableStateFlow<String?>(null)
     val wakeMacAddress: StateFlow<String?> = _wakeMacAddress.asStateFlow()
@@ -242,6 +255,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // Same corrupt-prefs fallback as the address: unreadable means today's look. Only
             // fills the empty slot, so a theme picked before this read finishes isn't undone.
             _appTheme.compareAndSet(null, AppTheme.fromStored(prefs.savedThemeName.catch { emit(null) }.first()))
+        }
+        viewModelScope.launch {
+            // Same corrupt-prefs fallback as the theme: unreadable means off, with the default levels.
+            _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
+            _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())
         }
         viewModelScope.launch {
             connection.responses.collect { response ->
@@ -719,6 +737,42 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // The colors already switched; only the next launch would forget them.
                 showMessage("Couldn't save the theme")
             }
+        }
+    }
+
+    fun setVolumePresetsEnabled(enabled: Boolean) {
+        _volumePresetsEnabled.value = enabled
+        viewModelScope.launch {
+            try {
+                prefs.saveVolumePresetsEnabled(enabled)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the volume presets")
+            }
+        }
+    }
+
+    /** [levels] already checked by parsePresetBoxes: in range, no repeats, sorted. */
+    fun saveVolumePresetLevels(levels: List<Int>) {
+        _volumePresetLevels.value = levels
+        viewModelScope.launch {
+            try {
+                prefs.saveVolumePresetLevels(encodePresets(levels))
+            } catch (e: IOException) {
+                showMessage("Couldn't save the volume presets")
+            }
+        }
+    }
+
+    /**
+     * A LEVEL press: sends the next preset above ([up]) or below the projector's volume [current]
+     * (null with no reading), or says it's already at that end. The level sent, or null if nothing was.
+     */
+    fun stepVolumeLevel(up: Boolean, current: Int?): Int? {
+        if (holdBackPress()) return null
+        return when (val step = stepLevel(_volumePresetLevels.value, current, up)) {
+            is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }
+            LevelStep.AtTop -> { showMessage(HIGHEST_LEVEL_MESSAGE); null }
+            LevelStep.AtBottom -> { showMessage(LOWEST_LEVEL_MESSAGE); null }
         }
     }
 
