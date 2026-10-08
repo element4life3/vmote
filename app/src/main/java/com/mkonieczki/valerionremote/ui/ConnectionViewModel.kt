@@ -5,6 +5,8 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
+import com.mkonieczki.valerionremote.net.invalidatesVolumeReading
+import com.mkonieczki.valerionremote.net.settlesPendingLevel
 import com.mkonieczki.valerionremote.net.DEFAULT_VOLUME_PRESETS
 import com.mkonieczki.valerionremote.net.HIGHEST_LEVEL_MESSAGE
 import com.mkonieczki.valerionremote.net.LOWEST_LEVEL_MESSAGE
@@ -87,6 +89,11 @@ private const val POLL_INTERVAL_MS = 3_000L
 
 // The reading that says whether the projector is on (%1POWR ?), by command name.
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
+private val VOLUME_READING_NAME = AwolCommands.VOLUME_QUERY.commandName
+// How long LEVEL shows the level it sent if no volume answer comes (the same wait as the Sound key).
+private const val PENDING_LEVEL_MS = 2_000L
+// After the last VOL step, wait for it to land (KeyRepeater paces at 400 ms) before reading the volume.
+private const val VOLUME_REREAD_DELAY_MS = 500L
 private const val POWER_ON_READING = "1"
 private val FIRMWARE_READING = AwolCommands.FIRMWARE_QUERY.commandName
 private val KEEP_POWER = setOf(POWER_READING)
@@ -143,6 +150,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val volumePresetsEnabled: StateFlow<Boolean> = _volumePresetsEnabled.asStateFlow()
     private val _volumePresetLevels = MutableStateFlow(DEFAULT_VOLUME_PRESETS)
     val volumePresetLevels: StateFlow<List<Int>> = _volumePresetLevels.asStateFlow()
+    // The level LEVEL just sent, shown until the projector's next volume answer (see settlesPendingLevel),
+    // or for PENDING_LEVEL_MS if none comes. Also the base for the next LEVEL tap meanwhile.
+    private val _pendingVolumeLevel = MutableStateFlow<Int?>(null)
+    val pendingVolumeLevel: StateFlow<Int?> = _pendingVolumeLevel.asStateFlow()
+    private var pendingLevelTimeout: Job? = null
+    // The held key is a VOL step: on release, read the volume again for LEVEL (see releaseHeldKey).
+    private var heldKeyChangesVolume = false
 
     // The projector's MAC for Wake-on-LAN, or null if the user hasn't entered one.
     private val _wakeMacAddress = MutableStateFlow<String?>(null)
@@ -313,7 +327,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 if (command == FIRMWARE_READING) {
                     rememberFirmware((response as? AwolResponse.Success)?.value)
                 }
-                when (val effect = replyEffect(response, answered)) {
+                val effect = replyEffect(response, answered)
+                if (settlesPendingLevel(command, effect)) _pendingVolumeLevel.value = null
+                when (effect) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
                         _readings.update { it + (effect.command to reading) }
@@ -610,11 +626,23 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun pressAndHold(command: AwolCommand): Boolean {
         if (holdBackPress()) return false
+        heldKeyChangesVolume = invalidatesVolumeReading(command)
         keyRepeater.press(command)
         return true
     }
 
-    fun releaseHeldKey() = keyRepeater.release()
+    fun releaseHeldKey() {
+        keyRepeater.release()
+        // With presets on, read the volume once the VOL steps have landed, so LEVEL shows it again
+        // instead of "—" until the next poll.
+        if (heldKeyChangesVolume && _volumePresetsEnabled.value) {
+            heldKeyChangesVolume = false
+            viewModelScope.launch {
+                delay(VOLUME_REREAD_DELAY_MS)
+                quietQuery(AwolCommands.VOLUME_QUERY)
+            }
+        }
+    }
 
     /**
      * Whether the phone's volume buttons control the projector right now: only while it's on.
@@ -623,6 +651,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val volumeButtonsControlProjector: Boolean get() = availability.value == ProjectorAvailability.On
 
     private suspend fun sendKeyCommand(command: AwolCommand): Boolean {
+        if (invalidatesVolumeReading(command)) {
+            _readings.update { it - VOLUME_READING_NAME }
+            _pendingVolumeLevel.value = null
+        }
         val name = command.commandName
         replyRouter.sent(name, SentKind.SETTING)
         if (sendOrRecover(command, SentKind.SETTING)) return true
@@ -770,7 +802,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     fun stepVolumeLevel(up: Boolean, current: Int?): Int? {
         if (holdBackPress()) return null
         return when (val step = stepLevel(_volumePresetLevels.value, current, up)) {
-            is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }
+            is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }?.also { level ->
+                _pendingVolumeLevel.value = level
+                pendingLevelTimeout?.cancel()
+                pendingLevelTimeout = viewModelScope.launch {
+                    delay(PENDING_LEVEL_MS)
+                    _pendingVolumeLevel.compareAndSet(level, null)
+                }
+            }
             LevelStep.AtTop -> { showMessage(HIGHEST_LEVEL_MESSAGE); null }
             LevelStep.AtBottom -> { showMessage(LOWEST_LEVEL_MESSAGE); null }
         }

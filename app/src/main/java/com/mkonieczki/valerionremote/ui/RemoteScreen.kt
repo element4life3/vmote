@@ -474,27 +474,16 @@ private fun VolumeRocker(viewModel: ConnectionViewModel, height: Dp, width: Dp =
     )
 }
 
-// How long a sent level is shown before falling back to the projector's reading.
-private const val PENDING_LEVEL_MS = 2_000L
-
 // Volume presets: ▲/▼ send the next preset level (see stepVolumeLevel), one per tap. The number is
-// the projector's %3VOLM reading, or the level just sent until that reading catches up.
+// the level just sent until the projector answers (see pendingVolumeLevel), else its %3VOLM reading.
 @Composable
 private fun VolumeLevelRocker(viewModel: ConnectionViewModel, readings: Map<String, String>, height: Dp, width: Dp = 56.dp) {
-    val reading = readings["VOLM"]?.toIntOrNull()
-    var pending by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(reading) { if (pending != null && reading == pending) pending = null }
-    LaunchedEffect(pending) {
-        if (pending != null) {
-            delay(PENDING_LEVEL_MS)
-            pending = null
-        }
-    }
-    val shown = pending ?: reading
+    val pending by viewModel.pendingVolumeLevel.collectAsState()
+    val shown = pending ?: readings["VOLM"]?.toIntOrNull()
     LevelRocker(
         value = shown?.toString() ?: NO_VALUE,
-        onUp = { viewModel.stepVolumeLevel(up = true, current = shown)?.let { pending = it } },
-        onDown = { viewModel.stepVolumeLevel(up = false, current = shown)?.let { pending = it } },
+        onUp = { viewModel.stepVolumeLevel(up = true, current = shown) },
+        onDown = { viewModel.stepVolumeLevel(up = false, current = shown) },
         width = width,
         height = height,
     )

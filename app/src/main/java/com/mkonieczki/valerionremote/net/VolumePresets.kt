@@ -64,3 +64,20 @@ fun stepLevel(levels: List<Int>, current: Int?, up: Boolean): LevelStep {
         levels.lastOrNull { it < current }?.let { LevelStep.Send(it) } ?: LevelStep.AtBottom
     }
 }
+
+private const val VOLUME_READING = "VOLM"
+
+/**
+ * Whether sending [command] changes the volume without the %3VOLM reading following: a VOL step
+ * (%2SVOL, on screen or the phone's volume keys). The reading is dropped then, so LEVEL never steps
+ * from an old, louder number (it shows "—" and goes to the lowest level until the next reading).
+ */
+fun invalidatesVolumeReading(command: AwolCommand): Boolean = command.commandName == "SVOL"
+
+/**
+ * Whether a reply to [command] (null if unparsed) with [effect] settles the level LEVEL just sent:
+ * any volume answer does, matching or not (a refused set reads back the old level), except the
+ * set's own "OK" ([ReplyEffect.Ignore]), which says nothing about the level.
+ */
+fun settlesPendingLevel(command: String?, effect: ReplyEffect): Boolean =
+    command == VOLUME_READING && effect != ReplyEffect.Ignore

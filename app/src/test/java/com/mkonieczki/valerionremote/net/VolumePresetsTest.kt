@@ -99,4 +99,27 @@ class VolumePresetsTest {
         assertEquals(LevelStep.AtTop, stepLevel(listOf(20), current = 20, up = true))
         assertEquals(LevelStep.AtBottom, stepLevel(listOf(20), current = 20, up = false))
     }
+
+    // Review fix: a VOL press or phone volume key changes the volume without updating the reading,
+    // so LEVEL ▼ could step from the old, louder number.
+    @Test
+    fun `a VOL step makes the volume reading untrustworthy`() {
+        assertEquals(true, invalidatesVolumeReading(AwolCommands.VOLUME_UP))
+        assertEquals(true, invalidatesVolumeReading(AwolCommands.VOLUME_DOWN))
+        assertEquals(false, invalidatesVolumeReading(AwolCommands.volumeSet(10)))
+        assertEquals(false, invalidatesVolumeReading(AwolCommands.INPUT_HDMI1))
+    }
+
+    // Review fix: the level shown after a press must give way to the projector's next volume
+    // answer, matching or not (a refused set reads back the old level), but not to the set's "OK".
+    @Test
+    fun `any volume answer settles the level just sent, the set's OK doesn't`() {
+        assertEquals(true, settlesPendingLevel("VOLM", ReplyEffect.Store("VOLM", "5")))
+        assertEquals(true, settlesPendingLevel("VOLM", ReplyEffect.Store("VOLM", "10")))
+        assertEquals(true, settlesPendingLevel("VOLM", ReplyEffect.ShowError("VOLM: Invalid parameter")))
+        assertEquals(true, settlesPendingLevel("VOLM", ReplyEffect.Forget("VOLM")))
+        assertEquals(false, settlesPendingLevel("VOLM", ReplyEffect.Ignore))
+        assertEquals(false, settlesPendingLevel("INPT", ReplyEffect.Store("INPT", "31")))
+        assertEquals(false, settlesPendingLevel(null, ReplyEffect.Ignore))
+    }
 }
