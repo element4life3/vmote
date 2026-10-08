@@ -44,9 +44,13 @@ class AdvancedLocksTest {
     }
 
     @Test
-    fun `nothing is locked with no signal`() {
-        // Captured with nothing playing: the HDR field reads 0 but there is no picture to judge.
-        LockableSetting.entries.forEach { assertNull(lockReason(it, "0*0p@0Hz 0 255 3 0 0")) }
+    fun `with no signal only tone mapping is locked`() {
+        // Captured with nothing playing (the Home screen without a preview): there's no HDR10 to
+        // map, and the projector refused tone mapping there (user, 2026-10-08). Gamma was never
+        // seen refused with no signal, so it stays open.
+        val noSignal = "0*0p@0Hz 0 255 3 0 0"
+        assertEquals("Tone mapping only works with HDR10", lockReason(LockableSetting.ToneMapping, noSignal))
+        assertNull(lockReason(LockableSetting.Gamma, noSignal))
     }
 
     @Test
