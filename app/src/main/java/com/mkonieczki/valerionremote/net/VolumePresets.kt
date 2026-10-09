@@ -100,7 +100,7 @@ const val READBACK_WAIT_MS = 3_000L
 
 /**
  * Whether a LEVEL press must wait: the previous level hasn't been answered yet (the projector took up
- * to ~0.8 s), so a receiver could still be revealed. Without this, quick taps each stepped a receiver
+ * to ~0.8 s after its read-back, which waits out [ECHO_WINDOW_MS]), so a receiver could still be revealed. Without this, quick taps each stepped a receiver
  * down before the first answer arrived.
  */
 fun levelPressBlocked(check: LevelCheck?, nowMs: Long): Boolean =
@@ -108,15 +108,28 @@ fun levelPressBlocked(check: LevelCheck?, nowMs: Long): Boolean =
 
 data class LevelCheckResult(val check: LevelCheck?, val receiver: Boolean)
 
+// With a receiver, a %3VOLM ? right behind the set echoes the level sent before the real reading
+// returns (measured 2026-10-09: sent 15, read 15 at 0.15 s and 0.36 s, the real 17 from 0.57 s).
+// Judging that echo let quick LEVEL taps step a receiver down to the lowest level.
+
+/** How long after a LEVEL set a reading may still be the projector echoing it. */
+const val ECHO_WINDOW_MS = 1_000L
+
+/** How long to wait before reading [setting] back: a level's read-back must land after the echo window. */
+fun readBackDelayMs(setting: AwolCommand): Long =
+    if (setting.commandName == VOLUME_READING) ECHO_WINDOW_MS else 0L
+
 /**
- * Feeds a volume reply's [effect] to [check]. Only a reading after the set's OK is its read-back (a
- * poll answer already on its way may carry the old level); one that isn't the level sent means a
- * receiver. An error ends the check without blaming one.
+ * Feeds a volume reply's [effect], arriving at [nowMs] (elapsed-realtime ms), to [check]. Only a
+ * reading after the set's OK and past the echo window is its read-back (a poll answer already on
+ * its way may carry the old level; an early one may echo the new); one that isn't the level sent
+ * means a receiver. An error ends the check without blaming one.
  */
-fun checkReadBack(check: LevelCheck?, effect: ReplyEffect): LevelCheckResult = when {
+fun checkReadBack(check: LevelCheck?, effect: ReplyEffect, nowMs: Long): LevelCheckResult = when {
     check == null -> LevelCheckResult(null, receiver = false)
     effect == ReplyEffect.Ignore -> LevelCheckResult(check.copy(okSeen = true), receiver = false)
-    effect is ReplyEffect.Store && !check.okSeen -> LevelCheckResult(check, receiver = false)
+    effect is ReplyEffect.Store && (!check.okSeen || nowMs - check.sentAtMs < ECHO_WINDOW_MS) ->
+        LevelCheckResult(check, receiver = false)
     effect is ReplyEffect.Store -> {
         val level = effect.value.trim().toIntOrNull()
         LevelCheckResult(null, receiver = level != null && level != check.sent)
@@ -125,7 +138,8 @@ fun checkReadBack(check: LevelCheck?, effect: ReplyEffect): LevelCheckResult = w
 }
 
 /** [check] after [effect], when only the check matters. */
-fun levelCheckAfter(check: LevelCheck?, effect: ReplyEffect): LevelCheck? = checkReadBack(check, effect).check
+fun levelCheckAfter(check: LevelCheck?, effect: ReplyEffect, nowMs: Long): LevelCheck? =
+    checkReadBack(check, effect, nowMs).check
 
 /**
  * Whether a receiver lock taken at [lockedReading] ends with the volume [reading]: it does once the

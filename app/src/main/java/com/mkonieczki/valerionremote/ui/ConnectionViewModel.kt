@@ -9,6 +9,7 @@ import com.mkonieczki.valerionremote.net.LevelCheck
 import com.mkonieczki.valerionremote.net.levelPressBlocked
 import com.mkonieczki.valerionremote.net.RECEIVER_MESSAGE
 import com.mkonieczki.valerionremote.net.checkReadBack
+import com.mkonieczki.valerionremote.net.readBackDelayMs
 import com.mkonieczki.valerionremote.net.receiverLockClears
 import com.mkonieczki.valerionremote.net.invalidatesVolumeReading
 import com.mkonieczki.valerionremote.net.settlesPendingLevel
@@ -341,7 +342,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 val effect = replyEffect(response, answered)
                 if (settlesPendingLevel(command, effect)) _pendingVolumeLevel.value = null
                 if (command == VOLUME_READING_NAME) {
-                    val result = checkReadBack(levelCheck, effect)
+                    val result = checkReadBack(levelCheck, effect, SystemClock.elapsedRealtime())
                     levelCheck = result.check
                     if (result.receiver && effect is ReplyEffect.Store) {
                         _receiverLockReading.value = effect.value
@@ -1283,6 +1284,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
                 return@launch
             }
+            delay(readBackDelayMs(command))
             quietQuery(command.query)
         }
         return true

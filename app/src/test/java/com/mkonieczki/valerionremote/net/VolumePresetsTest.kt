@@ -128,28 +128,49 @@ class VolumePresetsTest {
     // a poll answer already on its way may carry the old level.
     @Test
     fun `a read-back that matches the level sent means the speakers took it`() {
-        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
-        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "5")))
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore, nowMs = 100L)
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "5"), nowMs = 2_000L))
     }
 
     @Test
     fun `a read-back that didn't change to the level sent means a receiver`() {
-        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
-        assertEquals(LevelCheckResult(check = null, receiver = true), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "18")))
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore, nowMs = 100L)
+        assertEquals(LevelCheckResult(check = null, receiver = true), checkReadBack(afterOk, ReplyEffect.Store("VOLM", "18"), nowMs = 2_000L))
     }
 
     @Test
     fun `a reading before the set's OK is an old poll answer and isn't judged`() {
         val check = LevelCheck(sent = 5)
-        assertEquals(LevelCheckResult(check = check, receiver = false), checkReadBack(check, ReplyEffect.Store("VOLM", "18")))
+        assertEquals(LevelCheckResult(check = check, receiver = false), checkReadBack(check, ReplyEffect.Store("VOLM", "18"), nowMs = 2_000L))
     }
 
     @Test
     fun `an error ends the check without blaming a receiver`() {
-        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore)
-        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.ShowError("VOLM: Invalid parameter")))
-        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Forget("VOLM")))
-        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(null, ReplyEffect.Store("VOLM", "18")))
+        val afterOk = levelCheckAfter(LevelCheck(sent = 5), ReplyEffect.Ignore, nowMs = 100L)
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.ShowError("VOLM: Invalid parameter"), nowMs = 2_000L))
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(afterOk, ReplyEffect.Forget("VOLM"), nowMs = 2_000L))
+        assertEquals(LevelCheckResult(check = null, receiver = false), checkReadBack(null, ReplyEffect.Store("VOLM", "18"), nowMs = 2_000L))
+    }
+
+    // With a receiver, a %3VOLM ? right behind the set echoes the level sent (measured 2026-10-09:
+    // sent 15, read 15 at 0.15 s and 0.36 s, the real 17 from 0.57 s), so an early reading proves nothing.
+    @Test
+    fun `a reading in the echo window isn't judged`() {
+        val afterOk = levelCheckAfter(LevelCheck(sent = 15, sentAtMs = 1_000L), ReplyEffect.Ignore, nowMs = 1_080L)
+        assertEquals(
+            LevelCheckResult(check = afterOk, receiver = false),
+            checkReadBack(afterOk, ReplyEffect.Store("VOLM", "15"), nowMs = 1_360L),
+        )
+        assertEquals(
+            LevelCheckResult(check = null, receiver = true),
+            checkReadBack(afterOk, ReplyEffect.Store("VOLM", "17"), nowMs = 1_000L + ECHO_WINDOW_MS),
+        )
+    }
+
+    @Test
+    fun `a level's read-back waits out the echo window, other settings' don't`() {
+        assertEquals(ECHO_WINDOW_MS, readBackDelayMs(AwolCommands.volumeSet(15)))
+        assertEquals(0L, readBackDelayMs(AwolCommands.COLOR_TEMPERATURE_OPTIONS.first()))
     }
 
     @Test
