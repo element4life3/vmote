@@ -87,7 +87,7 @@ fun settlesPendingLevel(command: String?, effect: ReplyEffect): Boolean =
 // (sent 5, read 18). VMote can only tell after one press, which still steps the receiver down.
 
 const val RECEIVER_MESSAGE =
-    "Volume levels only work with the projector's built-in speakers. It looks like your sound goes to a receiver."
+    "Volume levels only work with the projector's built-in speakers. It looks like your sound goes to a receiver or soundbar."
 
 /**
  * A LEVEL set awaiting its read-back: [sent], whether the set's own OK has come ([okSeen]), and when
