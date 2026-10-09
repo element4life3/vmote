@@ -20,8 +20,8 @@ without false errors. Today VMote hard-codes AWOL's names, so:
   name; that must keep working.
 
 AWOL (2026-10-09) confirmed that Cinema and Theater are a regional naming difference with identical settings, and
-that apps should send whatever name the projector shows. Nothing about any of this is tied to the user's own unit
-([[app is for other owners too]]).
+that apps should send whatever name the projector shows. Nothing here may be tied to the user's own unit: other
+owners use VMote with their own projectors.
 
 ## What we measured
 
