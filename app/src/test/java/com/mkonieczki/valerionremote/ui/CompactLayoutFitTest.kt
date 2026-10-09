@@ -131,6 +131,12 @@ class CompactLayoutFitTest {
         }
     }
 
+    @Test
+    fun `unfolded, VOL and SOUND match the LEVEL rocker's height while presets are on`() {
+        assertEquals(124f, wideRemoteRockerHeight(presets = false).value, 0.001f)
+        assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true).value, 0.001f)
+    }
+
     // --- Remote, with the projector-off banner up -----------------------------------------
     // BannerHeight (MainTabsScaffold.kt) is the banner's own measured worst-case height; it comes
     // out of `available` the same way SystemAndTabBarChrome already does, since the banner sits

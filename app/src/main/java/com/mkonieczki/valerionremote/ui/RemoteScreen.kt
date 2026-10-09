@@ -193,6 +193,11 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
     }
 }
 
+// Unfolded rocker height: 124dp, or with presets on, LEVEL's minimum (its middle holds the number
+// and label), so VOL, LEVEL and SOUND stay one height.
+internal fun wideRemoteRockerHeight(presets: Boolean): Dp =
+    if (presets) maxOf(124.dp, LevelRockerMinHeight) else 124.dp
+
 // Unfolded (see docs/superpowers/mockups/2026-09-23-unfolded-remote.html): a display window,
 // power + inputs, the pad between the two rockers, the round keys, then the picture-mode and
 // black-level panels that use the rest of the inner screen.
@@ -230,18 +235,19 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val rockerHeight = wideRemoteRockerHeight(presets)
             if (presets) {
                 // LEVEL takes VOL's place beside the D-pad; VOL sits one place further out, drawn
                 // outside this slot so the row's centering (and the D-pad and SOUND) stay put.
                 Box {
-                    VolumeLevelRocker(viewModel, readings, height = 124.dp)
-                    Box(Modifier.offset(x = -(56.dp + 12.dp))) { VolumeRocker(viewModel, height = 124.dp) }
+                    VolumeLevelRocker(viewModel, readings, height = rockerHeight)
+                    Box(Modifier.offset(x = -(56.dp + 12.dp))) { VolumeRocker(viewModel, height = rockerHeight) }
                 }
             } else {
-                VolumeRocker(viewModel, height = 124.dp)
+                VolumeRocker(viewModel, height = rockerHeight)
             }
             NavigationPad(viewModel, diameter = 220.dp)
-            SoundToggle(viewModel, readings, height = 124.dp)
+            SoundToggle(viewModel, readings, height = rockerHeight)
         }
         NavKeys(viewModel, size = 52.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
