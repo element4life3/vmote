@@ -198,6 +198,9 @@ sealed interface ReplyEffect {
     data object Ignore : ReplyEffect
 }
 
+/** Shown when the projector refuses a color temperature (a firmware bug with other menu languages). */
+const val COLOR_TEMPERATURE_LANGUAGE_MESSAGE = "Warm 1 and Warm 2 only work with the projector's menu language set to English (US)"
+
 /**
  * What to do with [response], given which send it [answered] (see [ReplyRouter.reply]). A
  * background query's error (e.g. ERR3 for a setting that isn't available right now) just means
@@ -213,6 +216,11 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
         } else if (response.command == "PICT" && response.code == "ERR2") {
             // A mode the projector won't take for what's playing (see PictureModeLocks.kt).
             ReplyEffect.ShowError(PICTURE_MODE_REFUSED_MESSAGE)
+        } else if (response.command == "CLTP" && response.code == "ERR2") {
+            // Color temperature works in every format (see AdvancedLocks.kt); the projector only
+            // refuses Warm 1 and Warm 2, when its menu isn't in English (US). AWOL confirmed it
+            // (2026-10-09): AWOL Link is built on English.
+            ReplyEffect.ShowError(COLOR_TEMPERATURE_LANGUAGE_MESSAGE)
         } else {
             ReplyEffect.ShowError("${response.command}: ${response.message}")
         }

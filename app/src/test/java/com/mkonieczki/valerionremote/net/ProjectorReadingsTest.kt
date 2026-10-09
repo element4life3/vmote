@@ -308,4 +308,10 @@ class ProjectorReadingsTest {
     fun `an unrecognized line is ignored`() {
         assertEquals(ReplyEffect.Ignore, replyEffect(AwolResponse.Unrecognized("garbage"), null))
     }
+
+    @Test
+    fun `a refused color temperature points at the menu language`() {
+        val refused = AwolResponse.Error("%3", "CLTP", "ERR2", "Invalid parameter")
+        assertEquals(ReplyEffect.ShowError(COLOR_TEMPERATURE_LANGUAGE_MESSAGE), replyEffect(refused, SentKind.SETTING))
+    }
 }
