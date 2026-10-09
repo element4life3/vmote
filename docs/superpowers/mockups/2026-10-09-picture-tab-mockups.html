@@ -1,0 +1,321 @@
+<title>VMote Picture Tab Mockups</title>
+<style>
+/* Layout: control bar on top, then folded phone + unfolded Fold side by side (stacking on narrow screens), then the email section. Single dark look on purpose: it mirrors VMote's Cinema theme. */
+:root {
+  color-scheme: dark;
+  --page: #0b0a0c;
+  --bg: #0D0D10;
+  --on-bg: #F3EFE9;
+  --muted: #B9B2A8;
+  --faint: #6B5D52;
+  --accent: #F08A3E;
+  --accent-ink: #1C0F05;
+  --accent-wash: #4A2A12;
+  --card: #16120F;
+  --card-edge: #2A221C;
+  --key-top: #2A221C;
+  --key-bot: #1A1510;
+  --frame: #1c1915;
+  --mail-bg: #0f0e10;
+  --mail-card: #16130f;
+  --mail-edge: #2c2622;
+  --mail-head: #ece6df;
+  --mail-body: #d6cec5;
+  --mail-note-bg: #221a13;
+  --mail-note-edge: #4a3320;
+  --mail-note-ink: #f0cf9a;
+  --font-ui: "Roboto", system-ui, sans-serif;
+  --font-head: "Roboto Condensed", "Roboto", system-ui, sans-serif;
+  --font-mail: Helvetica, Arial, sans-serif;
+}
+body { background: var(--page); color: var(--on-bg); font-family: var(--font-ui); margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 64px; display: grid; gap: 28px; }
+h1 { font-family: var(--font-head); font-size: 1.9rem; margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h2 { font-family: var(--font-head); font-size: 1.3rem; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; line-height: 1.55; margin: 6px 0 0; }
+
+/* Controls */
+.controls { display: grid; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row-label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-width: 92px; }
+.pick { font: inherit; font-size: .9rem; color: var(--on-bg); background: var(--card); border: 1px solid var(--card-edge); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.pick[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: #FFDCC4; }
+.pick:focus-visible, .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { background: var(--card); border: 1px solid var(--card-edge); border-radius: 12px; padding: 12px 14px; color: var(--muted); line-height: 1.5; font-size: .92rem; max-width: 80ch; }
+.note b { color: var(--on-bg); }
+
+/* Devices */
+.devices { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.device { display: grid; gap: 10px; min-width: 0; }
+.device-cap { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.phone { width: 320px; max-width: 100%; background: var(--frame); border: 1px solid #2e2924; border-radius: 34px; padding: 10px; }
+.fold { width: 640px; max-width: 100%; background: var(--frame); border: 1px solid #2e2924; border-radius: 28px; padding: 10px; }
+.screen { background: var(--bg); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; }
+.fold .screen { border-radius: 20px; flex-direction: row; min-height: 560px; }
+.phone .screen { min-height: 640px; }
+.status { display: flex; justify-content: space-between; font-size: .72rem; color: var(--on-bg); padding: 10px 18px 4px; }
+.content { flex: 1; padding: 8px 12px 12px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.fold .content { grid-template-columns: 1fr 1fr; padding: 16px 14px; align-items: start; }
+.fold .key { min-height: 46px; }
+.fold .content.stacked { grid-template-columns: 1fr; }
+.stacked .grid { grid-template-columns: repeat(4, 1fr); }
+.stacked .grid.aspect { grid-template-columns: repeat(6, 1fr); }
+.stacked .grid.four { grid-template-columns: repeat(4, 1fr); }
+.fold .content > .hint { grid-column: 1 / -1; }
+
+.hint { display: flex; gap: 8px; align-items: center; font-size: .74rem; color: var(--muted); padding: 2px 4px; line-height: 1.35; }
+.hint .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+
+.card { background: var(--card); border: 1px solid var(--card-edge); border-radius: 16px; padding: 10px 10px 12px; display: grid; gap: 8px; align-content: start; }
+.card.playing { border-color: var(--accent); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; gap: 8px; }
+.card-title { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.tag { font-size: .68rem; color: var(--accent); white-space: nowrap; }
+.tag.dim { color: var(--accent); }
+.sub { font-size: .7rem; color: var(--muted); padding: 0 2px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.grid.four { grid-template-columns: repeat(4, 1fr); }
+.key { font: inherit; font-size: .8rem; color: var(--on-bg); background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid transparent; border-radius: 10px; min-height: 42px; padding: 4px 4px; cursor: pointer; line-height: 1.15; }
+.key.on { border-color: var(--accent); color: var(--accent); }
+.key.new { box-shadow: inset 0 0 0 1px rgba(240,138,62,.35); }
+.locked .key { opacity: .35; cursor: default; }
+.locked-why { font-size: .72rem; color: var(--muted); padding: 0 2px; line-height: 1.35; }
+.empty { padding: 18px 8px; text-align: center; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.empty b { color: var(--on-bg); display: block; font-size: .9rem; margin-bottom: 4px; }
+
+.nav { display: flex; justify-content: space-around; padding: 8px 6px 14px; border-top: 1px solid #1d1915; }
+.nav span { font-size: .64rem; color: var(--muted); display: grid; justify-items: center; gap: 4px; }
+.nav i { width: 34px; height: 20px; border-radius: 10px; display: block; background: transparent; border: 1px solid #3a322b; }
+.nav .here { color: var(--accent); }
+.nav .here i { background: var(--accent-wash); border-color: var(--accent-wash); }
+.rail { width: 74px; flex: none; display: grid; align-content: start; gap: 18px; padding: 26px 0; justify-items: center; }
+.rail span { font-size: .62rem; color: var(--muted); display: grid; justify-items: center; gap: 4px; }
+.rail i { width: 34px; height: 20px; border-radius: 10px; display: block; border: 1px solid #3a322b; }
+.rail .here { color: var(--accent); }
+.rail .here i { background: var(--accent-wash); border-color: var(--accent-wash); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(var(--key-top), var(--key-bot)); display: inline-block; }
+.sw.on { border: 1px solid var(--accent); }
+.sw.new { box-shadow: inset 0 0 0 1px rgba(240,138,62,.6); }
+
+/* Email */
+.mail { background: var(--mail-bg); border-radius: 18px; padding: 20px 12px; }
+.mail-card { max-width: 600px; margin: 0 auto; background: var(--mail-card); border: 1px solid var(--mail-edge); border-radius: 18px; padding: 28px 32px; font-family: var(--font-mail); display: grid; gap: 12px; }
+.mail-pill { justify-self: start; font-size: 11px; font-weight: bold; letter-spacing: 1px; color: var(--accent); background: #2a1d12; border-radius: 999px; padding: 4px 10px; }
+.mail-h { font-size: 21px; line-height: 27px; font-weight: bold; color: var(--mail-head); }
+.mail-p { font-size: 16px; line-height: 25px; color: var(--mail-body); margin: 0; }
+.mail-p b { color: var(--mail-head); }
+.mail-q { background: var(--mail-note-bg); border: 1px solid var(--mail-note-edge); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 21px; color: var(--mail-note-ink); }
+.mail-img { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.mail-img .phone { width: 250px; transform-origin: top; }
+@media (max-width: 520px) { .mail-card { padding: 22px 18px; } .fold .content { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) { .pick, .key { transition: background .15s, border-color .15s; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@600&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>Picture tab: only what's playing</h1>
+    <p class="lede">Mockups for VMote 1.7. The Picture tab shows only the modes for what's playing, with your projector's own names (from <code>%3PICL</code>). Aspect ratio moves onto the tab, with no drawer. Pick what's playing and which projector, and both screens update.</p>
+  </header>
+
+  <section class="controls" aria-label="What to show">
+    <div class="row"><span class="row-label">Playing</span><div class="row" id="state-picks"></div></div>
+    <div class="row"><span class="row-label">Projector</span><div class="row" id="model-picks"></div></div>
+    <div class="row"><span class="row-label">Unfolded</span><div class="row" id="layout-picks"></div></div>
+    <div class="legend">
+      <span><i class="sw on"></i>Mode that's on now</span>
+    </div>
+    <div class="note" id="source-note"></div>
+  </section>
+
+  <section class="devices" aria-label="Mockups">
+    <div class="device">
+      <div class="device-cap">Folded (cover screen, ordinary phones)</div>
+      <div class="phone"><div class="screen" id="phone-screen"></div></div>
+    </div>
+    <div class="device">
+      <div class="device-cap">Unfolded (Fold inner screen, tablets)</div>
+      <div class="fold"><div class="screen" id="fold-screen"></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mail-h" style="display:grid; gap:12px">
+    <h2 id="mail-h">Tester email section</h2>
+    <p class="lede" style="margin:0">This would replace "Picture modes that explain themselves" in the 1.7 email. The screenshot would come from the real app.</p>
+    <div class="mail">
+      <div class="mail-card">
+        <div class="mail-pill">NEW · TELL ME WHAT YOU THINK</div>
+        <div class="mail-h">Picture modes for what's playing</div>
+        <p class="mail-p">The Picture tab now shows only the picture modes for what's playing, using the names your projector uses. Some models say <b>Dynamic</b> and <b>Cinema</b> where others say Vivid and Theater, and VMote now shows whichever yours has. <b>Filmmaker Mode</b> now appears for HDR too.</p>
+        <p class="mail-p">With the extra room, <b>aspect ratio</b> sits right on the Picture tab, with no drawer to open. It only works with an HDMI source, so it's locked while you watch the projector's built-in apps.</p>
+        <div class="mail-img"><div class="phone"><div class="screen" id="mail-screen"></div></div></div>
+        <div class="mail-q"><b>Quick question:</b> do you like seeing only the modes for what's playing? Or would you rather see every format's modes, with the ones you can't use right now faded out (like 1.6)? Just reply to this email and let me know.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const MAX = {
+  sdrApp: ["Vivid","Standard","Sports","Energy Saving","Theater","Filmmaker"],
+  sdrHdmi: ["Vivid","Standard","Sports","Energy Saving","PC/Game","Theater","Filmmaker"],
+  hdr: ["Vivid","Standard","Sports","Energy Saving","Game","Theater","Filmmaker","IMAX Mode"],
+  hdr10p: ["Standard","Vivid","Game","Theater"],
+  dv: ["Bright","Dark","Custom","Game"],
+  hdrApp: ["Vivid","Standard","Sports","Energy Saving","Theater","Filmmaker","IMAX Mode"],
+  dvApp: ["Bright","Dark","Custom"],
+  hdr10pApp: ["Standard","Vivid","Theater"],
+};
+const PLUS = {
+  sdrApp: ["Dynamic","Standard","Sports","Energy Saving","Cinema","Filmmaker"],
+  sdrHdmi: ["Dynamic","Standard","Sports","Energy Saving","PC/Game","Cinema","Filmmaker"],
+  hdr: ["Dynamic","Standard","Sports","Energy Saving","Game","Cinema","Filmmaker","IMAX Mode"],
+  hdr10p: ["Standard","Vivid","Game","Theater"],
+  dv: ["Bright","Dark","Custom"],
+  hdrApp: ["Dynamic","Standard","Sports","Energy Saving","Cinema","Filmmaker","IMAX Mode"],
+  dvApp: ["Bright","Dark","Custom"],
+  hdr10pApp: ["Standard","Vivid","Theater"],
+};
+const STATES = [
+  { id: "sdrApp", label: "SDR · built-in app", group: "SDR", via: "Built-in app", hdmi: false, on: { max: "Sports", plus: "Sports" } },
+  { id: "sdrHdmi", label: "SDR · HDMI", group: "SDR", via: "HDMI 2", hdmi: true, on: { max: "Theater", plus: "Cinema" } },
+  { id: "hdrApp", label: "HDR10 · built-in app", group: "HDR", via: "Built-in app", hdmi: false, on: { max: "Theater", plus: "Cinema" } },
+  { id: "hdr", label: "HDR10 · HDMI", group: "HDR", via: "HDMI 2", hdmi: true, on: { max: "Theater", plus: "Cinema" } },
+  { id: "hdr10pApp", label: "HDR10+ · built-in app", group: "HDR10+", via: "Built-in app", hdmi: false, on: { max: "Standard", plus: "Standard" } },
+  { id: "hdr10p", label: "HDR10+ · HDMI", group: "HDR10+", via: "HDMI 2", hdmi: true, on: { max: "Standard", plus: "Standard" } },
+  { id: "dvApp", label: "Dolby Vision · built-in app", group: "Dolby Vision", via: "Built-in app", hdmi: false, on: { max: "Dark", plus: "Dark" } },
+  { id: "dv", label: "Dolby Vision · HDMI", group: "Dolby Vision", via: "HDMI 2", hdmi: true, on: { max: "Dark", plus: "Dark" } },
+  { id: "none", label: "Nothing playing", group: null, via: "Home screen", hdmi: false },
+];
+const MODELS = [ { id: "max", label: "VisionMaster Max" }, { id: "plus", label: "VisionMaster Plus" } ];
+const ASPECT = ["Auto","4:3","Zoom","16:9","21:9","32:9"];
+const ANAMORPHIC = ["16:9","2.39:1","1.85:1","2.0:1"];
+
+const SOURCE = {
+  max: {
+    sdrApp: "From your Max today: <b>%3PICL</b> in a built-in app listed six modes, with no PC/Game.",
+    sdrHdmi: "From your Max today: on HDMI 2 the list adds <b>PC/Game</b>.",
+    hdr: "From your Max today: HDR lists eight modes, including <b>Filmmaker</b> (VMote doesn't show it under HDR yet).",
+    hdr10p: "<b>Not checked yet:</b> names from AWOL's sheet. The real list comes from the projector when HDR10+ plays.",
+    dv: "<b>Not checked yet:</b> names from AWOL's sheet. Dolby Vision Game should drop out in built-in apps, like the other game modes.",
+    none: "<b>Not checked yet:</b> what <b>%3PICL</b> says with nothing playing. This is a guess at a calm empty state.",
+    hdrApp: "<b>Not checked yet:</b> your Max's HDR list from HDMI, minus HDR Game (built-in apps refused every game mode on 2026-10-05).",
+    hdr10pApp: "<b>Not checked yet:</b> AWOL's HDR10+ names minus Game (built-in apps refused every game mode on 2026-10-05).",
+    dvApp: "<b>Not checked yet:</b> Bright, Dark and Custom. Dolby Vision Game was refused in built-in apps on 2026-10-05.",
+  },
+  plus: {
+    sdrApp: "From Joe's menu: Dynamic and Cinema. PC/Game left out in built-in apps, as on your Max (to confirm).",
+    sdrHdmi: "From Joe's menu list. His VMote refused Vivid and showed nothing lit for Dynamic, which fits.",
+    hdr: "From Joe's menu list: HDR Dynamic, HDR Cinema and Filmmaker. His VMote refused Theater in HDR.",
+    hdr10p: "<b>Unknown for the Plus:</b> Joe has no HDR10+ source. Shown with AWOL's names until a projector reports its own.",
+    dv: "From Joe's menu list: no Dolby Vision Game on the Plus.",
+    none: "<b>Not checked yet</b> on any model.",
+    hdrApp: "<b>Not checked yet:</b> Joe's HDR list minus HDR Game.",
+    hdr10pApp: "<b>Unknown for the Plus:</b> AWOL's HDR10+ names minus Game.",
+    dvApp: "From Joe's menu list: the Plus has no Dolby Vision Game anyway.",
+  },
+};
+
+let state = "hdr", model = "max", layout = "stacked";
+const LAYOUTS = [ { id: "stacked", label: "Aspect ratio below" }, { id: "side", label: "Side by side" } ];
+try { state = localStorage.getItem("ptm-state") || state; model = localStorage.getItem("ptm-model") || model; layout = localStorage.getItem("ptm-layout") || layout; } catch (e) {}
+
+function el(tag, cls, html) { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
+
+function modesCard(s) {
+  const card = el("div", "card" + (s.group ? " playing" : ""));
+  if (!s.group) {
+    card.append(el("div", "card-head", `<span class="card-title">Picture mode</span>`));
+    card.append(el("div", "empty", `<b>Nothing is playing</b>Picture modes appear here when something plays.`));
+    return card;
+  }
+  card.append(el("div", "card-head", `<span class="card-title">${s.group}</span><span class="tag">● Now playing</span>`));
+  card.append(el("div", "sub", s.via));
+  const list = (model === "plus" ? PLUS : MAX)[s.id];
+  const g = el("div", "grid" + (list.length === 4 ? " four" : ""));
+  const on = s.on[model];
+  list.forEach(name => {
+    const k = el("button", "key", name);
+    k.type = "button";
+    if (name === on) k.classList.add("on");
+    g.append(k);
+  });
+  card.append(g);
+  const HDMI_TWIN = { sdrApp: "sdrHdmi", hdrApp: "hdr", hdr10pApp: "hdr10p", dvApp: "dv" };
+  const twin = HDMI_TWIN[s.id] && (model === "plus" ? PLUS : MAX)[HDMI_TWIN[s.id]];
+  if (twin && twin.some(n => n.includes("Game"))) card.append(el("div", "locked-why", "Game modes need an HDMI source."));
+  return card;
+}
+
+function aspectCard(s) {
+  const card = el("div", "card" + (s.hdmi ? "" : " locked"));
+  card.append(el("div", "card-head", `<span class="card-title">Aspect ratio</span>` + (s.hdmi ? `<span class="tag">16:9</span>` : `<span class="tag dim">Locked</span>`)));
+  if (!s.hdmi) card.append(el("div", "locked-why", "Only works while watching an HDMI source."));
+  const g = el("div", "grid aspect");
+  ASPECT.forEach(a => { const k = el("button", "key" + (s.hdmi && a === "16:9" ? " on" : ""), a); k.type = "button"; g.append(k); });
+  card.append(g);
+  card.append(el("div", "sub", "Anamorphic lens"));
+  const g2 = el("div", "grid four");
+  ANAMORPHIC.forEach(a => { const k = el("button", "key", a); k.type = "button"; g2.append(k); });
+  card.append(g2);
+  return card;
+}
+
+function hint() {
+  return el("div", "hint", `<span class="dot"></span><span>Showing modes for what's currently playing</span>`);
+}
+
+function navBar() {
+  const n = el("div", "nav");
+  ["Remote","Picture","Advanced","Status","Settings"].forEach(t => n.append(el("span", t === "Picture" ? "here" : "", `<i></i>${t}`)));
+  return n;
+}
+function rail() {
+  const r = el("div", "rail");
+  ["Remote","Picture","Advanced","Status","Settings"].forEach(t => r.append(el("span", t === "Picture" ? "here" : "", `<i></i>${t}`)));
+  return r;
+}
+
+function renderPhone(target, s) {
+  target.replaceChildren();
+  target.append(el("div", "status", `<span>12:00</span><span>▾ ▮</span>`));
+  const c = el("div", "content");
+  c.append(hint(), modesCard(s), aspectCard(s));
+  target.append(c, navBar());
+}
+function renderFold(target, s) {
+  target.replaceChildren();
+  const c = el("div", "content" + (layout === "stacked" ? " stacked" : ""));
+  c.append(hint(), modesCard(s), aspectCard(s));
+  target.append(rail(), c);
+}
+
+function picks(host, items, current, onPick) {
+  host.replaceChildren();
+  items.forEach(it => {
+    const b = el("button", "pick", it.label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(it.id === current));
+    b.addEventListener("click", () => onPick(it.id));
+    host.append(b);
+  });
+}
+
+function render() {
+  if (!STATES.some(s => s.id === state)) state = "hdr";
+  if (!MODELS.some(m => m.id === model)) model = "max";
+  const s = STATES.find(x => x.id === state);
+  picks(document.getElementById("state-picks"), STATES, state, id => { state = id; save(); render(); });
+  picks(document.getElementById("model-picks"), MODELS, model, id => { model = id; save(); render(); });
+  if (!LAYOUTS.some(l => l.id === layout)) layout = "stacked";
+  picks(document.getElementById("layout-picks"), LAYOUTS, layout, id => { layout = id; save(); render(); });
+  document.getElementById("source-note").innerHTML = SOURCE[model][state];
+  renderPhone(document.getElementById("phone-screen"), s);
+  renderFold(document.getElementById("fold-screen"), s);
+  renderPhone(document.getElementById("mail-screen"), STATES.find(x => x.id === "hdr"));
+}
+function save() { try { localStorage.setItem("ptm-state", state); localStorage.setItem("ptm-model", model); localStorage.setItem("ptm-layout", layout); } catch (e) {} }
+render();
+</script>
