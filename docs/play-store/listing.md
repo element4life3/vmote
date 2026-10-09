@@ -29,6 +29,7 @@ REMOTE
 • Hold an arrow or volume key to repeat it
 • Volume and mute, with the projector's mute state shown
 • Use your phone's volume buttons to change the projector's volume
+• Optional volume presets for the projector's built-in speakers: a LEVEL key steps through up to five volume levels you choose
 • Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one highlighted
 
 PICTURE AND ADVANCED
@@ -36,7 +37,7 @@ PICTURE AND ADVANCED
 • Aspect ratio: Auto, 4:3, Zoom, 16:9, 21:9, 32:9 and the anamorphic modes
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
-• Settings the current video format doesn't allow are marked Locked
+• Picture modes and settings the current video doesn't allow are marked Locked, with the reason
 • Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
 STATUS AT A GLANCE
