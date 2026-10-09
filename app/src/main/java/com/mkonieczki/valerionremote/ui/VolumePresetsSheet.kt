@@ -29,13 +29,12 @@ import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
+// No receiver warning here: if the sound goes to a receiver, the first LEVEL press notices and says so.
 private const val OFF_NOTE = "Adds a LEVEL key to the Remote tab that jumps between set volume levels. " +
-    "Only for the projector's built-in speakers. With a receiver connected it only turns the receiver down."
+    "Only for the projector's built-in speakers."
 private const val ON_NOTE = "For the projector's built-in speakers only."
 private const val LOUDNESS_WARNING =
     "Over 30 is fairly loud on the built-in speakers. 90–100 could potentially damage them over time."
-private const val RECEIVER_NOTE =
-    "For the projector's built-in speakers only. With a receiver connected, levels only turn the receiver down."
 
 /** The Settings tab's Volume presets box: the switch and, while on, the levels and Edit levels. */
 @Composable
@@ -130,7 +129,7 @@ private fun VolumePresetsSheet(levels: List<Int>, onSave: (List<Int>) -> Unit, o
             Icon(KeyIcons.Warning, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
             Text(LOUDNESS_WARNING, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
         }
-        Text(RECEIVER_NOTE, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(ON_NOTE, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         SheetKeys(
             dismissLabel = "Cancel",
             onDismiss = onDismiss,

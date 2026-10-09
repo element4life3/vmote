@@ -34,7 +34,7 @@ A new box on the Settings tab, **below Theme** and above About. Settings scrolls
 - **Title:** Volume presets.
 - **Switch:** "Preset levels", **off by default**.
 - **Off:** the switch and this note: "Adds a LEVEL key to the Remote tab that jumps between set volume levels.
-  Only for the projector's built-in speakers. With a receiver connected it only turns the receiver down."
+  Only for the projector's built-in speakers." (Shortened after receiver detection: VMote says so itself.)
 - **On:** the switch, the saved levels as chips in order (e.g. `5 · 10 · 15 · 20 · 25`), an **Edit levels**
   button, and "For the projector's built-in speakers only."
 - The switch and Edit work while the projector is off (they're app settings, not projector commands), like
@@ -56,8 +56,7 @@ Pulls up from the bottom, the same kind of drawer as the aspect ratio one.
 - **Out of range** (0, or over 100) gets "Levels go from 1 to 100" in the same place, and Save is disabled.
 - **Warning box** (amber, always shown): "Over 30 is fairly loud on the built-in speakers. 90–100 could
   potentially damage them over time." Levels over 30 are still allowed: it's the owner's choice.
-- **Note:** "For the projector's built-in speakers only. With a receiver connected, levels only turn the
-  receiver down."
+- **Note:** "For the projector's built-in speakers only."
 - **Save** stores the levels and closes the drawer. Swiping the drawer away discards the edits.
 
 ## Remote tab: LEVEL rocker
