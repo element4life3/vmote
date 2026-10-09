@@ -158,4 +158,15 @@ class VolumePresetsTest {
         assertEquals(true, receiverLockClears(lockedReading = "18", reading = "3"))
         assertEquals(false, receiverLockClears(lockedReading = null, reading = "3"))
     }
+
+    // Taps faster than the projector's answer (up to ~0.8 s measured) each sent a level before the
+    // first read-back could reveal a receiver; the next press waits for that answer instead.
+    @Test
+    fun `a press waits for the last level's answer, but not forever`() {
+        val check = LevelCheck(sent = 15, sentAtMs = 1_000L)
+        assertEquals(true, levelPressBlocked(check, nowMs = 1_400L))
+        assertEquals(true, levelPressBlocked(check.copy(okSeen = true), nowMs = 3_900L))
+        assertEquals(false, levelPressBlocked(check, nowMs = 1_000L + READBACK_WAIT_MS))
+        assertEquals(false, levelPressBlocked(null, nowMs = 1_400L))
+    }
 }

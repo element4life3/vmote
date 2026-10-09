@@ -89,8 +89,22 @@ fun settlesPendingLevel(command: String?, effect: ReplyEffect): Boolean =
 const val RECEIVER_MESSAGE =
     "Volume levels only work with the projector's built-in speakers. It looks like your sound goes to a receiver."
 
-/** A LEVEL set awaiting its read-back: [sent], and whether the set's own OK has come ([okSeen]). */
-data class LevelCheck(val sent: Int, val okSeen: Boolean = false)
+/**
+ * A LEVEL set awaiting its read-back: [sent], whether the set's own OK has come ([okSeen]), and when
+ * it went out ([sentAtMs], elapsed-realtime ms).
+ */
+data class LevelCheck(val sent: Int, val okSeen: Boolean = false, val sentAtMs: Long = 0L)
+
+/** The longest a LEVEL press waits for the previous level's answer before going ahead anyway. */
+const val READBACK_WAIT_MS = 3_000L
+
+/**
+ * Whether a LEVEL press must wait: the previous level hasn't been answered yet (the projector took up
+ * to ~0.8 s), so a receiver could still be revealed. Without this, quick taps each stepped a receiver
+ * down before the first answer arrived.
+ */
+fun levelPressBlocked(check: LevelCheck?, nowMs: Long): Boolean =
+    check != null && nowMs - check.sentAtMs < READBACK_WAIT_MS
 
 data class LevelCheckResult(val check: LevelCheck?, val receiver: Boolean)
 

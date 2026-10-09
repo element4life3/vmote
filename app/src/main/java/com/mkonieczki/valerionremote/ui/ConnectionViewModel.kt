@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.LevelCheck
+import com.mkonieczki.valerionremote.net.levelPressBlocked
 import com.mkonieczki.valerionremote.net.RECEIVER_MESSAGE
 import com.mkonieczki.valerionremote.net.checkReadBack
 import com.mkonieczki.valerionremote.net.receiverLockClears
@@ -827,9 +828,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             showMessage(RECEIVER_MESSAGE)
             return null
         }
+        // Quick taps wait for the last level's answer: only it can reveal a receiver.
+        if (levelPressBlocked(levelCheck, SystemClock.elapsedRealtime())) return null
         return when (val step = stepLevel(_volumePresetLevels.value, current, up)) {
             is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }?.also { level ->
-                levelCheck = LevelCheck(level)
+                levelCheck = LevelCheck(level, sentAtMs = SystemClock.elapsedRealtime())
                 _pendingVolumeLevel.value = level
                 pendingLevelTimeout?.cancel()
                 pendingLevelTimeout = viewModelScope.launch {

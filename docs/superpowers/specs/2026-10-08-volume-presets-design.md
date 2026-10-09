@@ -90,6 +90,9 @@ the set's OK) isn't the level sent, VMote says "Volume levels only work with the
 looks like your sound goes to a receiver." and fades LEVEL like a locked key; taps then show that message and send
 nothing. It unlocks when the volume reading changes (each output keeps its own level, so switching back to the
 speakers shows up) or when VMote reconnects. The first press can't be avoided: it still steps the receiver down once.
+While a LEVEL press waits for the projector's answer (up to ~0.8 s measured), further presses send nothing (for at
+most 3 s), so quick taps can't step a receiver down several times before it's noticed. On the speakers, quick double
+taps count as one step.
 
 ### Reading the volume
 
