@@ -35,6 +35,8 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 internal val PictureQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,
+    // The modes the projector takes right now, under its own names (see PictureModeList.kt).
+    AwolCommands.PICTURE_MODE_LIST_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
     // With SINF, what decides whether aspect ratio is locked (see aspectRatioLocked).
     AwolCommands.INPUT_QUERY,

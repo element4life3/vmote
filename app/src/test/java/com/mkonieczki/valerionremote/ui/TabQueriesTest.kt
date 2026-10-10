@@ -33,6 +33,14 @@ class TabQueriesTest {
     }
 
     @Test
+    fun `tabs that show picture modes read the projector's list right after the mode`() {
+        listOf(PictureQueries, UnfoldedRemoteQueries, UnfoldedRemoteQueriesWithVolume).forEach { queries ->
+            val mode = queries.indexOf(AwolCommands.PICTURE_MODE_QUERY)
+            assertEquals(AwolCommands.PICTURE_MODE_LIST_QUERY, queries[mode + 1])
+        }
+    }
+
+    @Test
     fun `the volume is only read while presets are on`() {
         assertFalse(AwolCommands.VOLUME_QUERY in FoldedRemoteQueries)
         assertFalse(AwolCommands.VOLUME_QUERY in UnfoldedRemoteQueries)

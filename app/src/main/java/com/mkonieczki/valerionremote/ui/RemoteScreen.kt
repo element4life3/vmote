@@ -57,6 +57,8 @@ internal val UnfoldedRemoteQueries = listOf(
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,
+    // The modes the projector takes right now, under its own names (see PictureModeList.kt).
+    AwolCommands.PICTURE_MODE_LIST_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
     AwolCommands.MOTION_ENHANCEMENT_QUERY,
