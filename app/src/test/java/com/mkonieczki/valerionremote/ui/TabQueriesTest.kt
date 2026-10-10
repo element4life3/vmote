@@ -3,6 +3,7 @@ package com.mkonieczki.valerionremote.ui
 import com.mkonieczki.valerionremote.net.AwolCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabQueriesTest {
@@ -37,6 +38,14 @@ class TabQueriesTest {
         listOf(PictureQueries, UnfoldedRemoteQueries, UnfoldedRemoteQueriesWithVolume).forEach { queries ->
             val mode = queries.indexOf(AwolCommands.PICTURE_MODE_QUERY)
             assertEquals(AwolCommands.PICTURE_MODE_LIST_QUERY, queries[mode + 1])
+        }
+    }
+
+    @Test
+    fun `every tab that polls the mode list polls the input before it`() {
+        // A game sighting pairs the list with the input, so the input must not be a round stale.
+        everyTabsQueries.values.filter { AwolCommands.PICTURE_MODE_LIST_QUERY in it }.forEach { queries ->
+            assertTrue(queries.indexOf(AwolCommands.INPUT_QUERY) in 0 until queries.indexOf(AwolCommands.PICTURE_MODE_LIST_QUERY))
         }
     }
 

@@ -34,12 +34,13 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 // POWR first: see RemoteScreen's queries.
 internal val PictureQueries = listOf(
     AwolCommands.POWER_QUERY,
+    // With SINF, what decides whether aspect ratio is locked (see aspectRatioLocked). Before PICL, so
+    // a game sighting pairs the list with this round's input.
+    AwolCommands.INPUT_QUERY,
     AwolCommands.PICTURE_MODE_QUERY,
     // The modes the projector takes right now, under its own names (see PictureModeList.kt).
     AwolCommands.PICTURE_MODE_LIST_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
-    // With SINF, what decides whether aspect ratio is locked (see aspectRatioLocked).
-    AwolCommands.INPUT_QUERY,
     AwolCommands.ASPECT_RATIO_QUERY,
 )
 
