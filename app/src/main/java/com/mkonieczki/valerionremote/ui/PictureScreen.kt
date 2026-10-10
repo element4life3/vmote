@@ -63,22 +63,30 @@ internal val PictureQueries = listOf(
 )
 
 // Shows only the playing format's modes (see PictureModeList.kt), then aspect ratio below, folded
-// and unfolded alike (spec 2026-10-09, mockup "Aspect ratio below"). Keys stay at the 48dp touch
-// target folded (56dp unfolded); a short phone scrolls, with the scroll fade.
+// and unfolded alike (spec 2026-10-09, mockup "Aspect ratio below"). Folded, the keys are sized
+// exactly like Advanced's (optionKeyHeight/optionKeyLabelSize: 48-52dp, 13-16sp), at the user's
+// request for uniformity (2026-10-10); unfolded they stay 56dp. A short phone scrolls, with the
+// scroll fade.
 private val PicturePadding = 16.dp
 private val PictureGap = 12.dp
-private const val PictureKeyHeight = 48f
 private const val PictureHintHeight = 20f
 private const val PictureLineHeight = 18f
 private const val PictureMaxModeRows = 3 // 8 modes in 3 columns
+private const val PictureRatioRows = 3 // two rows of ratios, one anamorphic row
 
-/** The tallest compact content: the longest mode list with the game line, and a locked aspect card. */
-internal val PictureTabCompactHeight: Float = run {
+/** Key rows in the tallest compact content: the longest mode list and the aspect card. */
+internal const val PictureCompactKeyRows = PictureMaxModeRows + PictureRatioRows
+
+/**
+ * Everything in the tallest compact content but the keys themselves: padding, the hint, the
+ * mode card (with its source and game lines) and a locked aspect card, with their gaps.
+ */
+internal val PictureCompactFixedHeight: Float = run {
     val gap = PanelContentGap.value
-    val modeGrid = PictureMaxModeRows * PictureKeyHeight + (PictureMaxModeRows - 1) * KeyGridSpacing.value
-    val modeCard = LabelledPanelChrome.value + PictureLineHeight + gap + modeGrid + gap + PictureLineHeight
-    val ratioGrid = 2 * PictureKeyHeight + KeyGridSpacing.value
-    val aspectCard = LabelledPanelChrome.value + PictureLineHeight + gap + ratioGrid + gap + PanelLabelHeight.value + gap + PictureKeyHeight
+    val modeCard = LabelledPanelChrome.value + PictureLineHeight + gap +
+        (PictureMaxModeRows - 1) * KeyGridSpacing.value + gap + PictureLineHeight
+    val aspectCard = LabelledPanelChrome.value + PictureLineHeight + gap + KeyGridSpacing.value + gap +
+        PanelLabelHeight.value + gap
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 2 + modeCard + aspectCard
 }
 
@@ -94,8 +102,12 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     // sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= WideLayoutMinWidth
-        val keyHeight = if (wide) 56.dp else PictureKeyHeight.dp
-        val fontSize = if (wide) 13.sp else 14.sp
+        val keyHeight = if (wide) {
+            56.dp
+        } else {
+            optionKeyHeight(maxHeight.value, PictureCompactFixedHeight, PictureCompactKeyRows).dp
+        }
+        val fontSize = if (wide) 13.sp else optionKeyLabelSize(keyHeight.value).sp
         val scrollState = rememberScrollState()
         Column(
             modifier = Modifier

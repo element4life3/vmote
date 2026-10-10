@@ -29,28 +29,40 @@ class CompactLayoutFitTest {
 
     // --- Picture -------------------------------------------------------------------------
 
-    // One mode card (at most 8 modes: 3 rows of 48dp keys, plus its source and game lines) and a
-    // locked aspect-ratio card (its line, two rows of ratios, the anamorphic label and row), all at
-    // the 48dp touch-target size; nothing shrinks. RecessedPanel spaces its children 8dp apart.
+    // One mode card (at most 8 modes: 3 key rows, plus its source and game lines) and a locked
+    // aspect-ratio card (its line, two rows of ratios, the anamorphic label and row): six key rows
+    // sized like Advanced's (optionKeyHeight, 48-52dp). RecessedPanel spaces its children 8dp apart.
     @Test
-    fun `picture's tallest compact layout is 578dp`() {
+    fun `picture's compact layout is six key rows over 290dp of chrome`() {
+        assertEquals(6, PictureCompactKeyRows)
         // 32 padding + 20 hint + 2x12 gaps
-        // + mode card 40 chrome + 18 source + 8 + (3x48 + 2x8) + 8 + 18 game line = 252
-        // + aspect card 40 chrome + 18 locked line + 8 + (2x48 + 8) + 8 + 16 label + 8 + 48 = 250
-        assertEquals(578f, PictureTabCompactHeight, 0.001f)
+        // + mode card 40 chrome + 18 source + 8 + 2x8 grid gaps + 8 + 18 game line = 108
+        // + aspect card 40 chrome + 18 locked line + 8 + 8 grid gap + 8 + 16 label + 8 = 106
+        assertEquals(290f, PictureCompactFixedHeight, 0.001f)
+    }
+
+    // The user asked for Motion enhancement's key and label size (2026-10-10): on the Fold's cover
+    // screen Advanced reaches the 52dp / 16sp ceiling, and Picture now does too.
+    @Test
+    fun `picture's keys match Advanced's on the Fold's cover screen`() {
+        val picture = optionKeyHeight(foldCover.available, PictureCompactFixedHeight, PictureCompactKeyRows)
+        val advanced = optionKeyHeight(foldCover.available, AdvancedCompactFixedHeight, AdvancedCompactKeyRows)
+        assertEquals(advanced, picture, 0.001f)
+        assertEquals(52f, picture, 0.001f)
+        assertEquals(16f, optionKeyLabelSize(picture), 0.001f)
     }
 
     @Test
     fun `picture fits a large phone, a typical phone and the Fold's cover screen`() {
-        assertTrue(PictureTabCompactHeight <= large.available)
-        assertTrue(PictureTabCompactHeight <= typical.available)
-        assertTrue(PictureTabCompactHeight <= foldCover.available)
+        assertTrue(optionTabFits(large, PictureCompactFixedHeight, PictureCompactKeyRows))
+        assertTrue(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
+        assertTrue(optionTabFits(foldCover, PictureCompactFixedHeight, PictureCompactKeyRows))
     }
 
     // 360x640 leaves 484dp: it scrolls, with the scroll fade as before. Accepted.
     @Test
     fun `picture scrolls on a small phone`() {
-        assertFalse(PictureTabCompactHeight <= small.available)
+        assertFalse(optionTabFits(small, PictureCompactFixedHeight, PictureCompactKeyRows))
     }
 
     // --- Advanced ------------------------------------------------------------------------
