@@ -97,6 +97,9 @@ import java.io.IOException
 private const val POLL_INTERVAL_MS = 3_000L
 
 // The reading that says whether the projector is on (%1POWR ?), by command name.
+/** One armed read-back after an ERR4; compared by identity so a newer one isn't expired by an older one. */
+private class PictureRecheck(val sent: String?)
+
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
 private val VOLUME_READING_NAME = AwolCommands.VOLUME_QUERY.commandName
 // How long LEVEL shows the level it sent if no volume answer comes (the same wait as the Sound key).
@@ -280,7 +283,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // The last picture mode sent, as sent (after withPictureModeName), for an ERR4's read-back.
     @Volatile private var pictureSent: String? = null
     // Set while an ERR4's delayed read-back is out: the next PICT reading decides (pictureRecheckMessage).
-    @Volatile private var pictureRecheckFor: String? = null
+    @Volatile private var pictureRecheckFor: PictureRecheck? = null
     private var pollQueries: List<AwolCommand> = emptyList()
 
     init {
@@ -359,9 +362,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 }
                 if (command == "PICT" && effect is ReplyEffect.Store) {
-                    pictureRecheckFor?.let { sent ->
+                    pictureRecheckFor?.let { recheck ->
                         pictureRecheckFor = null
-                        pictureRecheckMessage(sent, effect.value)?.let(::showMessage)
+                        pictureRecheckMessage(recheck.sent, effect.value)?.let(::showMessage)
                     }
                 }
                 when (effect) {
@@ -385,8 +388,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         val sent = pictureSent
                         viewModelScope.launch {
                             delay(PICTURE_RECHECK_DELAY_MS)
-                            pictureRecheckFor = sent
-                            if (quietQuery(AwolCommands.PICTURE_MODE_QUERY) == null) pictureRecheckFor = null
+                            val recheck = PictureRecheck(sent)
+                            pictureRecheckFor = recheck
+                            if (quietQuery(AwolCommands.PICTURE_MODE_QUERY) != null) {
+                                // An unanswered query is dropped silently (see ReplyRouter): expire
+                                // this expectation, and only this one, so a later reading isn't judged by it.
+                                delay(REPLY_TIMEOUT_MS)
+                            }
+                            if (pictureRecheckFor === recheck) pictureRecheckFor = null
                         }
                     }
                     ReplyEffect.Ignore -> Unit
