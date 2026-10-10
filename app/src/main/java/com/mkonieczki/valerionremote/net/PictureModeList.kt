@@ -122,3 +122,15 @@ fun showsGameHint(panel: PicturePanel, input: String?, sightings: Map<PictureGro
     if (panel.keys.any { isGameMode(it.command.parameter) }) return false
     return sightings[panel.group] != false
 }
+
+/**
+ * The card to show for [current], given the [last] one shown. While the projector is [powerOn], a
+ * missing or fallback reading (the round's replies arrive one by one) keeps the last card, and
+ * the projector's own list is not swapped for AWOL's modes in the meantime; off, only [current].
+ */
+fun panelToShow(current: PicturePanel?, last: PicturePanel?, powerOn: Boolean): PicturePanel? = when {
+    !powerOn -> current
+    // 2026-10-10: PICT arrives before PICL, so the fallback shows for a moment; the list is back within the round.
+    last?.fromProjector == true && current?.fromProjector == false -> last
+    else -> current ?: last
+}

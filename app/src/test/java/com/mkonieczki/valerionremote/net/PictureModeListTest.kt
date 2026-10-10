@@ -173,4 +173,31 @@ class PictureModeListTest {
         assertFalse(showsGameHint(picturePanelOf(mapOf("PICT" to "Vivid", "INPT" to "30"))!!, "30", emptyMap()))
         assertFalse(showsGameHint(sdr, null, emptyMap()))
     }
+
+    private fun panel(fromProjector: Boolean, group: PictureGroup = PictureGroup.SDR) =
+        PicturePanel(group, null, emptyList(), fromProjector)
+
+    @Test
+    fun `panelToShow keeps the last card while a reading is missing and the projector is on`() {
+        val last = panel(true)
+        assertEquals(last, panelToShow(null, last, powerOn = true))
+        assertNull(panelToShow(null, null, powerOn = true))
+    }
+
+    @Test
+    fun `panelToShow shows nothing once the projector is not on`() {
+        assertNull(panelToShow(null, panel(true), powerOn = false))
+    }
+
+    @Test
+    fun `panelToShow keeps the projector's list over a fallback of AWOL's`() {
+        val list = panel(true)
+        assertEquals(list, panelToShow(panel(false), list, powerOn = true))
+        // A newer list, or a fallback with no list before it, is shown as it is.
+        val newer = panel(true, PictureGroup.HDR)
+        assertEquals(newer, panelToShow(newer, list, powerOn = true))
+        val fallback = panel(false)
+        assertEquals(fallback, panelToShow(fallback, panel(false), powerOn = true))
+        assertEquals(fallback, panelToShow(fallback, null, powerOn = true))
+    }
 }

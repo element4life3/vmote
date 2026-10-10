@@ -226,7 +226,8 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
         } else if (response.command == "ASPR" && response.code == "ERR3") {
             // The projector says "not available" when no HDMI source is playing (see AspectRatio.kt).
             ReplyEffect.ShowError(ASPECT_RATIO_LOCKED_MESSAGE)
-        } else if (response.command == "PICT" && response.code == "ERR4") {
+        } else if (response.command == "PICT" && response.code == "ERR4" && answered == SentKind.SETTING) {
+            // Only for an ERR4 that answered a setting; an unsolicited one is judged against nothing.
             // Some switches that work answer ERR4 anyway (every one on the Max's Home screen,
             // 2026-10-10; Filmmaker in HDR and Sports on a Plus): read the mode back first.
             ReplyEffect.Recheck(response.command)

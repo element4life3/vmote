@@ -321,6 +321,8 @@ class ProjectorReadingsTest {
         assertEquals(ReplyEffect.Recheck("PICT"), replyEffect(err4, SentKind.SETTING))
         // A background query's error stays silent, as for every command.
         assertEquals(ReplyEffect.Forget("PICT"), replyEffect(err4, SentKind.QUERY))
+        // An ERR4 nothing was waiting for answers no setting, so there is nothing to recheck.
+        assertEquals(ReplyEffect.ShowError("PICT: Device malfunction"), replyEffect(err4, null))
         // Other commands' ERR4 are still shown.
         assertEquals(ReplyEffect.ShowError("LASL: Device malfunction"), replyEffect(AwolResponse.Error("%3", "LASL", "ERR4", "Device malfunction"), SentKind.SETTING))
     }

@@ -39,10 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.AwolCommands
-import com.mkonieczki.valerionremote.net.PicturePanel
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.muteToggle
-import com.mkonieczki.valerionremote.net.picturePanelOf
 import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
 
@@ -262,14 +260,12 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
 }
 
 // Shows only the playing format's modes, from the projector's list when it gives one (see
-// PictureModeList.kt). When nothing says what's playing, keep showing the last card rather than
-// jumping to SDR. A fallback mode the projector would refuse fades and says why.
+// PictureModeList.kt). When nothing says what's playing, keep showing the last card (see
+// rememberShownPanel) rather than jumping to SDR. A fallback mode the projector would refuse fades and says why.
 @Composable
 private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<String, String>, modifier: Modifier) {
-    val detected = picturePanelOf(readings)
-    var last by remember { mutableStateOf<PicturePanel?>(null) }
-    LaunchedEffect(detected) { if (detected != null) last = detected }
-    val panel = detected ?: last
+    val panel = rememberShownPanel(readings)
+    val dimmed = LocalKeysDimmed.current
     RecessedPanel(modifier = modifier, label = "Picture mode", tag = panel?.let { "${it.group.label} modes" }) {
         if (panel != null) {
             KeyGrid(panel.keys, columns = 4) { key, keyModifier ->
@@ -277,7 +273,7 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
                 TextKey(
                     key.command.label,
                     { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
-                    if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                    if (lock != null && !dimmed) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
                     active = lock == null && isActive(key.command, readings),
                     fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
                 )

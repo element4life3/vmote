@@ -18,7 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,11 +37,13 @@ import com.mkonieczki.valerionremote.net.PicturePanel
 import com.mkonieczki.valerionremote.net.aspectRatioLocked
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.picturePanelOf
+import com.mkonieczki.valerionremote.net.panelToShow
 import com.mkonieczki.valerionremote.net.showsGameHint
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
 import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
+import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
 import com.mkonieczki.valerionremote.ui.components.PanelContentGap
 import com.mkonieczki.valerionremote.ui.components.PanelLabelHeight
@@ -78,12 +84,25 @@ internal val PictureTabCompactHeight: Float = run {
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 2 + modeCard + aspectCard
 }
 
+/**
+ * The picture card to show: the one [picturePanelOf] gives, but the last one stays (see
+ * [panelToShow]) while a round's readings are still arriving, and goes when the projector isn't on.
+ */
+@Composable
+internal fun rememberShownPanel(readings: Map<String, String>): PicturePanel? {
+    val powerOn = readings["POWR"]?.trim() == "1"
+    var last by remember { mutableStateOf<PicturePanel?>(null) }
+    val panel = panelToShow(picturePanelOf(readings), last, powerOn)
+    LaunchedEffect(panel, powerOn) { last = if (powerOn) panel else null }
+    return panel
+}
+
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, PictureQueries)
     val readings by viewModel.statusValues.collectAsState()
     val sightings by viewModel.gameSightings.collectAsState()
-    val panel = picturePanelOf(readings)
+    val panel = rememberShownPanel(readings)
     val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
@@ -142,6 +161,7 @@ private fun PictureModePanel(
     fontSize: TextUnit,
 ) {
     val colors = VMote.colors
+    val dimmed = LocalKeysDimmed.current
     val columns = when {
         wide -> 4
         panel.keys.size == 4 -> 4
@@ -156,7 +176,8 @@ private fun PictureModePanel(
             TextKey(
                 key.command.label,
                 { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
-                if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                // The dimmed keys already fade; a locked one mustn't fade twice.
+                if (lock != null && !dimmed) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
                 active = lock == null && isActive(key.command, readings),
                 height = keyHeight,
                 fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(fontSize.value).sp else fontSize,
