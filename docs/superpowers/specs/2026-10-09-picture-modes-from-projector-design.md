@@ -15,7 +15,7 @@ without false errors. Today VMote hard-codes AWOL's names, so:
   1.7 as built, a Filmmaker reading also makes VMote think SDR is playing, so it would lock every HDR mode while
   HDR plays.
 - Some switches that work answer **ERR4 ("Device malfunction")**: Filmmaker during HDR and SDR Sports on Joe's
-  Plus. VMote shows it as an error.
+  Plus, and every switch on the Home screen on the user's Max. VMote shows it as an error.
 - The Italian tester's Max says "Cinema" for SDR but "HDR Theater" for HDR. VMote 1.4 learned to switch the SDR
   name; that must keep working.
 
@@ -42,8 +42,13 @@ Joe's Plus menu (not yet read over the network): SDR Dynamic, Standard, Sports, 
 FILMMAKER MODE; HDR Dynamic, Standard, Sports, Energy Saving, Game, Cinema, FILMMAKER MODE, IMAX Mode; Dolby Vision
 Bright, Dark, Custom (no Game).
 
-**Still to check on the Max before building** (queries only): `PICL` with nothing playing (Home screen, no preview),
-HDR10 and Dolby Vision in a built-in app, and HDR10+ if a source is available.
+2026-10-10, **nothing playing** (Home screen, `INPT=30`, `SINF=0*0p@0Hz ...`): `PICL` still answers the SDR
+built-in-app list, `Vivid,Standard,Sports,Energy Saving,Theater,FILMMAKER MODE`. Switching modes there **works but
+answers ERR4**: Sports → Standard → Sports each answered `%3PICT=ERR4`, and each read back as the mode sent. Re-sending
+the current mode (Sports) also answered ERR4. So the false ERR4 isn't Plus-only.
+
+**Still to check on the Max before building** (queries only): HDR10 and Dolby Vision in a built-in app, and HDR10+
+if a source is available.
 
 ## Picture tab
 
@@ -66,8 +71,10 @@ Shows **only the playing format's modes**. Folded and unfolded, top to bottom:
 
 Unfolded, both cards span the full width, aspect ratio **below** the modes.
 
-**Nothing playing** (no list, or the format can't be told): the mode card says "Nothing is playing" / "Picture modes
-appear here when something plays." Final wording depends on what `PICL` returns there.
+**Nothing playing:** the projector treats the Home screen as SDR and lists the SDR modes, and they work, so the tab
+shows them like any SDR source, with "Home screen" as the source (input 30 with no signal). Only when there is no list
+at all and the format can't be told does the card say "Nothing is playing" / "Picture modes appear here when
+something plays."
 
 ## Where the list comes from
 
