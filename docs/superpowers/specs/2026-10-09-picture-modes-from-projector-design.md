@@ -91,9 +91,8 @@ something plays."
 - **Lit:** the key whose name equals the `%3PICT` reading.
 - The picture-mode locks (`pictureModeLock`) aren't needed with a list: everything listed works. They stay for the
   fallback below.
-- Everywhere else VMote names the current mode (Status tab) uses the same label rule, so "HDR Cinema" reads
-  "Cinema" there too. The playing format there comes from the list when there is one, then `pictureGroupOf` as
-  today.
+- The Status tab keeps the projector's full name ("HDR Cinema", "FILMMAKER MODE"): it's the only place there that
+  names the format.
 
 ## When the projector doesn't answer PICL
 

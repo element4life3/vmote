@@ -86,6 +86,9 @@ object AwolCommands {
         AwolCommand("%3PICT Dolby Vision Game", "Game"),
     )
     val PICTURE_MODE_QUERY = AwolCommand("%3PICT ?", "Picture Mode Status")
+    // The modes the projector will take right now, in its own names and menu order, for the playing
+    // format only (see PictureModeList.kt). In AWOL's sheet as "Picture modes:"; measured 2026-10-09.
+    val PICTURE_MODE_LIST_QUERY = AwolCommand("%3PICL ?", "Picture Mode List")
 
     // Laser luminance, 0..10
     val LASER_LUMINANCE_QUERY = AwolCommand("%3LASL ?", "Laser Luminance Status")
