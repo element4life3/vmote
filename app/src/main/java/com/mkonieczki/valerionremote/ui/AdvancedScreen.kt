@@ -53,7 +53,7 @@ internal val AdvancedQueries = listOf(
     AwolCommands.MOTION_ENHANCEMENT_QUERY,
     AwolCommands.GAMMA_QUERY,
     AwolCommands.DYNAMIC_TONE_MAPPING_QUERY,
-    AwolCommands.COLOR_TEMPERATURE_QUERY,
+    // Color temperature moved to the Picture tab (2026-10-10).
 )
 
 // Column counts for the compact grids, named so the sizing math below and the actual KeyGrid
@@ -61,7 +61,6 @@ internal val AdvancedQueries = listOf(
 private const val AdvancedEblColumns = 4
 private const val AdvancedMotionColumns = 3
 private const val AdvancedGammaColumns = 4
-private const val AdvancedColorTempColumns = 4
 private const val AdvancedToneMappingColumns = 3
 private const val AdvancedLensColumns = 3
 
@@ -76,32 +75,31 @@ private val LensKeys = listOf(
 )
 
 // Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
-// six stacked groups' chrome (five settings panels plus the fixed luminance panel) comes from
+// five stacked groups' chrome (four settings panels plus the fixed luminance panel) comes from
 // Panels.kt's shared constants and LevelStepper's own height, and the row count from the same
 // column counts and packing the KeyGrids below use, so neither can drift from the real layout.
 // CompactLayoutFitTest pins the result to the reference phone sizes.
 private val AdvancedCompactOuterPadding = 16.dp // this screen's compact Column padding, both edges
 
-// Enhanced black level, Motion enhancement, Gamma, Color temperature, and the shared
-// Tone-mapping/Lens row: five vertical slots below the fixed luminance panel.
-private const val AdvancedGroupCount = 5
+// Enhanced black level, Motion enhancement, Gamma, and the shared Tone-mapping/Lens row: four
+// vertical slots below the fixed luminance panel (Color temperature moved to Picture, 2026-10-10).
+private const val AdvancedGroupCount = 4
 
 /** Row count per group, from the same packing KeyGrid uses, so a mode list change can't drift the formula. */
 private fun advancedGroupKeyRows(): Int {
     val eblRows = packRows(AwolCommands.ENHANCED_BLACK_LEVELS.map { 1 }, AdvancedEblColumns).size
     val motionRows = packRows(AwolCommands.MOTION_ENHANCEMENTS.map { 1 }, AdvancedMotionColumns).size
     val gammaRows = packRows(AwolCommands.GAMMA_OPTIONS.map { 1 }, AdvancedGammaColumns).size
-    val colorTempRows = packRows(AwolCommands.COLOR_TEMPERATURE_OPTIONS.map { 1 }, AdvancedColorTempColumns).size
     val toneMappingRows = packRows(AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS.map { 1 }, AdvancedToneMappingColumns).size
     val lensRows = packRows(LensKeys.map { 1 }, AdvancedLensColumns).size
     // Tone mapping and Lens sit side by side in one shared row of the vertical stack, so they
     // count once (the taller of the two), not twice.
-    return eblRows + motionRows + gammaRows + colorTempRows + maxOf(toneMappingRows, lensRows)
+    return eblRows + motionRows + gammaRows + maxOf(toneMappingRows, lensRows)
 }
 
 internal val AdvancedCompactKeyRows: Int = advancedGroupKeyRows()
 
-// SpaceEvenly between the six stacked children (luminance + five groups) contributes nothing (see
+// SpaceEvenly between the five stacked children (luminance + four groups) contributes nothing (see
 // PictureScreen.kt's note on the same arrangement): it only ever adds slack when there's room to
 // spare, never demands any, so assuming otherwise would under-shrink the keys.
 internal val AdvancedCompactFixedHeight: Float = (
@@ -156,7 +154,7 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                // Folded, there are six stacked groups to spread across tall screens like the
+                // Folded, there are five stacked groups to spread across tall screens like the
                 // Fold's cover screen (still scrolls normally when taller than that); unfolded,
                 // the two-column block stays top-aligned instead of floating in the middle of
                 // the inner screen.
@@ -174,7 +172,6 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns, gammaLock)
                         setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns, toneMappingLock)
-                        setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns, null)
                     }
                 }
                 // Full-width row under the two columns, same treatment Lens had on Status
@@ -184,7 +181,6 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns, null)
                 setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns, null)
                 setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns, gammaLock)
-                setting("Color temperature", AwolCommands.COLOR_TEMPERATURE_OPTIONS, AdvancedColorTempColumns, null)
                 // Tone mapping and Lens share the last row, half-width each.
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LockablePanel(viewModel, "Tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns,

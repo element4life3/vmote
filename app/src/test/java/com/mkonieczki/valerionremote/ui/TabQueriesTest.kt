@@ -56,4 +56,11 @@ class TabQueriesTest {
         assertEquals(FoldedRemoteQueries + AwolCommands.VOLUME_QUERY, FoldedRemoteQueriesWithVolume)
         assertEquals(UnfoldedRemoteQueries + AwolCommands.VOLUME_QUERY, UnfoldedRemoteQueriesWithVolume)
     }
+
+    // Color temperature moved from Advanced to Picture (2026-10-10): only the tab that shows it reads it.
+    @Test
+    fun `color temperature is read on the Picture tab, not Advanced`() {
+        assertTrue(AwolCommands.COLOR_TEMPERATURE_QUERY in PictureQueries)
+        assertFalse(AwolCommands.COLOR_TEMPERATURE_QUERY in AdvancedQueries)
+    }
 }

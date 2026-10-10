@@ -59,11 +59,13 @@ internal val PictureQueries = listOf(
     // The modes the projector takes right now, under its own names (see PictureModeList.kt).
     AwolCommands.PICTURE_MODE_LIST_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
+    // Moved here from the Advanced tab with its card (2026-10-10).
+    AwolCommands.COLOR_TEMPERATURE_QUERY,
     AwolCommands.ASPECT_RATIO_QUERY,
 )
 
-// Shows only the playing format's modes (see PictureModeList.kt), then aspect ratio below, folded
-// and unfolded alike (spec 2026-10-09, mockup "Aspect ratio below"). Folded, the keys are sized
+// Shows only the playing format's modes (see PictureModeList.kt), then color temperature (moved
+// from Advanced at the user's request, 2026-10-10), then aspect ratio below, folded and unfolded alike (spec 2026-10-09, mockup "Aspect ratio below"). Folded, the keys are sized
 // exactly like Advanced's (optionKeyHeight/optionKeyLabelSize: 48-52dp, 13-16sp), at the user's
 // request for uniformity (2026-10-10); unfolded they stay 56dp. A short phone scrolls, with the
 // scroll fade.
@@ -72,14 +74,17 @@ private val PictureGap = 12.dp
 private const val PictureHintHeight = 20f
 private const val PictureLineHeight = 18f
 private const val PictureMaxModeRows = 3 // 8 modes in 3 columns
+private const val PictureColorTempRows = 1 // Warm 1, Warm 2, Standard, Cool in one row
 private const val PictureRatioRows = 3 // two rows of ratios, one anamorphic row
+private const val PictureColorTempColumns = 4
 
-/** Key rows in the tallest compact content: the longest mode list and the aspect card. */
-internal const val PictureCompactKeyRows = PictureMaxModeRows + PictureRatioRows
+/** Key rows in the tallest compact content: the longest mode list, color temperature and the aspect card. */
+internal const val PictureCompactKeyRows = PictureMaxModeRows + PictureColorTempRows + PictureRatioRows
 
 /**
  * Everything in the tallest compact content but the keys themselves: padding, the hint, the
- * mode card (with its source and game lines) and a locked aspect card, with their gaps.
+ * mode card (with its source and game lines), the color temperature card and a locked aspect
+ * card, with their gaps.
  */
 internal val PictureCompactFixedHeight: Float = run {
     val gap = PanelContentGap.value
@@ -87,7 +92,8 @@ internal val PictureCompactFixedHeight: Float = run {
         (PictureMaxModeRows - 1) * KeyGridSpacing.value + gap + PictureLineHeight
     val aspectCard = LabelledPanelChrome.value + PictureLineHeight + gap + KeyGridSpacing.value + gap +
         PanelLabelHeight.value + gap
-    PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 2 + modeCard + aspectCard
+    val colorTempCard = LabelledPanelChrome.value
+    PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 3 + modeCard + colorTempCard + aspectCard
 }
 
 @Composable
@@ -122,6 +128,7 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
             } else {
                 PictureModePanel(viewModel, panel, readings, showsGameHint(panel, readings["INPT"], sightings), wide, keyHeight, fontSize)
             }
+            ColorTemperaturePanel(viewModel, readings, wide, keyHeight, fontSize)
             AspectRatioPanel(
                 readings, aspectLocked, wide, keyHeight, fontSize,
                 onSend = { viewModel.sendSetting(it) },
@@ -182,6 +189,31 @@ private fun PictureModePanel(
         }
         if (gameHint) {
             Text(GAME_HINT, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 2.dp))
+        }
+    }
+}
+
+// Warm 1, Warm 2, Standard, Cool, the current one lit. Works in every format; Warm 1 and Warm 2
+// are refused when the projector's menu isn't in English (US), and the refusal says so
+// (COLOR_TEMPERATURE_LANGUAGE_MESSAGE).
+@Composable
+private fun ColorTemperaturePanel(
+    viewModel: ConnectionViewModel,
+    readings: Map<String, String>,
+    wide: Boolean,
+    keyHeight: Dp,
+    fontSize: TextUnit,
+) {
+    RecessedPanel(label = "Color temperature") {
+        KeyGrid(AwolCommands.COLOR_TEMPERATURE_OPTIONS, columns = PictureColorTempColumns, spacing = KeyGridSpacingFor(wide)) { command, keyModifier ->
+            TextKey(
+                command.label,
+                { viewModel.sendSetting(command) },
+                keyModifier,
+                active = isActive(command, readings),
+                height = keyHeight,
+                fontSize = fontSize,
+            )
         }
     }
 }

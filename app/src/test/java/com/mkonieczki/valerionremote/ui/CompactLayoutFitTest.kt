@@ -29,16 +29,18 @@ class CompactLayoutFitTest {
 
     // --- Picture -------------------------------------------------------------------------
 
-    // One mode card (at most 8 modes: 3 key rows, plus its source and game lines) and a locked
-    // aspect-ratio card (its line, two rows of ratios, the anamorphic label and row): six key rows
-    // sized like Advanced's (optionKeyHeight, 48-52dp). RecessedPanel spaces its children 8dp apart.
+    // One mode card (at most 8 modes: 3 key rows, plus its source and game lines), the color
+    // temperature card (one row, moved from Advanced 2026-10-10) and a locked aspect-ratio card (its
+    // line, two rows of ratios, the anamorphic label and row): seven key rows sized like Advanced's
+    // (optionKeyHeight, 48-52dp). RecessedPanel spaces its children 8dp apart.
     @Test
-    fun `picture's compact layout is six key rows over 290dp of chrome`() {
-        assertEquals(6, PictureCompactKeyRows)
-        // 32 padding + 20 hint + 2x12 gaps
+    fun `picture's compact layout is seven key rows over 342dp of chrome`() {
+        assertEquals(7, PictureCompactKeyRows)
+        // 32 padding + 20 hint + 3x12 gaps
         // + mode card 40 chrome + 18 source + 8 + 2x8 grid gaps + 8 + 18 game line = 108
+        // + color temperature card 40 chrome
         // + aspect card 40 chrome + 18 locked line + 8 + 8 grid gap + 8 + 16 label + 8 = 106
-        assertEquals(290f, PictureCompactFixedHeight, 0.001f)
+        assertEquals(342f, PictureCompactFixedHeight, 0.001f)
     }
 
     // The user asked for Motion enhancement's key and label size (2026-10-10): on the Fold's cover
@@ -53,10 +55,18 @@ class CompactLayoutFitTest {
     }
 
     @Test
-    fun `picture fits a large phone, a typical phone and the Fold's cover screen`() {
+    fun `picture fits a large phone and the Fold's cover screen`() {
         assertTrue(optionTabFits(large, PictureCompactFixedHeight, PictureCompactKeyRows))
-        assertTrue(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
         assertTrue(optionTabFits(foldCover, PictureCompactFixedHeight, PictureCompactKeyRows))
+    }
+
+    // With color temperature added, the tallest case (8 HDR modes, aspect ratio locked) needs
+    // 342 + 7x48 = 678dp; a 360x780 phone has 624. Accepted (1.7 before this scrolled 72dp there).
+    @Test
+    fun `picture's tallest case scrolls a little on a typical phone, which is accepted`() {
+        assertFalse(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
+        val needed = optionContentHeight(PictureCompactFixedHeight, PictureCompactKeyRows, 48f)
+        assertEquals(54f, needed - typical.available, 0.001f)
     }
 
     // 360x640 leaves 484dp: it scrolls, with the scroll fade as before. Accepted.
@@ -68,11 +78,12 @@ class CompactLayoutFitTest {
     // --- Advanced ------------------------------------------------------------------------
 
     @Test
-    fun `advanced's compact layout is six key rows over 328dp of chrome`() {
-        assertEquals(6, AdvancedCompactKeyRows)
-        // 16dp outer padding x2, the luminance panel (40dp chrome + 48dp stepper), five labelled
-        // panels at 40dp each, and Motion enhancement's one extra 8dp grid row.
-        assertEquals(328f, AdvancedCompactFixedHeight, 0.001f)
+    fun `advanced's compact layout is five key rows over 288dp of chrome`() {
+        assertEquals(5, AdvancedCompactKeyRows)
+        // 16dp outer padding x2, the luminance panel (40dp chrome + 48dp stepper), four labelled
+        // panels at 40dp each (color temperature moved to Picture), and Motion enhancement's one
+        // extra 8dp grid row.
+        assertEquals(288f, AdvancedCompactFixedHeight, 0.001f)
     }
 
     @Test
