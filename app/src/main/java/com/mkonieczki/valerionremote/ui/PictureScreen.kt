@@ -1,14 +1,25 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.Dp
@@ -16,20 +27,23 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.ASPECT_RATIO_LOCKED_MESSAGE
-import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
-import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.GAME_HINT
+import com.mkonieczki.valerionremote.net.PicturePanel
 import com.mkonieczki.valerionremote.net.aspectRatioLocked
 import com.mkonieczki.valerionremote.net.isActive
-import com.mkonieczki.valerionremote.net.pictureGroupOf
-import com.mkonieczki.valerionremote.net.pictureModeLock
+import com.mkonieczki.valerionremote.net.picturePanelOf
+import com.mkonieczki.valerionremote.net.showsGameHint
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyGridSpacing
 import com.mkonieczki.valerionremote.ui.components.LabelledPanelChrome
 import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
+import com.mkonieczki.valerionremote.ui.components.PanelContentGap
+import com.mkonieczki.valerionremote.ui.components.PanelLabelHeight
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
+import com.mkonieczki.valerionremote.ui.theme.VMote
 
 // POWR first: see RemoteScreen's queries.
 internal val PictureQueries = listOf(
@@ -44,164 +58,127 @@ internal val PictureQueries = listOf(
     AwolCommands.ASPECT_RATIO_QUERY,
 )
 
-// Compact option-key sizing (see AdaptiveSizing.kt's optionKeyHeight/optionKeyLabelSize): the
-// four stacked mode panels' chrome comes from Panels.kt's shared constants, and the row count from the
-// same column choice and packing ModeGroupPanel's KeyGrid uses, so neither can drift from the
-// real layout. CompactLayoutFitTest pins the result to the reference phone sizes.
-private val PictureCompactOuterPadding = 16.dp // the compact Column's own padding, both edges
-private const val PictureGroupCount = 4
+// Shows only the playing format's modes (see PictureModeList.kt), then aspect ratio below, folded
+// and unfolded alike (spec 2026-10-09, mockup "Aspect ratio below"). Keys stay at the 48dp touch
+// target folded (56dp unfolded); a short phone scrolls, with the scroll fade.
+private val PicturePadding = 16.dp
+private val PictureGap = 12.dp
+private const val PictureKeyHeight = 48f
+private const val PictureHintHeight = 20f
+private const val PictureLineHeight = 18f
+private const val PictureMaxModeRows = 3 // 8 modes in 3 columns
 
-private fun pictureCompactColumns(group: PictureGroup): Int = if (group.modes.size == 4) 4 else 3
-
-/** How many key rows the compact grids render in total, from the same packing KeyGrid uses. Every mode (including "Energy Saving") is a single-column key, so reordering it to last doesn't change the count. */
-internal val PictureCompactKeyRows: Int = PictureGroup.entries.sumOf { group ->
-    val columns = pictureCompactColumns(group)
-    packRows(group.modes.map { 1 }, columns).size
+/** The tallest compact content: the longest mode list with the game line, and a locked aspect card. */
+internal val PictureTabCompactHeight: Float = run {
+    val gap = PanelContentGap.value
+    val modeGrid = PictureMaxModeRows * PictureKeyHeight + (PictureMaxModeRows - 1) * KeyGridSpacing.value
+    val modeCard = LabelledPanelChrome.value + PictureLineHeight + gap + modeGrid + gap + PictureLineHeight
+    val ratioGrid = 2 * PictureKeyHeight + KeyGridSpacing.value
+    val aspectCard = LabelledPanelChrome.value + PictureLineHeight + gap + ratioGrid + gap + PanelLabelHeight.value + gap + PictureKeyHeight
+    PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 2 + modeCard + aspectCard
 }
-
-// The compact Column's verticalArrangement is Arrangement.SpaceEvenly, which only ever *adds*
-// breathing room between the four panels when there's space to spare — it never demands any, so
-// it contributes nothing here; assuming otherwise would under-shrink the keys and force a scroll
-// that a nominal "spacing" guess would have wrongly promised room for. KeyGridSpacing only covers
-// the extra rows a panel needs beyond its first (Energy Saving's own row).
-internal val PictureCompactFixedHeight: Float = (
-    PictureCompactOuterPadding * 2 +
-        LabelledPanelChrome * PictureGroupCount +
-        KeyGridSpacing * (PictureCompactKeyRows - PictureGroupCount) +
-        // The aspect-ratio panel under the mode panels: a labelled panel around one row that holds
-        // the 48dp touch-target minimum, so none of it shrinks with the keys.
-        LabelledPanelChrome + AspectRatioRowHeight.dp
-    ).value
 
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, PictureQueries)
     val readings by viewModel.statusValues.collectAsState()
-    val nowPlaying = pictureGroupOf(readings["PICT"], readings["SINF"])
+    val sightings by viewModel.gameSightings.collectAsState()
+    val panel = picturePanelOf(readings)
     val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
-    // Opens while locked too, to show the options; it follows the lock live (keys dim and the line
-    // under the title changes), and a tap on a locked key says why instead of sending.
-    var aspectSheetOpen by rememberSaveable { mutableStateOf(false) }
-    if (aspectSheetOpen) {
-        AspectRatioSheet(
-            readings, aspectLocked,
-            onSend = { viewModel.sendSetting(it) },
-            onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
-            onDismiss = { aspectSheetOpen = false },
-        )
-    }
-    val aspectPanel: @Composable (Modifier) -> Unit = { modifier ->
-        AspectRatioPanel(
-            readings["ASPR"], aspectLocked,
-            onOpen = { aspectSheetOpen = true },
-            modifier = modifier,
-        )
-    }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= WideLayoutMinWidth
-        val keyHeight = optionKeyHeight(
-            availableHeight = maxHeight.value,
-            fixedHeight = PictureCompactFixedHeight,
-            keyRows = PictureCompactKeyRows,
-        ).dp
-        val labelSize = optionKeyLabelSize(keyHeight.value).sp
-        val panel: @Composable (PictureGroup) -> Unit = { group ->
-            ModeGroupPanel(viewModel, group, readings, nowPlaying = nowPlaying, wide = wide, compactKeyHeight = keyHeight, compactLabelSize = labelSize)
-        }
+        val keyHeight = if (wide) 56.dp else PictureKeyHeight.dp
+        val fontSize = if (wide) 13.sp else 14.sp
         val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                // Folded, there are four stacked panels to spread across tall screens like the
-                // Fold's cover screen, so the content is stretched to fill (still scrolls
-                // normally when taller than that); unfolded, the two-column block stays
-                // top-aligned instead of floating in the middle of the inner screen.
-                .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
-                .padding(if (wide) WidePadding else PictureCompactOuterPadding),
-            verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                .padding(if (wide) WidePadding else PicturePadding),
+            verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else PictureGap),
         ) {
-            if (wide) {
-                // Two columns so every group is visible at once on the inner screen.
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        panel(PictureGroup.SDR)
-                        panel(PictureGroup.HDR10_PLUS)
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        panel(PictureGroup.HDR)
-                        panel(PictureGroup.DOLBY_VISION)
-                    }
-                }
-                // Full width under the two columns, like Lens on the Advanced tab.
-                aspectPanel(Modifier)
+            PictureHint()
+            if (panel == null) {
+                NothingPlayingPanel()
             } else {
-                PictureGroup.entries.forEach { panel(it) }
-                aspectPanel(Modifier)
+                PictureModePanel(viewModel, panel, readings, showsGameHint(panel, readings["INPT"], sightings), wide, keyHeight, fontSize)
             }
+            AspectRatioPanel(
+                readings, aspectLocked, wide, keyHeight, fontSize,
+                onSend = { viewModel.sendSetting(it) },
+                onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
+            )
         }
-        // Compact only: a hint that there's more below when the shrunk keys still don't all fit
-        // (below the 48dp floor). Wide never scrolls, so it never shows one.
         if (!wide) BottomScrollFade(scrollState)
     }
 }
 
-// The group matching what's playing is outlined and tagged; its active mode is lit. Modes the
-// projector would refuse (see PictureModeLocks.kt) fade like Advanced's locked keys, and a tap says
-// why instead of sending; a group with every mode locked is tagged "Locked". The reading can lag the
-// content by a few seconds, so a tap in that gap may show the reason once before the next poll.
 @Composable
-private fun ModeGroupPanel(
-    viewModel: ConnectionViewModel,
-    group: PictureGroup,
-    readings: Map<String, String>,
-    nowPlaying: PictureGroup?,
-    wide: Boolean,
-    compactKeyHeight: Dp,
-    compactLabelSize: TextUnit,
-) {
-    val columns = if (wide) {
-        if (group.modes.size == 4) 2 else 3
-    } else {
-        pictureCompactColumns(group)
-    }
-    val playing = group == nowPlaying
-    val lockOf = { command: AwolCommand -> pictureModeLock(command, nowPlaying, readings["INPT"]) }
-    val allLocked = group.modes.all { lockOf(it) != null }
-    RecessedPanel(
-        label = group.label,
-        tag = when {
-            playing -> "● Now playing"
-            allLocked -> "Locked"
-            else -> null
-        },
-        highlighted = playing,
+private fun PictureHint() {
+    val colors = VMote.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = PictureHintHeight.dp).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        KeyGrid(
-            group.modes.energySavingLast(),
-            columns = columns,
-            spacing = if (wide) 10.dp else KeyGridSpacing,
-            // A short last row only ever holds "Energy Saving" alone (see energySavingLast()),
-            // so centring it lands it in the middle column, under the row above.
-            centerLastRow = true,
-        ) { command, keyModifier ->
-            val baseLabelSize = if (wide) 13f else compactLabelSize.value
-            val lock = lockOf(command)
+        Box(Modifier.size(6.dp).background(colors.accent, CircleShape))
+        Text("Showing modes for what's currently playing", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+// The playing format's card: outlined and tagged like the old playing group, its source under the
+// title, the projector's own modes (or AWOL's, locked where the projector would refuse them).
+@Composable
+private fun PictureModePanel(
+    viewModel: ConnectionViewModel,
+    panel: PicturePanel,
+    readings: Map<String, String>,
+    gameHint: Boolean,
+    wide: Boolean,
+    keyHeight: Dp,
+    fontSize: TextUnit,
+) {
+    val colors = VMote.colors
+    val columns = when {
+        wide -> 4
+        panel.keys.size == 4 -> 4
+        else -> 3
+    }
+    RecessedPanel(label = panel.group.label, tag = "● Now playing", highlighted = true) {
+        panel.source?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 2.dp))
+        }
+        KeyGrid(panel.keys, columns = columns, spacing = KeyGridSpacingFor(wide)) { key, keyModifier ->
+            val lock = key.lock
             TextKey(
-                command.label,
-                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(command) },
+                key.command.label,
+                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
                 if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
-                active = lock == null && isActive(command, readings),
-                height = if (wide) 56.dp else compactKeyHeight,
-                fontSize = if (command.label == "Energy Saving") {
-                    energySavingLabelSize(baseLabelSize).sp
-                } else {
-                    baseLabelSize.sp
-                },
+                active = lock == null && isActive(key.command, readings),
+                height = keyHeight,
+                fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(fontSize.value).sp else fontSize,
             )
+        }
+        if (gameHint) {
+            Text(GAME_HINT, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun NothingPlayingPanel() {
+    val colors = VMote.colors
+    RecessedPanel(label = "Picture mode") {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("Nothing is playing", style = MaterialTheme.typography.titleSmall)
+            Text("Picture modes appear here when something plays.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

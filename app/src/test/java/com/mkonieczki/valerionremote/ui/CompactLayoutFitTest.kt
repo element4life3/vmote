@@ -29,37 +29,28 @@ class CompactLayoutFitTest {
 
     // --- Picture -------------------------------------------------------------------------
 
+    // One mode card (at most 8 modes: 3 rows of 48dp keys, plus its source and game lines) and a
+    // locked aspect-ratio card (its line, two rows of ratios, the anamorphic label and row), all at
+    // the 48dp touch-target size; nothing shrinks. RecessedPanel spaces its children 8dp apart.
     @Test
-    fun `picture's compact layout is eight key rows over 312dp of chrome`() {
-        assertEquals(8, PictureCompactKeyRows)
-        // 16dp outer padding x2, four labelled mode panels at 40dp each and four extra 8dp grid
-        // rows, plus the aspect-ratio panel: 40dp of chrome and its 48dp row, which doesn't scale.
-        assertEquals(312f, PictureCompactFixedHeight, 0.001f)
+    fun `picture's tallest compact layout is 578dp`() {
+        // 32 padding + 20 hint + 2x12 gaps
+        // + mode card 40 chrome + 18 source + 8 + (3x48 + 2x8) + 8 + 18 game line = 252
+        // + aspect card 40 chrome + 18 locked line + 8 + (2x48 + 8) + 8 + 16 label + 8 + 48 = 250
+        assertEquals(578f, PictureTabCompactHeight, 0.001f)
     }
 
     @Test
-    fun `picture fits a large phone`() {
-        assertTrue(optionTabFits(large, PictureCompactFixedHeight, PictureCompactKeyRows))
+    fun `picture fits a large phone, a typical phone and the Fold's cover screen`() {
+        assertTrue(PictureTabCompactHeight <= large.available)
+        assertTrue(PictureTabCompactHeight <= typical.available)
+        assertTrue(PictureTabCompactHeight <= foldCover.available)
     }
 
-    // The aspect-ratio row costs 88dp that can't shrink, and the keys are already at the 48dp
-    // floor on a typical phone (it had 16dp to spare before), so it now scrolls by the difference.
-    // Accepted: the Fold's cover screen (the target) still fits.
-    @Test
-    fun `picture scrolls a little on a typical phone, which is accepted`() {
-        assertFalse(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
-        val needed = optionContentHeight(PictureCompactFixedHeight, PictureCompactKeyRows, 48f)
-        assertEquals(72f, needed - typical.available, 0.001f)
-    }
-
-    @Test
-    fun `picture fits the Fold's cover screen`() {
-        assertTrue(optionTabFits(foldCover, PictureCompactFixedHeight, PictureCompactKeyRows))
-    }
-
+    // 360x640 leaves 484dp: it scrolls, with the scroll fade as before. Accepted.
     @Test
     fun `picture scrolls on a small phone`() {
-        assertFalse(optionTabFits(small, PictureCompactFixedHeight, PictureCompactKeyRows))
+        assertFalse(PictureTabCompactHeight <= small.available)
     }
 
     // --- Advanced ------------------------------------------------------------------------
