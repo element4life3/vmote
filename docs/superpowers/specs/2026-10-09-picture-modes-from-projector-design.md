@@ -33,6 +33,7 @@ modes:") and VMote has never used it.
 | SDR, built-in app | `Vivid,Standard,Sports,Energy Saving,Theater,FILMMAKER MODE` |
 | SDR, HDMI 2 | `Vivid,Standard,Sports,Energy Saving,PC/Game,Theater,FILMMAKER MODE` |
 | HDR10, HDMI 2 | `HDR Vivid,HDR Standard,HDR Sports,HDR Energy Saving,HDR Game,HDR Theater,FILMMAKER MODE,IMAX Mode` |
+| HDR10, built-in app (2026-10-10) | `HDR Vivid,HDR Standard,HDR Sports,HDR Energy Saving,HDR Theater,FILMMAKER MODE,IMAX Mode` |
 
 So `PICL` lists **only the modes usable right now**, in the projector's menu order and under its own names: only the
 playing format's group, and no game mode in a built-in app (matching the 2026-10-05 finding that built-in apps
@@ -47,8 +48,8 @@ built-in-app list, `Vivid,Standard,Sports,Energy Saving,Theater,FILMMAKER MODE`.
 answers ERR4**: Sports → Standard → Sports each answered `%3PICT=ERR4`, and each read back as the mode sent. Re-sending
 the current mode (Sports) also answered ERR4. So the false ERR4 isn't Plus-only.
 
-**Still to check on the Max before building** (queries only): HDR10 and Dolby Vision in a built-in app, and HDR10+
-if a source is available.
+**Still to check on the Max before building** (queries only): Dolby Vision (any source; confirms its list uses the
+`Dolby Vision ` prefix the format rule relies on), and HDR10+ if a source is available.
 
 ## Picture tab
 
