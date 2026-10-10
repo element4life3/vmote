@@ -29,10 +29,6 @@ internal fun friendlyValue(code: String, raw: String): String = when (code) {
     else -> raw
 }
 
-/** Picture modes with the full-row "Energy Saving" key moved last, so the grid stays even. */
-internal fun List<com.mkonieczki.valerionremote.net.AwolCommand>.energySavingLast() =
-    sortedBy { it.label == "Energy Saving" }
-
 /** The Status tab's Format row: the picture's format, read from the Signal (%3SINF) reply. */
 internal const val FORMAT_ROW = "FORMAT"
 

@@ -132,7 +132,7 @@ class AdaptiveSizingTest {
     @Test
     fun `packRows leaves a lone leftover key its own short last row`() {
         // ModeGroupPanel's compact SDR and HDR grids: 7 single-column modes ("Energy Saving"
-        // moved last by energySavingLast()) in 3 columns packs 3, 3, then 1 alone.
+        // moved last, as the old Remote panel did) in 3 columns packs 3, 3, then 1 alone.
         assertEquals(
             listOf(listOf(0, 1, 2), listOf(3, 4, 5), listOf(6)),
             packRows(spans = List(7) { 1 }, columns = 3),

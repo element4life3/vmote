@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -40,11 +39,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.AwolCommands
-import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.PicturePanel
 import com.mkonieczki.valerionremote.net.isActive
 import com.mkonieczki.valerionremote.net.muteToggle
-import com.mkonieczki.valerionremote.net.pictureGroupOf
-import com.mkonieczki.valerionremote.net.pictureModeLock
+import com.mkonieczki.valerionremote.net.picturePanelOf
 import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
 
@@ -263,28 +261,27 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
     }
 }
 
-// Shows only the group for what's playing. When the group can't be told (nothing fresh, or a
-// mode name we don't recognise), keep showing the last one rather than jumping to SDR. A mode the
-// projector would refuse (its Game mode off HDMI, see PictureModeLocks.kt) fades and says why.
+// Shows only the playing format's modes, from the projector's list when it gives one (see
+// PictureModeList.kt). When nothing says what's playing, keep showing the last card rather than
+// jumping to SDR. A fallback mode the projector would refuse fades and says why.
 @Composable
 private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<String, String>, modifier: Modifier) {
-    val detected = pictureGroupOf(readings["PICT"], readings["SINF"])
-    var lastGroup by rememberSaveable { mutableStateOf(PictureGroup.SDR) }
-    LaunchedEffect(detected) { if (detected != null) lastGroup = detected }
-    val group = detected ?: lastGroup
-    RecessedPanel(modifier = modifier, label = "Picture mode", tag = "${group.label} modes") {
-        // Every mode, including "Energy Saving", is a normal one-column key; energySavingLast()
-        // puts it after the row's other keys instead of centring it (unlike the Picture tab's
-        // 3-column grids), so it lands left-aligned at the end of the last row.
-        KeyGrid(group.modes.energySavingLast(), columns = 4) { command, keyModifier ->
-            val lock = pictureModeLock(command, detected, readings["INPT"])
-            TextKey(
-                command.label,
-                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(command) },
-                if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
-                active = lock == null && isActive(command, readings),
-                fontSize = if (command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
-            )
+    val detected = picturePanelOf(readings)
+    var last by remember { mutableStateOf<PicturePanel?>(null) }
+    LaunchedEffect(detected) { if (detected != null) last = detected }
+    val panel = detected ?: last
+    RecessedPanel(modifier = modifier, label = "Picture mode", tag = panel?.let { "${it.group.label} modes" }) {
+        if (panel != null) {
+            KeyGrid(panel.keys, columns = 4) { key, keyModifier ->
+                val lock = key.lock
+                TextKey(
+                    key.command.label,
+                    { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
+                    if (lock != null) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                    active = lock == null && isActive(key.command, readings),
+                    fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
+                )
+            }
         }
     }
 }
