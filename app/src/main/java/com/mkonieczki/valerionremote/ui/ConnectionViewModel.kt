@@ -373,7 +373,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                             _wake.value = null
                         }
                     }
-                    is ReplyEffect.Forget -> _readings.update { it - effect.command }
+                    is ReplyEffect.Forget -> {
+                        if (effect.command == "PICT") pictureRecheckFor = null
+                        _readings.update { it - effect.command }
+                    }
                     is ReplyEffect.ShowError ->
                         if (replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
                             showMessage(effect.message)
@@ -383,7 +386,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         viewModelScope.launch {
                             delay(PICTURE_RECHECK_DELAY_MS)
                             pictureRecheckFor = sent
-                            quietQuery(AwolCommands.PICTURE_MODE_QUERY)
+                            if (quietQuery(AwolCommands.PICTURE_MODE_QUERY) == null) pictureRecheckFor = null
                         }
                     }
                     ReplyEffect.Ignore -> Unit
