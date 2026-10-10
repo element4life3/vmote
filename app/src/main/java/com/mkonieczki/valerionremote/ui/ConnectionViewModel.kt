@@ -6,6 +6,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.LevelCheck
+import com.mkonieczki.valerionremote.net.PICTURE_LIST_READING
+import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.decodeGameSightings
+import com.mkonieczki.valerionremote.net.encodeGameSightings
+import com.mkonieczki.valerionremote.net.recordGameSighting
 import com.mkonieczki.valerionremote.net.levelPressBlocked
 import com.mkonieczki.valerionremote.net.RECEIVER_MESSAGE
 import com.mkonieczki.valerionremote.net.checkReadBack
@@ -229,6 +234,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _firmware = MutableStateFlow<String?>(null)
     val firmware: StateFlow<String?> = _firmware.asStateFlow()
 
+    // Per format, whether this projector listed a game mode on HDMI (see showsGameHint). Saved, cleared with the model.
+    private val _gameSightings = MutableStateFlow<Map<PictureGroup, Boolean>>(emptyMap())
+    val gameSightings: StateFlow<Map<PictureGroup, Boolean>> = _gameSightings.asStateFlow()
+
     // Whether this connection has asked for the model yet: once, when the projector first answers.
     @Volatile private var modelAsked = false
 
@@ -371,6 +380,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
                         _readings.update { it + (effect.command to reading) }
+                        if (effect.command == PICTURE_LIST_READING) rememberGameSighting()
                         // Reported on: Power On is done with, whether it woke it or not.
                         if (effect.command == POWER_READING && effect.value == POWER_ON_READING) {
                             _wake.value = null
@@ -410,6 +420,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             _securityCodeSaved.value = code != null
             _projectorModel.value = prefs.savedProjectorModel.catch { emit(null) }.first()
             _firmware.value = prefs.savedProjectorFirmware.catch { emit(null) }.first()
+            _gameSightings.value = decodeGameSightings(prefs.savedGameSightings.catch { emit(null) }.first())
             // DataStore.data emits IOException if the prefs file is corrupt or unreadable.
             // viewModelScope has no exception handler, so an uncaught throw here would crash
             // the process on every launch with no way to recover short of clearing app data;
@@ -611,12 +622,27 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    private fun rememberGameSighting() {
+        val now = recordGameSighting(_gameSightings.value, _readings.value.mapValues { it.value.value })
+        if (now == _gameSightings.value) return
+        _gameSightings.value = now
+        viewModelScope.launch {
+            try {
+                prefs.saveGameSightings(encodeGameSightings(now))
+            } catch (e: IOException) {
+                // Best-effort: seen again the next time that format plays on HDMI.
+            }
+        }
+    }
+
     private suspend fun forgetModel() {
         _projectorModel.value = null
         _firmware.value = null
+        _gameSightings.value = emptyMap()
         try {
             prefs.clearProjectorModel()
             prefs.clearProjectorFirmware()
+            prefs.clearGameSightings()
         } catch (e: IOException) {
             // Best-effort, like forgetting the IP.
         }

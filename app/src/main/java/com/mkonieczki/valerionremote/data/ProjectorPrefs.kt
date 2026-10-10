@@ -14,6 +14,7 @@ private val PROJECTOR_MAC_KEY = stringPreferencesKey("projector_mac")
 private val PROJECTOR_SECURITY_CODE_KEY = stringPreferencesKey("projector_security_code")
 private val PROJECTOR_MODEL_KEY = stringPreferencesKey("projector_model")
 private val PROJECTOR_FIRMWARE_KEY = stringPreferencesKey("projector_firmware")
+private val PICTURE_GAME_SIGHTINGS_KEY = stringPreferencesKey("picture_game_sightings")
 private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 private val APP_THEME_KEY = stringPreferencesKey("app_theme")
 private val VOLUME_PRESETS_ENABLED_KEY = booleanPreferencesKey("volume_presets_enabled")
@@ -75,6 +76,17 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun clearProjectorFirmware() {
         context.projectorDataStore.edit { it.remove(PROJECTOR_FIRMWARE_KEY) }
+    }
+
+    // Per picture format, whether its %3PICL list on HDMI had a game mode (see PictureModeList.kt).
+    val savedGameSightings: Flow<String?> = context.projectorDataStore.data.map { it[PICTURE_GAME_SIGHTINGS_KEY] }
+
+    suspend fun saveGameSightings(encoded: String) {
+        context.projectorDataStore.edit { it[PICTURE_GAME_SIGHTINGS_KEY] = encoded }
+    }
+
+    suspend fun clearGameSightings() {
+        context.projectorDataStore.edit { it.remove(PICTURE_GAME_SIGHTINGS_KEY) }
     }
 
     // Whether the one-time "Turn it on from VMote" MAC prompt has been shown.
