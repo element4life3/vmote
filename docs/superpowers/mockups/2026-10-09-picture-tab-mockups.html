@@ -187,7 +187,7 @@ const STATES = [
   { id: "hdr10p", label: "HDR10+ · HDMI", group: "HDR10+", via: "HDMI 2", hdmi: true, on: { max: "Standard", plus: "Standard" } },
   { id: "dvApp", label: "Dolby Vision · built-in app", group: "Dolby Vision", via: "Built-in app", hdmi: false, on: { max: "Dark", plus: "Dark" } },
   { id: "dv", label: "Dolby Vision · HDMI", group: "Dolby Vision", via: "HDMI 2", hdmi: true, on: { max: "Dark", plus: "Dark" } },
-  { id: "none", label: "Nothing playing", group: null, via: "Home screen", hdmi: false },
+  { id: "none", label: "Nothing playing (Home screen)", group: "SDR", list: "sdrApp", via: "Home screen", hdmi: false, on: { max: "Sports", plus: "Sports" } },
 ];
 const MODELS = [ { id: "max", label: "VisionMaster Max" }, { id: "plus", label: "VisionMaster Plus" } ];
 const ASPECT = ["Auto","4:3","Zoom","16:9","21:9","32:9"];
@@ -200,7 +200,7 @@ const SOURCE = {
     hdr: "From your Max today: HDR lists eight modes, including <b>Filmmaker</b> (VMote doesn't show it under HDR yet).",
     hdr10p: "<b>Not checked yet:</b> names from AWOL's sheet. The real list comes from the projector when HDR10+ plays.",
     dv: "<b>Not checked yet:</b> names from AWOL's sheet. Dolby Vision Game should drop out in built-in apps, like the other game modes.",
-    none: "<b>Not checked yet:</b> what <b>%3PICL</b> says with nothing playing. This is a guess at a calm empty state.",
+    none: "From your Max on 2026-10-10: with nothing playing, <b>%3PICL</b> lists the SDR modes, and switching works (with a false ERR4 that VMote will hide).",
     hdrApp: "<b>Not checked yet:</b> your Max's HDR list from HDMI, minus HDR Game (built-in apps refused every game mode on 2026-10-05).",
     hdr10pApp: "<b>Not checked yet:</b> AWOL's HDR10+ names minus Game (built-in apps refused every game mode on 2026-10-05).",
     dvApp: "<b>Not checked yet:</b> Bright, Dark and Custom. Dolby Vision Game was refused in built-in apps on 2026-10-05.",
@@ -211,7 +211,7 @@ const SOURCE = {
     hdr: "From Joe's menu list: HDR Dynamic, HDR Cinema and Filmmaker. His VMote refused Theater in HDR.",
     hdr10p: "<b>Unknown for the Plus:</b> Joe has no HDR10+ source. Shown with AWOL's names until a projector reports its own.",
     dv: "From Joe's menu list: no Dolby Vision Game on the Plus.",
-    none: "<b>Not checked yet</b> on any model.",
+    none: "Assumed to match the Max: the Home screen counts as SDR.",
     hdrApp: "<b>Not checked yet:</b> Joe's HDR list minus HDR Game.",
     hdr10pApp: "<b>Unknown for the Plus:</b> AWOL's HDR10+ names minus Game.",
     dvApp: "From Joe's menu list: the Plus has no Dolby Vision Game anyway.",
@@ -233,7 +233,7 @@ function modesCard(s) {
   }
   card.append(el("div", "card-head", `<span class="card-title">${s.group}</span><span class="tag">● Now playing</span>`));
   card.append(el("div", "sub", s.via));
-  const list = (model === "plus" ? PLUS : MAX)[s.id];
+  const list = (model === "plus" ? PLUS : MAX)[s.list || s.id];
   const g = el("div", "grid" + (list.length === 4 ? " four" : ""));
   const on = s.on[model];
   list.forEach(name => {
@@ -243,7 +243,7 @@ function modesCard(s) {
     g.append(k);
   });
   card.append(g);
-  const HDMI_TWIN = { sdrApp: "sdrHdmi", hdrApp: "hdr", hdr10pApp: "hdr10p", dvApp: "dv" };
+  const HDMI_TWIN = { none: "sdrHdmi", sdrApp: "sdrHdmi", hdrApp: "hdr", hdr10pApp: "hdr10p", dvApp: "dv" };
   const twin = HDMI_TWIN[s.id] && (model === "plus" ? PLUS : MAX)[HDMI_TWIN[s.id]];
   if (twin && twin.some(n => n.includes("Game"))) card.append(el("div", "locked-why", "Game modes need an HDMI source."));
   return card;
