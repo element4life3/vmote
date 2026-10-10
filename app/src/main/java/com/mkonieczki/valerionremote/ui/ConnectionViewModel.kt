@@ -46,7 +46,10 @@ import com.mkonieczki.valerionremote.net.Recovery
 import com.mkonieczki.valerionremote.net.ReplyEffect
 import com.mkonieczki.valerionremote.net.ReplyRouter
 import com.mkonieczki.valerionremote.net.SentKind
+import com.mkonieczki.valerionremote.net.PICTURE_RECHECK_DELAY_MS
 import com.mkonieczki.valerionremote.net.commandName
+import com.mkonieczki.valerionremote.net.parameter
+import com.mkonieczki.valerionremote.net.pictureRecheckMessage
 import com.mkonieczki.valerionremote.net.isTheaterByItsSheetName
 import com.mkonieczki.valerionremote.net.pruneStale
 import com.mkonieczki.valerionremote.net.replyErrorShown
@@ -274,6 +277,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // projector uses it. A projector that refused Theater for another reason (HDR playing, where
     // SDR modes are refused) refuses Cinema too, and keeps "Theater".
     @Volatile private var cinemaTried = false
+    // The last picture mode sent, as sent (after withPictureModeName), for an ERR4's read-back.
+    @Volatile private var pictureSent: String? = null
+    // Set while an ERR4's delayed read-back is out: the next PICT reading decides (pictureRecheckMessage).
+    @Volatile private var pictureRecheckFor: String? = null
     private var pollQueries: List<AwolCommand> = emptyList()
 
     init {
@@ -351,6 +358,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         _receiverLockReading.value = null
                     }
                 }
+                if (command == "PICT" && effect is ReplyEffect.Store) {
+                    pictureRecheckFor?.let { sent ->
+                        pictureRecheckFor = null
+                        pictureRecheckMessage(sent, effect.value)?.let(::showMessage)
+                    }
+                }
                 when (effect) {
                     is ReplyEffect.Store -> {
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
@@ -365,6 +378,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         if (replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
                             showMessage(effect.message)
                         }
+                    is ReplyEffect.Recheck -> {
+                        val sent = pictureSent
+                        viewModelScope.launch {
+                            delay(PICTURE_RECHECK_DELAY_MS)
+                            pictureRecheckFor = sent
+                            quietQuery(AwolCommands.PICTURE_MODE_QUERY)
+                        }
+                    }
                     ReplyEffect.Ignore -> Unit
                 }
             }
@@ -407,6 +428,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         usesCinema = false
         theaterSent = false
         cinemaTried = false
+        pictureSent = null
+        pictureRecheckFor = null
         levelCheck = null
         _receiverLockReading.value = null
         resetAvailability()
@@ -1276,6 +1299,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         if (holdBackPress()) return false
         val command = withPictureModeName(setting, usesCinema)
         if (isTheaterByItsSheetName(command)) theaterSent = true
+        if (command.commandName == "PICT") pictureSent = command.parameter
         viewModelScope.launch {
             val name = command.commandName
             replyRouter.sent(name, SentKind.SETTING)

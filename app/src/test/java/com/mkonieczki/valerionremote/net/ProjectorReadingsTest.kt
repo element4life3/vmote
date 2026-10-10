@@ -314,4 +314,21 @@ class ProjectorReadingsTest {
         val refused = AwolResponse.Error("%3", "CLTP", "ERR2", "Invalid parameter")
         assertEquals(ReplyEffect.ShowError(COLOR_TEMPERATURE_LANGUAGE_MESSAGE), replyEffect(refused, SentKind.SETTING))
     }
+
+    @Test
+    fun `a picture mode's ERR4 is checked before it's shown`() {
+        val err4 = AwolResponse.Error("%3", "PICT", "ERR4", "Device malfunction")
+        assertEquals(ReplyEffect.Recheck("PICT"), replyEffect(err4, SentKind.SETTING))
+        // A background query's error stays silent, as for every command.
+        assertEquals(ReplyEffect.Forget("PICT"), replyEffect(err4, SentKind.QUERY))
+        // Other commands' ERR4 are still shown.
+        assertEquals(ReplyEffect.ShowError("LASL: Device malfunction"), replyEffect(AwolResponse.Error("%3", "LASL", "ERR4", "Device malfunction"), SentKind.SETTING))
+    }
+
+    @Test
+    fun `after an ERR4, only a reading that isn't the mode sent says it failed`() {
+        assertNull(pictureRecheckMessage(sent = "Standard", reading = "Standard"))
+        assertEquals(PICTURE_MODE_NOT_SWITCHED_MESSAGE, pictureRecheckMessage(sent = "Standard", reading = "Sports"))
+        assertNull(pictureRecheckMessage(sent = null, reading = "Sports"))
+    }
 }

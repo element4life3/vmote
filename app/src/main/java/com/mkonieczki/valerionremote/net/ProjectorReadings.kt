@@ -194,9 +194,22 @@ sealed interface ReplyEffect {
     /** An error the user should see: their command failed, or nothing was expecting it. */
     data class ShowError(val message: String) : ReplyEffect
 
+    /** Not shown yet: read [command] again and decide then (see pictureRecheckMessage). */
+    data class Recheck(val command: String) : ReplyEffect
+
     /** "OK" acknowledgements and lines that didn't parse. */
     data object Ignore : ReplyEffect
 }
+
+/** Shown when a picture mode answered ERR4 and the read-back shows it really didn't switch. */
+const val PICTURE_MODE_NOT_SWITCHED_MESSAGE = "The projector couldn't switch to that picture mode."
+
+/** How long after an ERR4 to read the picture mode back, so the switch has settled. */
+const val PICTURE_RECHECK_DELAY_MS = 1_000L
+
+/** After an ERR4 for [sent], the message for the read-back [reading]: null when it switched (or nothing was sent). */
+fun pictureRecheckMessage(sent: String?, reading: String): String? =
+    if (sent == null || reading.trim() == sent) null else PICTURE_MODE_NOT_SWITCHED_MESSAGE
 
 /** Shown when the projector refuses a color temperature (a firmware bug with other menu languages). */
 const val COLOR_TEMPERATURE_LANGUAGE_MESSAGE = "Warm 1 and Warm 2 only work with the projector's menu language set to English (US)"
@@ -213,6 +226,10 @@ fun replyEffect(response: AwolResponse, answered: SentKind?): ReplyEffect = when
         } else if (response.command == "ASPR" && response.code == "ERR3") {
             // The projector says "not available" when no HDMI source is playing (see AspectRatio.kt).
             ReplyEffect.ShowError(ASPECT_RATIO_LOCKED_MESSAGE)
+        } else if (response.command == "PICT" && response.code == "ERR4") {
+            // Some switches that work answer ERR4 anyway (every one on the Max's Home screen,
+            // 2026-10-10; Filmmaker in HDR and Sports on a Plus): read the mode back first.
+            ReplyEffect.Recheck(response.command)
         } else if (response.command == "PICT" && response.code == "ERR2") {
             // A mode the projector won't take for what's playing (see PictureModeLocks.kt).
             ReplyEffect.ShowError(PICTURE_MODE_REFUSED_MESSAGE)
