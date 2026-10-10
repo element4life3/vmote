@@ -261,10 +261,10 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
 
 // Shows only the playing format's modes, from the projector's list when it gives one (see
 // PictureModeList.kt). When nothing says what's playing, keep showing the last card (see
-// rememberShownPanel) rather than jumping to SDR. A fallback mode the projector would refuse fades and says why.
+// ConnectionViewModel.picturePanel) rather than jumping to SDR. A fallback mode the projector would refuse fades and says why.
 @Composable
 private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<String, String>, modifier: Modifier) {
-    val panel = rememberShownPanel(readings)
+    val panel = viewModel.picturePanel.collectAsState().value
     val dimmed = LocalKeysDimmed.current
     RecessedPanel(modifier = modifier, label = "Picture mode", tag = panel?.let { "${it.group.label} modes" }) {
         if (panel != null) {

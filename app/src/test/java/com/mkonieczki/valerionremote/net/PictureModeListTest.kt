@@ -178,26 +178,44 @@ class PictureModeListTest {
         PicturePanel(group, null, emptyList(), fromProjector)
 
     @Test
-    fun `panelToShow keeps the last card while a reading is missing and the projector is on`() {
+    fun `nextShownPanel keeps the last card while a reading is missing and the projector is on`() {
         val last = panel(true)
-        assertEquals(last, panelToShow(null, last, powerOn = true))
-        assertNull(panelToShow(null, null, powerOn = true))
+        assertEquals(last, nextShownPanel(null, last, powerOn = true))
+        assertNull(nextShownPanel(null, null, powerOn = true))
     }
 
     @Test
-    fun `panelToShow shows nothing once the projector is not on`() {
-        assertNull(panelToShow(null, panel(true), powerOn = false))
+    fun `nextShownPanel shows nothing once the projector is not on`() {
+        assertNull(nextShownPanel(null, panel(true), powerOn = false))
+        assertNull(nextShownPanel(panel(true), panel(true), powerOn = false))
     }
 
     @Test
-    fun `panelToShow keeps the projector's list over a fallback of AWOL's`() {
+    fun `nextShownPanel shows the current card, including a format change`() {
         val list = panel(true)
-        assertEquals(list, panelToShow(panel(false), list, powerOn = true))
-        // A newer list, or a fallback with no list before it, is shown as it is.
         val newer = panel(true, PictureGroup.HDR)
-        assertEquals(newer, panelToShow(newer, list, powerOn = true))
+        assertEquals(newer, nextShownPanel(newer, list, powerOn = true))
         val fallback = panel(false)
-        assertEquals(fallback, panelToShow(fallback, panel(false), powerOn = true))
-        assertEquals(fallback, panelToShow(fallback, null, powerOn = true))
+        assertEquals(fallback, nextShownPanel(fallback, list, powerOn = true))
+    }
+
+    @Test
+    fun `no list but the projector answers PICL shows nothing, not AWOL's names`() {
+        assertNull(picturePanelOf(mapOf("PICT" to "Vivid", "INPT" to "30"), piclAnswers = true))
+    }
+
+    @Test
+    fun `no list and PICL refused or not yet known falls back to AWOL's modes`() {
+        val readings = mapOf("PICT" to "Vivid", "INPT" to "30")
+        assertEquals(false, picturePanelOf(readings, piclAnswers = false)!!.fromProjector)
+        assertEquals(false, picturePanelOf(readings, piclAnswers = null)!!.fromProjector)
+    }
+
+    @Test
+    fun `a list present ignores whether PICL answers`() {
+        val readings = mapOf("PICL" to hdrHdmi, "INPT" to "32")
+        for (answers in listOf(true, false, null)) {
+            assertEquals(true, picturePanelOf(readings, answers)!!.fromProjector)
+        }
     }
 }

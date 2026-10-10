@@ -68,8 +68,12 @@ data class PicturePanel(
     val fromProjector: Boolean,
 )
 
-/** The card for [readings]: from %3PICL when there is one, else AWOL's modes; null when nothing says what's playing. */
-fun picturePanelOf(readings: Map<String, String>): PicturePanel? {
+/**
+ * The card for [readings]: from %3PICL when there is one, else AWOL's modes; null when nothing says
+ * what's playing. [piclAnswers] is whether this projector has answered %3PICL on this connection
+ * (null: not known yet): if it does, a missing list is on its way, so AWOL's names don't flash first.
+ */
+fun picturePanelOf(readings: Map<String, String>, piclAnswers: Boolean? = null): PicturePanel? {
     val source = pictureSourceLabel(readings["INPT"], readings["SINF"])
     parsePictureList(readings[PICTURE_LIST_READING])?.let { names ->
         return PicturePanel(
@@ -79,6 +83,7 @@ fun picturePanelOf(readings: Map<String, String>): PicturePanel? {
             fromProjector = true,
         )
     }
+    if (piclAnswers == true) return null
     val group = pictureGroupOf(readings["PICT"], readings["SINF"]) ?: return null
     val keys = group.modes.map { PictureKey(it, pictureModeLock(it, group, readings["INPT"])) }
     return PicturePanel(group, source, keys, fromProjector = false)
@@ -125,12 +130,7 @@ fun showsGameHint(panel: PicturePanel, input: String?, sightings: Map<PictureGro
 
 /**
  * The card to show for [current], given the [last] one shown. While the projector is [powerOn], a
- * missing or fallback reading (the round's replies arrive one by one) keeps the last card, and
- * the projector's own list is not swapped for AWOL's modes in the meantime; off, only [current].
+ * missing reading (the round's replies arrive one by one) keeps the last card; off, nothing shows.
  */
-fun panelToShow(current: PicturePanel?, last: PicturePanel?, powerOn: Boolean): PicturePanel? = when {
-    !powerOn -> current
-    // 2026-10-10: PICT arrives before PICL, so the fallback shows for a moment; the list is back within the round.
-    last?.fromProjector == true && current?.fromProjector == false -> last
-    else -> current ?: last
-}
+fun nextShownPanel(current: PicturePanel?, last: PicturePanel?, powerOn: Boolean): PicturePanel? =
+    if (!powerOn) null else current ?: last

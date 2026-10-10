@@ -52,6 +52,9 @@ import com.mkonieczki.valerionremote.net.ReplyEffect
 import com.mkonieczki.valerionremote.net.ReplyRouter
 import com.mkonieczki.valerionremote.net.SentKind
 import com.mkonieczki.valerionremote.net.PICTURE_RECHECK_DELAY_MS
+import com.mkonieczki.valerionremote.net.PicturePanel
+import com.mkonieczki.valerionremote.net.nextShownPanel
+import com.mkonieczki.valerionremote.net.picturePanelOf
 import com.mkonieczki.valerionremote.net.commandName
 import com.mkonieczki.valerionremote.net.parameter
 import com.mkonieczki.valerionremote.net.pictureRecheckMessage
@@ -91,6 +94,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -191,6 +195,21 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val statusValues: StateFlow<Map<String, String>> = _readings
         .map { readings -> readings.mapValues { it.value.value } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    // Whether this projector answers %3PICL on this connection: true after a PICL reply, false
+    // after an error, null until it has said (reset in connectTo). Pruning a reading changes nothing.
+    private val piclAnswers = MutableStateFlow<Boolean?>(null)
+
+    // The picture card, kept here (not in the screens) so the last one survives leaving the tab
+    // and the readings' pruning, and shows the moment the tab is back. Null: nothing to show.
+    val picturePanel: StateFlow<PicturePanel?> = combine(_readings, piclAnswers) { readings, answers ->
+        val values = readings.mapValues { it.value.value }
+        picturePanelOf(values, answers) to (values[POWER_READING]?.trim() == POWER_ON_READING)
+    }
+        .runningFold<Pair<PicturePanel?, Boolean>, PicturePanel?>(null) { last, (current, powerOn) ->
+            nextShownPanel(current, last, powerOn)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // Whether the projector has answered anything since connectTo. "Connected" only means an
     // address was recorded (the session opens lazily), so this is what says it's really there.
@@ -357,6 +376,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 if (command == FIRMWARE_READING) {
                     rememberFirmware((response as? AwolResponse.Success)?.value)
+                }
+                if (command == PICTURE_LIST_READING) {
+                    when (response) {
+                        is AwolResponse.Success -> if (response.value != "OK") piclAnswers.value = true
+                        is AwolResponse.Error -> piclAnswers.value = false
+                        is AwolResponse.Unrecognized -> {}
+                    }
                 }
                 val effect = replyEffect(response, answered)
                 if (settlesPendingLevel(command, effect)) _pendingVolumeLevel.value = null
@@ -594,6 +620,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Nothing read from the previous projector carries over, and its unanswered sends
         // mustn't claim this one's replies.
         _readings.value = emptyMap()
+        piclAnswers.value = null
+        // The shown panel needs no reset of its own: no POWR reading means power off, which shows nothing.
         replyRouter.clear()
     }
 

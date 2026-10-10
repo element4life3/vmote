@@ -36,8 +36,6 @@ import com.mkonieczki.valerionremote.net.GAME_HINT
 import com.mkonieczki.valerionremote.net.PicturePanel
 import com.mkonieczki.valerionremote.net.aspectRatioLocked
 import com.mkonieczki.valerionremote.net.isActive
-import com.mkonieczki.valerionremote.net.picturePanelOf
-import com.mkonieczki.valerionremote.net.panelToShow
 import com.mkonieczki.valerionremote.net.showsGameHint
 import com.mkonieczki.valerionremote.ui.components.BottomScrollFade
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
@@ -84,25 +82,12 @@ internal val PictureTabCompactHeight: Float = run {
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 2 + modeCard + aspectCard
 }
 
-/**
- * The picture card to show: the one [picturePanelOf] gives, but the last one stays (see
- * [panelToShow]) while a round's readings are still arriving, and goes when the projector isn't on.
- */
-@Composable
-internal fun rememberShownPanel(readings: Map<String, String>): PicturePanel? {
-    val powerOn = readings["POWR"]?.trim() == "1"
-    var last by remember { mutableStateOf<PicturePanel?>(null) }
-    val panel = panelToShow(picturePanelOf(readings), last, powerOn)
-    LaunchedEffect(panel, powerOn) { last = if (powerOn) panel else null }
-    return panel
-}
-
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, PictureQueries)
     val readings by viewModel.statusValues.collectAsState()
     val sightings by viewModel.gameSightings.collectAsState()
-    val panel = rememberShownPanel(readings)
+    val panel = viewModel.picturePanel.collectAsState().value
     val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
