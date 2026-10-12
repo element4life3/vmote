@@ -1,0 +1,109 @@
+# Scenes: design
+
+Agreed in brainstorming on 2026-10-12 (for 1.8). Mockups: https://claude.ai/artifact/SFFjpYpSRifGXPv74EiyjU
+(source: `docs/superpowers/mockups/2026-10-12-scenes-mockups.html`). "Scenes" is the working name
+("presets" is taken by volume presets).
+
+## Goal
+
+One tap sets several projector settings at once. A viewer who watches sports, or settles in for a film, sets their
+picture up once as a scene and taps it from then on, instead of tapping five or six settings each time.
+
+Nothing here may be tied to the user's own projector: other owners use VMote with other models, regions and menu
+languages.
+
+## Turning it on
+
+Settings gets a **Scenes** switch next to Volume presets, off by default, with the line "Buttons on the Picture tab that
+change several settings in one tap, like a Sports or Movie night setup." Stored in DataStore like
+`volume_presets_enabled`. Turning it off hides the card but keeps the scenes.
+
+## The Scenes card (Picture tab)
+
+The last card on the Picture tab, under Aspect ratio, folded and unfolded.
+
+- **No scenes yet:** one slim line, no key row: the "SCENES" title on the left and a **+ New scene** button on the right.
+  It must not make the folded tab scroll where it doesn't scroll today (it fits the Fold 6 cover screen with every key
+  still at 52dp). On smaller phones the tab already scrolls (accepted in 1.7) and may scroll a little more.
+- **With scenes:** title row with **Edit** on the right; one key per scene in the order made, then a **+ New** key, in
+  the Picture tab's key grid (3 columns folded, 4 unfolded). More than fits one row wraps to more rows; the tab may then
+  scroll (user, 2026-10-12). Keys use the tab's adaptive key size; `CompactLayoutFitTest` gains the card.
+- **Tap** applies the scene (below). The key highlights while it applies. **Long-press** or **Edit** opens the editor.
+- Projector off or unreachable: the keys dim like every other key, and a tap shows the existing "turn it on" message;
+  nothing is sent.
+
+## The scene editor
+
+A full-screen sheet: a name field, then two cards. Every choice starts as **Don't change**, and a scene sets only what
+it names.
+
+1. **Picture mode, by what's playing:** one row per format (SDR, HDR, HDR10+, Dolby Vision), each with a picture mode
+   picker. SDR also has **Gamma** (2.0, 2.2, 2.4, BT.1886); HDR also has **Tone mapping** (Off, Low, High; "HDR10
+   only"). These follow `AdvancedLocks.kt`: gamma works only in SDR, tone mapping only in HDR10.
+2. **Every format:** Color temperature, Laser brightness (0-10), Enhanced black level, Motion enhancement, Aspect
+   ratio ("HDMI only"; the ten values of `ASPECT_RATIOS`).
+
+Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 20 characters)
+and at least one setting that isn't Don't change. No limit on the number of scenes beyond what's sensible to store.
+
+**Picture mode names.** The pickers show each format's modes with no label saying where the names came from (user:
+it must be invisible):
+- VMote remembers each format's `%3PICL` list per projector the first time that format plays (DataStore, like the
+  game sightings, and cleared with them in `forgetModel`). A remembered format's picker shows those names.
+- A format not seen yet shows AWOL's standard names (`AwolCommand` SDR/HDR/HDR10+/Dolby Vision lists).
+- When a format's list is first learned, any standard name saved in a scene for that format that isn't in the list is
+  rewritten to its equivalent if it has one (below). The editor then shows the projector's own name.
+
+Pickers show key labels as on the Picture tab (prefix dropped, FILMMAKER MODE → Filmmaker) and store the full name.
+
+## Applying a scene
+
+1. Read what's playing now: the format from the live picture list (`pictureListGroup` of the current `%3PICL`), else
+   `pictureGroupOf(PICT, SINF)`; the source from `INPT`/`SINF`.
+2. **Picture mode first**, because it may load that mode's own stored values for the other settings (to be measured
+   on the Max before building: change laser in one mode, switch away and back, read LASL). Then gamma (SDR only), tone
+   mapping (HDR10 only), color temperature, laser, black level, motion, aspect ratio.
+3. **Name matching for the picture mode**, against the live list for what's playing:
+   - the saved name is in the list → send it;
+   - else a known equivalent is (Vivid ↔ Dynamic, Theater ↔ Cinema, in each format's prefixed form; AWOL confirmed
+     2026-10-09 that these are regional names for the same mode) → send that;
+   - else skip it, with the reason.
+   With no live list (the projector doesn't answer PICL), fall back to today's handling (`withPictureModeName`).
+4. **Skip what can't apply right now, without sending:** gamma outside SDR, tone mapping outside HDR10, aspect ratio
+   when `aspectRatioLocked`. A format's mode set to Don't change sends nothing.
+5. **One at a time:** send a setting, wait for its reply (`REPLY_TIMEOUT_MS`), then the next. A refused setting (ERR2,
+   ERR3) is noted and the rest continue. A picture mode ERR4 goes through the existing read-back check
+   (`PICTURE_RECHECK_DELAY_MS`) and counts as set if it took.
+6. **One message at the end:** "Sports: set 6 settings." plus, if any, "Skipped aspect ratio (HDMI only)." or "Picture
+   mode skipped: this projector has no Dolby Vision Game. Edit the scene to pick another."
+7. The keys on the Picture tab update from the read-backs, as for single taps.
+
+**Interruptions.**
+- The connection drops partway → stop; "Sports was interrupted. Tap it again to finish." Re-sending is safe: a value
+  the projector already has changes nothing.
+- Another scene is tapped while one applies → the first stops and the new one starts.
+- A single setting key tapped while a scene applies → the scene stops after its current command; the tap goes through.
+
+## Storage
+
+Scenes as a small JSON list in DataStore (`scenes`): name, and per field either a value or absent (Don't change). Kept
+when the projector changes (they're the owner's, and names are matched at apply time). Learned picture lists:
+`picture_lists`, per format, cleared in `forgetModel`.
+
+## Out of scope
+
+- A scene for the Remote tab (input, volume): Picture tab settings only.
+- Saving what's on now into a scene (option A in brainstorming; the user chose to pick each setting).
+- Sharing scenes between phones.
+- Collecting projector data from users (raised 2026-10-12; a separate idea, see the note to the user).
+
+## Testing
+
+- **Unit (JVM):** scene JSON round-trip and unknown fields; Don't change sends nothing; order (picture mode first);
+  name matching (exact, Vivid ↔ Dynamic, Theater ↔ Cinema in SDR, HDR, HDR10+, no match → skip with message); skips
+  for gamma/tone mapping/aspect by format and source; learned-list rewrite of standard names; message text; a refusal
+  mid-scene continues; interruption and a second scene cancel the first; empty-card and one-row layouts in
+  `CompactLayoutFitTest` (empty card adds no scroll on the Fold cover).
+- **Emulator** (fake projector): editor, empty and full card, folded and unfolded, apply in SDR and HDR, a skip.
+- **The user's Max on the Fold:** a scene in SDR and HDR on HDMI and in a built-in app; the measurement in step 2.
+- **Joe's Plus** (after release): a scene saved before HDR played switches to HDR Cinema.

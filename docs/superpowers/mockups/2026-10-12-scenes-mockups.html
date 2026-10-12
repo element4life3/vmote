@@ -1,0 +1,275 @@
+<title>VMote Scenes Mockups</title>
+<style>
+/* Layout: header + controls, then three phones side by side (Picture tab, scene editor, Settings), stacking on narrow screens. Single dark look on purpose: it mirrors VMote's Cinema theme. */
+:root {
+  color-scheme: dark;
+  --page: #0b0a0c;
+  --bg: #0D0D10;
+  --on-bg: #F3EFE9;
+  --muted: #B9B2A8;
+  --faint: #6B5D52;
+  --accent: #F08A3E;
+  --accent-wash: #4A2A12;
+  --accent-ink: #FFDCC4;
+  --card: #16120F;
+  --card-edge: #2A221C;
+  --key-top: #2A221C;
+  --key-bot: #1A1510;
+  --frame: #1c1915;
+  --frame-edge: #2e2924;
+  --snack: #EDE6DE;
+  --snack-ink: #1A1510;
+  --font-ui: "Roboto", system-ui, sans-serif;
+  --font-head: "Roboto Condensed", "Roboto", system-ui, sans-serif;
+}
+body { background: var(--page); color: var(--on-bg); font-family: var(--font-ui); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 64px; display: grid; gap: 24px; }
+h1 { font-family: var(--font-head); font-size: 1.9rem; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 70ch; line-height: 1.55; margin: 6px 0 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row-label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-width: 92px; }
+.pick { font: inherit; font-size: .9rem; color: var(--on-bg); background: var(--card); border: 1px solid var(--card-edge); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.pick[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); }
+.pick:focus-visible, .key:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.devices { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; }
+.device { display: grid; gap: 10px; min-width: 0; width: 330px; max-width: 100%; }
+.device-cap { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.device-note { font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.device-note b { color: var(--on-bg); font-weight: 500; }
+.phone { background: var(--frame); border: 1px solid var(--frame-edge); border-radius: 34px; padding: 10px; }
+.screen { background: var(--bg); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; height: 690px; position: relative; }
+.status { display: flex; justify-content: space-between; font-size: .72rem; padding: 10px 18px 4px; flex: none; }
+.scroll { flex: 1; overflow-y: auto; padding: 8px 12px 14px; display: grid; gap: 11px; align-content: start; scrollbar-width: thin; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 6px 14px 8px; flex: none; }
+.topbar .back { font-size: 1.1rem; color: var(--on-bg); }
+.topbar .t { font-family: var(--font-head); font-size: 1.05rem; flex: 1; }
+.topbar .save { font-size: .82rem; color: var(--accent); font-weight: 500; }
+
+.hint { display: flex; gap: 8px; align-items: center; font-size: .74rem; color: var(--muted); padding: 2px 4px; }
+.hint .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.card { background: var(--card); border: 1px solid var(--card-edge); border-radius: 16px; padding: 10px 10px 12px; display: grid; gap: 8px; }
+.card.playing { border-color: var(--accent); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 2px; }
+.card-title { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.tag { font-size: .68rem; color: var(--accent); white-space: nowrap; }
+.sub { font-size: .7rem; color: var(--muted); padding: 0 2px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.grid.four { grid-template-columns: repeat(4, 1fr); }
+.key { font: inherit; font-size: .8rem; color: var(--on-bg); background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid transparent; border-radius: 10px; min-height: 42px; padding: 4px; cursor: pointer; line-height: 1.15; }
+.key.on { border-color: var(--accent); color: var(--accent); }
+.key.add { background: transparent; border: 1px dashed var(--faint); color: var(--muted); }
+.key.scene { font-weight: 500; }
+.key.scene.just { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); }
+.locked .key { opacity: .35; cursor: default; }
+.locked-why { font-size: .72rem; color: var(--muted); padding: 0 2px; }
+.label-small { font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 2px 2px 0; }
+
+.nav { display: flex; justify-content: space-around; padding: 8px 6px 14px; border-top: 1px solid #1d1915; flex: none; }
+.nav span { font-size: .64rem; color: var(--muted); display: grid; justify-items: center; gap: 4px; }
+.nav i { width: 34px; height: 20px; border-radius: 10px; display: block; border: 1px solid #3a322b; }
+.nav .here { color: var(--accent); }
+.nav .here i { background: var(--accent-wash); border-color: var(--accent-wash); }
+
+.snack { position: absolute; left: 12px; right: 12px; bottom: 70px; background: var(--snack); color: var(--snack-ink); border-radius: 10px; padding: 11px 14px; font-size: .8rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+
+/* Editor */
+.field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 2px; min-width: 0; }
+.field + .field { border-top: 1px solid #221c17; padding-top: 8px; }
+.field-name { font-size: .84rem; }
+.field-name small { display: block; font-size: .68rem; color: var(--muted); margin-top: 2px; }
+select { font: inherit; font-size: .8rem; color: var(--on-bg); background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid var(--card-edge); border-radius: 9px; padding: 7px 8px; max-width: 150px; }
+select.unset { color: var(--muted); }
+.fmt { display: grid; gap: 6px; padding: 8px 2px 4px; }
+.fmt + .fmt { border-top: 1px solid #221c17; }
+.fmt-head { display: flex; justify-content: space-between; align-items: baseline; }
+.fmt-name { font-size: .84rem; font-weight: 500; }
+.fmt-src { font-size: .66rem; color: var(--muted); }
+.fmt-src.std { color: #D9A577; }
+.textbox { background: linear-gradient(var(--key-top), var(--key-bot)); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+.empty-scenes { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 2px 2px 0; }
+.empty-scenes p { margin: 0; font-size: .78rem; color: var(--muted); line-height: 1.45; }
+.key.add.wide { padding: 0 14px; border-color: var(--accent); color: var(--accent); white-space: nowrap; }
+.delete { font: inherit; font-size: .8rem; color: #E58A7A; background: transparent; border: 1px solid #4a2a26; border-radius: 10px; padding: 10px; }
+
+/* Settings */
+.set-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 6px 2px; }
+.set-row + .set-row { border-top: 1px solid #221c17; padding-top: 10px; }
+.set-name { font-size: .88rem; }
+.set-name small { display: block; font-size: .72rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+.switch { width: 40px; height: 22px; border-radius: 11px; background: #3a322b; position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
+.switch.on { background: var(--accent); }
+.switch.on::after { left: 21px; background: #1C0F05; }
+.new-badge { font-size: .6rem; letter-spacing: .1em; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+
+@media (prefers-reduced-motion: no-preference) { .pick, .key { transition: background .15s, border-color .15s; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@600&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>Scenes: one tap, every setting</h1>
+    <p class="lede">A mockup of the idea, not the final look. Tap a scene on the Picture tab to see what changes, and tap a scene's name in the editor list to see how it's set up. Switch what's playing to see what happens to a setting that can't apply.</p>
+  </header>
+
+  <section class="row" aria-label="What's playing">
+    <span class="row-label">Playing</span>
+    <button class="pick" id="play-hdr" aria-pressed="true">HDR on HDMI 2</button>
+    <button class="pick" id="play-sdr" aria-pressed="false">SDR in a built-in app</button>
+  </section>
+  <section class="row" aria-label="Scenes made">
+    <span class="row-label">Scenes</span>
+    <button class="pick" id="have-none" aria-pressed="false">None made yet</button>
+    <button class="pick" id="have-three" aria-pressed="true">Three made</button>
+  </section>
+
+  <section class="devices" aria-label="Mockups">
+    <div class="device">
+      <div class="device-cap">1 · Picture tab, scrolled to the bottom</div>
+      <div class="phone"><div class="screen" id="pic"></div></div>
+      <p class="device-note"><b>Scenes sit under aspect ratio.</b> Tap one to set everything on it. The keys above light up to show the result, and a message says what was set and what was skipped. Hold a scene, or tap Edit, to change it.</p>
+    </div>
+
+    <div class="device">
+      <div class="device-cap">2 · Editing a scene</div>
+      <div class="phone"><div class="screen" id="edit"></div></div>
+      <p class="device-note"><b>Everything starts as "Don't change".</b> Picture mode is chosen per format, gamma only matters for SDR and tone mapping only for HDR. The rest is set once.</p>
+    </div>
+
+    <div class="device">
+      <div class="device-cap">3 · Settings</div>
+      <div class="phone"><div class="screen" id="settings"></div></div>
+      <p class="device-note"><b>Off by default</b>, like volume presets. Turning it on adds an empty Scenes card to the Picture tab, with a "+ New scene" button.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const NOTE = "Don't change";
+const scenes = {
+  "Sports": { SDR: "Sports", gamma: "2.2", HDR: "HDR Sports", tone: "High", "HDR10+": NOTE, DV: "Dolby Vision Bright",
+              color: "Cool", laser: NOTE, black: "Off", motion: "Smooth", aspect: "16:9" },
+  "Movie night": { SDR: "Theater", gamma: "2.4", HDR: "HDR Theater", tone: "Low", "HDR10+": "HDR10+ Theater", DV: "Dolby Vision Dark",
+              color: "Warm 1", laser: "6", black: "High", motion: "Film", aspect: NOTE },
+  "Game": { SDR: "PC/Game", gamma: NOTE, HDR: "HDR Game", tone: NOTE, "HDR10+": NOTE, DV: NOTE,
+              color: NOTE, laser: "10", black: "Off", motion: "Off", aspect: NOTE },
+};
+const lists = {
+  SDR: { names: ["Vivid","Standard","Sports","Energy Saving","PC/Game","Theater","FILMMAKER MODE"], from: "Your projector's names" },
+  HDR: { names: ["HDR Vivid","HDR Standard","HDR Sports","HDR Energy Saving","HDR Game","HDR Theater","FILMMAKER MODE","IMAX Mode"], from: "Your projector's names" },
+  "HDR10+": { names: ["HDR10+ Vivid","HDR10+ Standard","HDR10+ Theater"], from: "Your projector's names" },
+  DV: { names: ["Dolby Vision Bright","Dolby Vision Dark","Dolby Vision Custom","Dolby Vision Game"], from: "Standard names, not played yet", std: true },
+};
+const playing = {
+  hdr: { format: "HDR", src: "HDMI 2", modes: lists.HDR.names, mode: "HDR Theater", hdmi: true },
+  sdr: { format: "SDR", src: "Built-in app", modes: ["Vivid","Standard","Sports","Energy Saving","Theater","FILMMAKER MODE"], mode: "Standard", hdmi: false },
+};
+let haveScenes = true;
+let play = "hdr", state = { mode: playing.hdr.mode, color: "Standard", aspect: "Auto" }, justTapped = null, snack = null, editing = "Sports";
+
+const label = n => n === "FILMMAKER MODE" ? "Filmmaker" : n.replace(/^(HDR10\+ |HDR |Dolby Vision )/, "");
+const keys = (items, on, cls = "") => items.map(i => `<button class="key ${cls} ${i === on ? "on" : ""}">${label(i)}</button>`).join("");
+const status = `<div class="status"><span>12:00</span><span>▾ ▮</span></div>`;
+const nav = here => `<div class="nav">${["Remote","Picture","Advanced","Status","Settings"].map(t => `<span class="${t === here ? "here" : ""}"><i></i>${t}</span>`).join("")}</div>`;
+
+function applyScene(name) {
+  const s = scenes[name], p = playing[play], set = [], skipped = [];
+  const mode = s[p.format];
+  if (mode !== NOTE) { state.mode = mode; set.push(label(mode)); }
+  if (p.format === "SDR" && s.gamma !== NOTE) set.push("gamma " + s.gamma);
+  if (p.format === "HDR" && s.tone !== NOTE) set.push("tone mapping " + s.tone);
+  if (s.color !== NOTE) { state.color = s.color; set.push(s.color); }
+  if (s.laser !== NOTE) set.push("laser " + s.laser);
+  if (s.black !== NOTE) set.push("black level " + s.black);
+  if (s.motion !== NOTE) set.push("motion " + s.motion);
+  if (s.aspect !== NOTE) { if (p.hdmi) { state.aspect = s.aspect; set.push(s.aspect); } else skipped.push("aspect ratio (HDMI only)"); }
+  justTapped = name;
+  snack = `<b>${name}</b>: set ${set.length} setting${set.length === 1 ? "" : "s"}.` + (skipped.length ? ` Skipped ${skipped.join(", ")}.` : "");
+  render();
+}
+
+function renderPic() {
+  const p = playing[play];
+  const aspects = ["Auto","4:3","Zoom","16:9","21:9","32:9"];
+  const lockedAspect = !p.hdmi;
+  document.getElementById("pic").innerHTML = status + `<div class="scroll" id="pic-scroll">
+    <div class="hint"><span class="dot"></span>Showing modes for what's currently playing</div>
+    <div class="card playing"><div class="card-head"><span class="card-title">${p.format}</span><span class="tag">● Now playing</span></div>
+      <div class="sub">${p.src}</div><div class="grid">${keys(p.modes, state.mode)}</div>
+      ${p.hdmi ? "" : `<div class="locked-why">Game modes need an HDMI source.</div>`}</div>
+    <div class="card"><div class="card-head"><span class="card-title">Color temperature</span></div>
+      <div class="grid four">${keys(["Warm 1","Warm 2","Standard","Cool"], state.color)}</div></div>
+    <div class="card ${lockedAspect ? "locked" : ""}"><div class="card-head"><span class="card-title">Aspect ratio</span><span class="tag">${lockedAspect ? "Locked" : state.aspect}</span></div>
+      ${lockedAspect ? `<div class="locked-why">Only works while watching an HDMI source.</div>` : ""}
+      <div class="grid">${keys(aspects, lockedAspect ? null : state.aspect)}</div>
+      <div class="label-small">Anamorphic lens</div><div class="grid four">${keys(["16:9","2.39:1","1.85:1","2.0:1"], null)}</div></div>
+    ${haveScenes ? `<div class="card"><div class="card-head"><span class="card-title">Scenes</span><span class="tag">Edit</span></div>
+      <div class="grid">${Object.keys(scenes).map(n => `<button class="key scene ${n === justTapped ? "just" : ""}" data-scene="${n}">${n}</button>`).join("")}
+      <button class="key add">+ New</button></div></div>`
+    : `<div class="card"><div class="card-head"><span class="card-title">Scenes</span></div>
+      <div class="empty-scenes"><p>Change several settings in one tap, like a Sports or Movie night setup.</p><button class="key add wide">+ New scene</button></div></div>`}
+  </div>` + (snack ? `<div class="snack">${snack}</div>` : "") + nav("Picture");
+  const sc = document.getElementById("pic-scroll"); sc.scrollTop = sc.scrollHeight;
+  document.querySelectorAll("[data-scene]").forEach(b => b.onclick = () => applyScene(b.dataset.scene));
+}
+
+function opt(values, current) {
+  return [NOTE, ...values].map(v => `<option ${v === current ? "selected" : ""}>${v}</option>`).join("");
+}
+function sel(values, current) { return `<select class="${current === NOTE ? "unset" : ""}">${opt(values, current)}</select>`; }
+
+function renderEdit() {
+  const s = scenes[editing];
+  const fmt = (key, title, extra = "") => `<div class="fmt"><div class="fmt-head"><span class="fmt-name">${title}</span></div>
+      <div class="field" style="border:0;padding:0"><span class="field-name">Picture mode</span>${sel(lists[key].names, s[key])}</div>${extra}</div>`;
+  document.getElementById("edit").innerHTML = status + `<div class="topbar"><span class="back">←</span><span class="t">Edit scene</span><span class="save">Save</span></div>
+  <div class="scroll">
+    <div class="row" style="gap:6px">${Object.keys(scenes).map(n => `<button class="pick" style="font-size:.74rem;padding:5px 10px" aria-pressed="${n === editing}" data-edit="${n}">${n}</button>`).join("")}</div>
+    <div class="textbox">${editing}</div>
+    <div class="card"><div class="card-head"><span class="card-title">Picture mode, by what's playing</span></div>
+      ${fmt("SDR", "SDR", `<div class="field" style="border:0;padding:0"><span class="field-name">Gamma</span>${sel(["2.0","2.2","2.4","BT.1886"], s.gamma)}</div>`)}
+      ${fmt("HDR", "HDR", `<div class="field" style="border:0;padding:0"><span class="field-name">Tone mapping<small>HDR10 only</small></span>${sel(["Off","Low","High"], s.tone)}</div>`)}
+      ${fmt("HDR10+", "HDR10+")}
+      ${fmt("DV", "Dolby Vision")}
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">Every format</span></div>
+      <div class="field"><span class="field-name">Color temperature</span>${sel(["Warm 1","Warm 2","Standard","Cool"], s.color)}</div>
+      <div class="field"><span class="field-name">Laser brightness</span>${sel(["0","1","2","3","4","5","6","7","8","9","10"], s.laser)}</div>
+      <div class="field"><span class="field-name">Enhanced black level</span>${sel(["Off","Low","Medium","High"], s.black)}</div>
+      <div class="field"><span class="field-name">Motion enhancement</span>${sel(["Off","Custom","Film","Clear","Standard","Smooth"], s.motion)}</div>
+      <div class="field"><span class="field-name">Aspect ratio<small>HDMI only</small></span>${sel(["Auto","4:3","Zoom","16:9","21:9","32:9","Anamorphic 16:9","Anamorphic 2.39:1","Anamorphic 1.85:1","Anamorphic 2.0:1"], s.aspect)}</div>
+    </div>
+    <button class="delete">Delete scene</button>
+  </div>` + nav("Picture");
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { editing = b.dataset.edit; renderEdit(); });
+  document.querySelectorAll("#edit select").forEach(x => x.onchange = () => x.classList.toggle("unset", x.value === NOTE));
+}
+
+function renderSettings() {
+  document.getElementById("settings").innerHTML = status + `<div class="topbar"><span class="t">Settings</span></div>
+  <div class="scroll">
+    <div class="card"><div class="card-head"><span class="card-title">Projector</span></div>
+      <div class="set-row"><span class="set-name">Visionmaster Max<small>192.168.1.20</small></span><span class="tag">Change</span></div></div>
+    <div class="card"><div class="card-head"><span class="card-title">Extras</span></div>
+      <div class="set-row"><span class="set-name">Volume presets<small>A LEVEL key on the Remote tab that steps through volume levels you choose. Built-in speakers only.</small></span><span class="switch"></span></div>
+      <div class="set-row"><span class="set-name">Scenes<span class="new-badge">NEW</span><small>Buttons on the Picture tab that change several settings in one tap, like a Sports or Movie night setup.</small></span><span class="switch on"></span></div>
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">Look</span></div>
+      <div class="set-row"><span class="set-name">Theme<small>Cinema</small></span><span class="tag">Change</span></div></div>
+  </div>` + nav("Settings");
+}
+
+function render() { renderPic(); renderEdit(); renderSettings(); }
+for (const k of ["hdr","sdr"]) document.getElementById("play-" + k).onclick = () => {
+  play = k; state = { mode: playing[k].mode, color: "Standard", aspect: "Auto" }; justTapped = null; snack = null;
+  document.querySelectorAll("[id^=play-]").forEach(b => b.setAttribute("aria-pressed", b.id === "play-" + k));
+  render();
+};
+for (const k of ["none","three"]) document.getElementById("have-" + k).onclick = () => {
+  haveScenes = k === "three"; justTapped = null; snack = null;
+  document.querySelectorAll("[id^=have-]").forEach(b => b.setAttribute("aria-pressed", b.id === "have-" + k));
+  render();
+};
+render();
+</script>
