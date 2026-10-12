@@ -250,9 +250,9 @@ function renderEdit() {
     <div class="textbox">${editing}</div>
     <div class="card"><div class="card-head"><span class="card-title">Picture mode, by what's playing</span></div>
       ${row("SDR", "SDR", "", lists.SDR.names, "SDR")}
-      ${row("gamma", "SDR gamma", "", ["2.0","2.2","2.4","BT.1886"], "gamma", 4)}
+      ${row("gamma", "Gamma", "SDR only", ["2.0","2.2","2.4","BT.1886"], "gamma", 4)}
       ${row("HDR", "HDR", "", lists.HDR.names, "HDR")}
-      ${row("tone", "HDR tone mapping", "HDR10 only", ["Off","Low","High"], "tone", 4)}
+      ${row("tone", "Tone mapping", "HDR10 only", ["Off","Low","High"], "tone", 4)}
       ${row("HDR10+", "HDR10+", "", lists["HDR10+"].names, "HDR10+", 4)}
       ${row("DV", "Dolby Vision", "", lists.DV.names, "DV", 4)}
     </div>

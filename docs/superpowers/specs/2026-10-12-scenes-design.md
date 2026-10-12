@@ -39,7 +39,8 @@ it names.
 
 1. **Picture mode, by what's playing:** one row per format (SDR, HDR, HDR10+, Dolby Vision), each with a picture mode
    picker. SDR also has **Gamma** (2.0, 2.2, 2.4, BT.1886); HDR also has **Tone mapping** (Off, Low, High; "HDR10
-   only"). These follow `AdvancedLocks.kt`: gamma works only in SDR, tone mapping only in HDR10.
+   only"). Their rows use the Advanced tab's names, "Gamma" (note "SDR only") and "Tone mapping" (note "HDR10 only"), placed
+   right under their format's row. These follow `AdvancedLocks.kt`: gamma works only in SDR, tone mapping only in HDR10.
 2. **Every format:** Color temperature, Laser brightness (0-10), Enhanced black level, Motion enhancement, Aspect
    ratio ("HDMI only"; the ten values of `ASPECT_RATIOS`).
 
