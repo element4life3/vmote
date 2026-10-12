@@ -19,6 +19,9 @@ private val MAC_PROMPT_SHOWN_KEY = booleanPreferencesKey("mac_prompt_shown")
 private val APP_THEME_KEY = stringPreferencesKey("app_theme")
 private val VOLUME_PRESETS_ENABLED_KEY = booleanPreferencesKey("volume_presets_enabled")
 private val VOLUME_PRESET_LEVELS_KEY = stringPreferencesKey("volume_preset_levels")
+private val SCENES_ENABLED_KEY = booleanPreferencesKey("scenes_enabled")
+private val SCENES_KEY = stringPreferencesKey("scenes")
+private val PICTURE_LISTS_KEY = stringPreferencesKey("picture_lists")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -115,5 +118,29 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun saveVolumePresetLevels(text: String) {
         context.projectorDataStore.edit { it[VOLUME_PRESET_LEVELS_KEY] = text }
+    }
+
+    // Scenes (app-wide, kept when the projector changes): off by default; see Scenes.kt for the text.
+    val savedScenesEnabled: Flow<Boolean> = context.projectorDataStore.data.map { it[SCENES_ENABLED_KEY] ?: false }
+
+    suspend fun saveScenesEnabled(enabled: Boolean) {
+        context.projectorDataStore.edit { it[SCENES_ENABLED_KEY] = enabled }
+    }
+
+    val savedScenes: Flow<String?> = context.projectorDataStore.data.map { it[SCENES_KEY] }
+
+    suspend fun saveScenes(text: String) {
+        context.projectorDataStore.edit { it[SCENES_KEY] = text }
+    }
+
+    // Each format's %3PICL names, per projector (see LearnedPictureLists.kt); cleared with the model.
+    val savedPictureLists: Flow<String?> = context.projectorDataStore.data.map { it[PICTURE_LISTS_KEY] }
+
+    suspend fun savePictureLists(text: String) {
+        context.projectorDataStore.edit { it[PICTURE_LISTS_KEY] = text }
+    }
+
+    suspend fun clearPictureLists() {
+        context.projectorDataStore.edit { it.remove(PICTURE_LISTS_KEY) }
     }
 }

@@ -8,6 +8,20 @@ import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.LevelCheck
 import com.mkonieczki.valerionremote.net.PICTURE_LIST_READING
 import com.mkonieczki.valerionremote.net.PictureGroup
+import com.mkonieczki.valerionremote.net.Scene
+import com.mkonieczki.valerionremote.net.StepOutcome
+import com.mkonieczki.valerionremote.net.PICTURE_MODE_NOT_SWITCHED_MESSAGE
+import com.mkonieczki.valerionremote.net.decodeLearnedLists
+import com.mkonieczki.valerionremote.net.decodeScenes
+import com.mkonieczki.valerionremote.net.encodeLearnedLists
+import com.mkonieczki.valerionremote.net.encodeScenes
+import com.mkonieczki.valerionremote.net.parsePictureList
+import com.mkonieczki.valerionremote.net.pictureListGroup
+import com.mkonieczki.valerionremote.net.planScene
+import com.mkonieczki.valerionremote.net.recordLearnedList
+import com.mkonieczki.valerionremote.net.rewriteScenesForList
+import com.mkonieczki.valerionremote.net.runScene
+import com.mkonieczki.valerionremote.net.sceneMessage
 import com.mkonieczki.valerionremote.net.decodeGameSightings
 import com.mkonieczki.valerionremote.net.encodeGameSightings
 import com.mkonieczki.valerionremote.net.recordGameSighting
@@ -80,7 +94,11 @@ import com.mkonieczki.valerionremote.net.wakeRounds
 import com.mkonieczki.valerionremote.net.projectorAvailability
 import com.mkonieczki.valerionremote.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -169,6 +187,21 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Volume presets for the projector's built-in speakers (see VolumePresets.kt).
     private val _volumePresetsEnabled = MutableStateFlow(false)
     val volumePresetsEnabled: StateFlow<Boolean> = _volumePresetsEnabled.asStateFlow()
+    private val _scenesEnabled = MutableStateFlow(false)
+    val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
+    private val _scenes = MutableStateFlow<List<Scene>>(emptyList())
+    val scenes: StateFlow<List<Scene>> = _scenes.asStateFlow()
+    private val _learnedPictureLists = MutableStateFlow<Map<PictureGroup, List<String>>>(emptyMap())
+    val learnedPictureLists: StateFlow<Map<PictureGroup, List<String>>> = _learnedPictureLists.asStateFlow()
+    // The scene being applied (its key shows pressed), and the job applying it.
+    private val _applyingScene = MutableStateFlow<String?>(null)
+    val applyingScene: StateFlow<String?> = _applyingScene.asStateFlow()
+    private var sceneJob: Job? = null
+    // Every reply, for a scene step waiting on its own (see sceneStep).
+    private val sceneReplies = MutableSharedFlow<AwolResponse>(extraBufferCapacity = 32)
+    // The command name a scene step is waiting on: its error and ERR4 recheck are the scene's to
+    // report, in its one message, not the reply loop's.
+    @Volatile private var sceneAwaiting: String? = null
     private val _volumePresetLevels = MutableStateFlow(DEFAULT_VOLUME_PRESETS)
     val volumePresetLevels: StateFlow<List<Int>> = _volumePresetLevels.asStateFlow()
     // The level LEVEL just sent, shown until the projector's next volume answer (see settlesPendingLevel),
@@ -323,6 +356,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             // Same corrupt-prefs fallback as the theme: unreadable means off, with the default levels.
             _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
+            _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(false) }.first()
+            _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
+            _learnedPictureLists.value = decodeLearnedLists(prefs.savedPictureLists.catch { emit(null) }.first())
             _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())
         }
         viewModelScope.launch {
@@ -339,6 +375,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     is AwolResponse.Unrecognized -> null
                 }
                 val answered = command?.let { replyRouter.reply(it) }
+                sceneReplies.tryEmit(response)
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 productModelOf(response)?.let { rememberModel(it) }
                 // Ask once per connection, as soon as it's answering: a query sent while it's in
@@ -407,6 +444,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         val reading = Reading(effect.value, SystemClock.elapsedRealtime())
                         _readings.update { it + (effect.command to reading) }
                         if (effect.command == PICTURE_LIST_READING) rememberGameSighting()
+                        if (effect.command == PICTURE_LIST_READING) rememberPictureList()
                         // Reported on: Power On is done with, whether it woke it or not.
                         if (effect.command == POWER_READING && effect.value == POWER_ON_READING) {
                             _wake.value = null
@@ -417,10 +455,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         _readings.update { it - effect.command }
                     }
                     is ReplyEffect.ShowError ->
-                        if (replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
+                        if (command != sceneAwaiting && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
                             showMessage(effect.message)
                         }
-                    is ReplyEffect.Recheck -> {
+                    is ReplyEffect.Recheck -> if (command != sceneAwaiting) {
                         val sent = pictureSent
                         viewModelScope.launch {
                             delay(PICTURE_RECHECK_DELAY_MS)
@@ -663,14 +701,36 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    private fun rememberPictureList() {
+        val readings = _readings.value.mapValues { it.value.value }
+        val now = recordLearnedList(_learnedPictureLists.value, readings)
+        if (now === _learnedPictureLists.value) return
+        _learnedPictureLists.value = now
+        val list = parsePictureList(readings[PICTURE_LIST_READING])
+        val group = list?.let(::pictureListGroup)
+        val rewritten = if (group != null) rewriteScenesForList(_scenes.value, group, now.getValue(group)) else _scenes.value
+        val scenesChanged = rewritten != _scenes.value
+        if (scenesChanged) _scenes.value = rewritten
+        viewModelScope.launch {
+            try {
+                prefs.savePictureLists(encodeLearnedLists(now))
+                if (scenesChanged) prefs.saveScenes(encodeScenes(rewritten))
+            } catch (e: IOException) {
+                // Best-effort: learned again the next time that format plays.
+            }
+        }
+    }
+
     private suspend fun forgetModel() {
         _projectorModel.value = null
         _firmware.value = null
         _gameSightings.value = emptyMap()
+        _learnedPictureLists.value = emptyMap()
         try {
             prefs.clearProjectorModel()
             prefs.clearProjectorFirmware()
             prefs.clearGameSightings()
+            prefs.clearPictureLists()
         } catch (e: IOException) {
             // Best-effort, like forgetting the IP.
         }
@@ -892,6 +952,42 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 prefs.saveVolumePresetsEnabled(enabled)
             } catch (e: IOException) {
                 showMessage("Couldn't save the volume presets")
+            }
+        }
+    }
+
+    fun setScenesEnabled(enabled: Boolean) {
+        _scenesEnabled.value = enabled
+        viewModelScope.launch {
+            try {
+                prefs.saveScenesEnabled(enabled)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the scenes setting")
+            }
+        }
+    }
+
+    /** Adds [scene], or replaces the one called [original]. Already checked by sceneProblem. */
+    fun saveScene(original: String?, scene: Scene) {
+        val trimmed = scene.copy(name = scene.name.trim())
+        val list = _scenes.value
+        val index = list.indexOfFirst { it.name == original }
+        _scenes.value = if (index >= 0) list.toMutableList().also { it[index] = trimmed } else list + trimmed
+        persistScenes()
+    }
+
+    fun deleteScene(name: String) {
+        _scenes.value = _scenes.value.filterNot { it.name == name }
+        persistScenes()
+    }
+
+    private fun persistScenes() {
+        val text = encodeScenes(_scenes.value)
+        viewModelScope.launch {
+            try {
+                prefs.saveScenes(text)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the scenes")
             }
         }
     }
@@ -1359,9 +1455,80 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         return receipt
     }
 
+    /** Applies [scene] to what's playing now (see ScenePlan.kt); a new tap stops the one before. */
+    fun applyScene(scene: Scene) {
+        if (holdBackPress()) return
+        sceneJob?.cancel()
+        val plan = planScene(scene, _readings.value.mapValues { it.value.value }, usesCinema)
+        sceneJob = viewModelScope.launch {
+            val me = coroutineContext[Job]
+            _applyingScene.value = scene.name
+            try {
+                val result = runScene(plan, ::sceneStep)
+                showMessage(sceneMessage(scene.name, plan.skips, result))
+            } finally {
+                if (sceneJob === me) {
+                    _applyingScene.value = null
+                    sceneAwaiting = null
+                }
+            }
+        }
+    }
+
+    // One scene command: send it, wait for its own reply, read it back so its key lights.
+    private suspend fun sceneStep(command: AwolCommand): StepOutcome = coroutineScope {
+        val name = command.commandName
+        sceneAwaiting = name
+        val reply = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) { sceneReplies.first { it.commandOrNull() == name } }
+        }
+        if (name == "PICT") pictureSent = command.parameter
+        if (!sendOrRecoverSetting(command)) {
+            reply.cancel()
+            return@coroutineScope StepOutcome.NotSent
+        }
+        val outcome = when (val r = reply.await()) {
+            null -> StepOutcome.NoAnswer
+            is AwolResponse.Error ->
+                if (name == "PICT" && r.code == "ERR4") pictureTook(command.parameter)
+                else StepOutcome.Refused((replyEffect(r, SentKind.SETTING) as? ReplyEffect.ShowError)?.message ?: "${r.command}: ${r.message}")
+            else -> StepOutcome.Set
+        }
+        launch {
+            delay(readBackDelayMs(command))
+            quietQuery(command.query)
+        }
+        outcome
+    }
+
+    // A switch that answers ERR4 may still have worked (see ReplyEffect.Recheck): read it back.
+    private suspend fun pictureTook(sent: String): StepOutcome = coroutineScope {
+        delay(PICTURE_RECHECK_DELAY_MS)
+        val reply = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) { sceneReplies.first { it.commandOrNull() == "PICT" } }
+        }
+        if (quietQuery(AwolCommands.PICTURE_MODE_QUERY) == null) {
+            reply.cancel()
+            return@coroutineScope StepOutcome.NotSent
+        }
+        when (val r = reply.await()) {
+            null -> StepOutcome.NoAnswer
+            is AwolResponse.Success -> if (r.value == sent) StepOutcome.Set else StepOutcome.Refused(PICTURE_MODE_NOT_SWITCHED_MESSAGE)
+            else -> StepOutcome.Refused(PICTURE_MODE_NOT_SWITCHED_MESSAGE)
+        }
+    }
+
+    private fun AwolResponse.commandOrNull(): String? = when (this) {
+        is AwolResponse.Success -> command
+        is AwolResponse.Error -> command
+        is AwolResponse.Unrecognized -> null
+    }
+
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */
     /** True if the press was let through (not held back because nothing would answer), like [sendCommands]. */
     fun sendSetting(setting: AwolCommand): Boolean {
+        // A single key tapped during a scene stops the scene (spec "Interruptions").
+        sceneJob?.cancel()
         if (holdBackPress()) return false
         val command = withPictureModeName(setting, usesCinema)
         if (isTheaterByItsSheetName(command)) theaterSent = true
