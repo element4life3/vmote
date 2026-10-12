@@ -562,6 +562,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             pollJob?.cancel()
             pollJob = null
             replyRouter.clear()
+            orphanedSceneSends.clear()
             _readings.value = emptyMap()
             _uiState.value = ConnectionUiState.Disconnected
         }
@@ -670,6 +671,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         piclAnswers.value = null
         // The shown panel needs no reset of its own: no POWR reading means power off, which shows nothing.
         replyRouter.clear()
+        orphanedSceneSends.clear()
     }
 
     private fun rememberModel(model: String) {
@@ -1503,7 +1505,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             reply.await().also { awaitingReply = false }
         } finally {
             // Cancelled with the send out and no reply taken: its reply is still to come.
-            if (awaitingReply) orphanedSceneSends[name] = (orphanedSceneSends[name] ?: 0) + 1
+            if (awaitingReply && !reply.isCompleted) orphanedSceneSends[name] = (orphanedSceneSends[name] ?: 0) + 1
         }
         val outcome = when (val r = answer) {
             null -> StepOutcome.NoAnswer

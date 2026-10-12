@@ -2,6 +2,8 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -37,6 +40,7 @@ import com.mkonieczki.valerionremote.net.pictureModeLabel
 import com.mkonieczki.valerionremote.net.sceneProblem
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
+import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
@@ -87,7 +91,10 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
         if (problem == null) { viewModel.saveScene(original, draft); onDismiss() }
     }
 
+    val focus = LocalFocusManager.current
     SetupSheet(onDismiss = onDismiss, fillHeight = true) {
+      // Nothing here sends a command, and scenes are made ahead of time: keys stay lit when the projector is off.
+      CompositionLocalProvider(LocalKeysDimmed provides false) {
         Column(
             modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -105,7 +112,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
                 description = "Scene name",
                 placeholder = "Name, like Sports",
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                onDone = {},
+                onDone = { focus.clearFocus() },
                 isError = problem != null && draft.name.isBlank(),
             )
             RecessedPanel(label = "Picture mode, by what's playing") {
@@ -147,6 +154,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
             }
         }
         SheetKeys(dismissLabel = "Cancel", onDismiss = onDismiss, confirmLabel = "Save", confirmEnabled = true, onConfirm = { save() })
+      }
     }
 }
 
@@ -194,7 +202,10 @@ private fun EditorRow(
     columns: Int = 3,
 ) {
     val colors = VMote.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val bringIntoView = remember { BringIntoViewRequester() }
+    // Opened near the bottom, the keys would sit behind Cancel/Save: scroll them into view.
+    LaunchedEffect(isOpen) { if (isOpen) bringIntoView.bringIntoView() }
+    Column(modifier = Modifier.bringIntoViewRequester(bringIntoView), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,

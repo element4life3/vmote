@@ -10,6 +10,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.Scene
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
+import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
@@ -46,7 +48,10 @@ fun ScenesPanel(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp, fo
     RecessedPanel(label = "Scenes", tag = "Edit", onTagClick = { onEdit(scenes.first()) }) {
         KeyGrid(items, columns = if (wide) 4 else 3, spacing = KeyGridSpacingFor(wide)) { scene, keyModifier ->
             if (scene == null) {
-                TextKey("+ New", { onEdit(null) }, keyModifier, height = keyHeight, fontSize = fontSize)
+                // Opens the editor, sends nothing: stays lit while the projector is off.
+                CompositionLocalProvider(LocalKeysDimmed provides false) {
+                    TextKey("+ New", { onEdit(null) }, keyModifier, height = keyHeight, fontSize = fontSize)
+                }
             } else {
                 TextKey(
                     scene.name,
