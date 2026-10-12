@@ -128,6 +128,9 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     val sceneList by viewModel.scenes.collectAsState()
     val sceneCount = if (scenesOn) sceneList.size else null
     var editingScene by remember { mutableStateOf<SceneEdit?>(null) }
+    editingScene?.let { edit ->
+        SceneEditorSheet(viewModel, edit.scene, onDismiss = { editingScene = null })
+    }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
