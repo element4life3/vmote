@@ -232,6 +232,7 @@ let openRow = "HDR";
 const display = v => v === NOTE ? NOTE : label(v);
 function row(id, name, hint, values, key, cols = 3) {
   const s = scenes[editing], cur = s[key], open = openRow === id;
+  if (!hint && cur && cur.endsWith("Game")) hint = "HDMI only";
   const vals = [NOTE, ...values];
   return `<div class="erow ${open ? "open" : ""}">
     <button class="erow-head" data-row="${id}" aria-expanded="${open}">

@@ -59,6 +59,12 @@ it must be invisible):
 - When a format's list is first learned, any standard name saved in a scene for that format that isn't in the list is
   rewritten to its equivalent if it has one (below). The editor then shows the projector's own name.
 
+When a format's chosen mode is a game mode (`isGameMode`), its row shows "HDMI only" under the format name, like
+Aspect ratio, because built-in apps don't offer game modes.
+
+**Made ahead of time.** The editor never depends on what's playing: every format and setting can be set at any time,
+and saving sends nothing to the projector. Only tapping a scene applies it, to whatever is playing then.
+
 Pickers show key labels as on the Picture tab (prefix dropped, FILMMAKER MODE â†’ Filmmaker) and store the full name.
 
 ## Applying a scene
@@ -79,8 +85,9 @@ Pickers show key labels as on the Picture tab (prefix dropped, FILMMAKER MODE â†
 5. **One at a time:** send a setting, wait for its reply (`REPLY_TIMEOUT_MS`), then the next. A refused setting (ERR2,
    ERR3) is noted and the rest continue. A picture mode ERR4 goes through the existing read-back check
    (`PICTURE_RECHECK_DELAY_MS`) and counts as set if it took.
-6. **One message at the end:** "Sports: set 6 settings." plus, if any, "Skipped aspect ratio (HDMI only)." or "Picture
-   mode skipped: this projector has no Dolby Vision Game. Edit the scene to pick another."
+6. **One message at the end:** "Sports: set 6 settings." plus, if any, "Skipped aspect ratio (HDMI only)." "Picture mode
+   skipped: game modes need an HDMI source." (a game mode in a built-in app), or "Picture mode skipped: this projector
+   has no Dolby Vision Game. Edit the scene to pick another."
 7. The keys on the Picture tab update from the read-backs, as for single taps.
 
 **Interruptions.**
