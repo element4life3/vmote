@@ -44,7 +44,7 @@ it names.
    ratio ("HDMI only"; the ten values of `ASPECT_RATIOS`).
 
 **Rows, not dropdowns.** Each setting is a full-width row (at least 52dp tall) with its name on the left and its
-choice on the right (muted when Don't change, in the accent otherwise). Tapping a row opens the same keys the app uses
+choice on the right (muted when Don't change, in the accent otherwise), then a clear arrow button (a 22dp chevron in a 34dp round key-colored badge, pointing down when closed and up when open). Tapping a row opens the same keys the app uses
 on the Picture and Advanced tabs, with **Don't change** as the first key; tapping a key picks it and closes the row.
 One row is open at a time. Mockup: the editor in the mockup link above.
 

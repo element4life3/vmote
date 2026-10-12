@@ -97,7 +97,9 @@ select.unset { color: var(--muted); }
 .erow-name small { display: block; font-size: .68rem; color: var(--muted); margin-top: 2px; }
 .erow-val { font-size: .86rem; color: var(--accent); }
 .erow-val.unset { color: var(--muted); }
-.chev { color: var(--muted); font-size: .7rem; }
+.chev { color: var(--on-bg); width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(var(--key-top), var(--key-bot)); display: grid; place-items: center; }
+.chev.up svg { transform: rotate(180deg); }
+.erow.open .chev { color: var(--accent); }
 .erow.open { padding-bottom: 10px; }
 .key.dc { color: var(--muted); }
 .key.dc.on { color: var(--accent); }
@@ -234,7 +236,7 @@ function row(id, name, hint, values, key, cols = 3) {
   return `<div class="erow ${open ? "open" : ""}">
     <button class="erow-head" data-row="${id}" aria-expanded="${open}">
       <span class="erow-name">${name}${hint ? `<small>${hint}</small>` : ""}</span>
-      <span class="erow-val ${cur === NOTE ? "unset" : ""}">${display(cur)}</span><span class="chev">${open ? "▴" : "▾"}</span>
+      <span class="erow-val ${cur === NOTE ? "unset" : ""}">${display(cur)}</span><span class="chev ${open ? "up" : ""}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
     ${open ? `<div class="grid ${cols === 4 ? "four" : ""}">${vals.map(v => `<button class="key ${v === NOTE ? "dc" : ""} ${v === cur ? "on" : ""}" data-pick="${key}" data-val="${v}">${display(v)}</button>`).join("")}</div>` : ""}
   </div>`;
