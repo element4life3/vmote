@@ -201,7 +201,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Paired with the send each answers (null if none), so a poll's reply isn't taken for a scene's.
     private val sceneReplies = MutableSharedFlow<Pair<AwolResponse, SentKind?>>(extraBufferCapacity = 32)
     // Scene sends cancelled before their reply came (a new scene replaced them), per command name:
-    // a later step for that name skips that many setting replies before taking its own.
+    // the reply loop swallows that many setting replies for the name (main dispatcher only).
     private val orphanedSceneSends = mutableMapOf<String, Int>()
     // The command name a scene step is waiting on: its error and ERR4 recheck are the scene's to
     // report, in its one message, not the reply loop's.
@@ -379,7 +379,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     is AwolResponse.Unrecognized -> null
                 }
                 val answered = command?.let { replyRouter.reply(it) }
-                sceneReplies.tryEmit(response to answered)
+                // The reply to a send of a scene since abandoned: nobody reports on it.
+                val orphans = command?.let { orphanedSceneSends[it] } ?: 0
+                val abandonedSceneReply = answered == SentKind.SETTING && orphans > 0
+                if (abandonedSceneReply) orphanedSceneSends[command] = orphans - 1
+                else sceneReplies.tryEmit(response to answered)
+                val sceneReports = command == sceneAwaiting && answered == SentKind.SETTING
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 productModelOf(response)?.let { rememberModel(it) }
                 // Ask once per connection, as soon as it's answering: a query sent while it's in
@@ -459,10 +464,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         _readings.update { it - effect.command }
                     }
                     is ReplyEffect.ShowError ->
-                        if (!(command == sceneAwaiting && answered == SentKind.SETTING) && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
+                        if (!sceneReports && !abandonedSceneReply && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
                             showMessage(effect.message)
                         }
-                    is ReplyEffect.Recheck -> if (!(command == sceneAwaiting && answered == SentKind.SETTING)) {
+                    is ReplyEffect.Recheck -> if (!sceneReports && !abandonedSceneReply) {
                         val sent = pictureSent
                         viewModelScope.launch {
                             delay(PICTURE_RECHECK_DELAY_MS)
@@ -1485,12 +1490,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         sceneAwaiting = name
         val reply = async(start = CoroutineStart.UNDISPATCHED) {
             withTimeoutOrNull(REPLY_TIMEOUT_MS) {
-                sceneReplies.first { (r, kind) ->
-                    if (kind != SentKind.SETTING || r.commandOrNull() != name) return@first false
-                    // The reply to a scene send that was cancelled: not ours.
-                    val orphans = orphanedSceneSends[name] ?: 0
-                    if (orphans > 0) { orphanedSceneSends[name] = orphans - 1; false } else true
-                }.first
+                sceneReplies.first { (r, kind) -> kind == SentKind.SETTING && r.commandOrNull() == name }.first
             }
         }
         if (name == "PICT") pictureSent = command.parameter
@@ -1498,11 +1498,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             reply.cancel()
             return@coroutineScope StepOutcome.NotSent
         }
+        var awaitingReply = true
         val answer = try {
-            reply.await()
-        } catch (e: CancellationException) {
-            if (!reply.isCompleted) orphanedSceneSends[name] = (orphanedSceneSends[name] ?: 0) + 1
-            throw e
+            reply.await().also { awaitingReply = false }
+        } finally {
+            // Cancelled with the send out and no reply taken: its reply is still to come.
+            if (awaitingReply) orphanedSceneSends[name] = (orphanedSceneSends[name] ?: 0) + 1
         }
         val outcome = when (val r = answer) {
             null -> StepOutcome.NoAnswer
