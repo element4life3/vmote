@@ -49,7 +49,7 @@ choice on the right (muted when Don't change, in the accent otherwise), then a c
 on the Picture and Advanced tabs, with **Don't change** as the first key; tapping a key picks it and closes the row.
 One row is open at a time. Mockup: the editor in the mockup link above.
 
-Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 20 characters)
+Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 12 characters, so every name fits a key at full size on the Fold cover; user 2026-10-12)
 and at least one setting that isn't Don't change. No limit on the number of scenes beyond what's sensible to store.
 
 **Picture mode names.** The pickers show each format's modes with no label saying where the names came from (user:
