@@ -72,8 +72,11 @@ Pickers show key labels as on the Picture tab (prefix dropped, FILMMAKER MODE �
 
 1. Read what's playing now: the format from the live picture list (`pictureListGroup` of the current `%3PICL`), else
    `pictureGroupOf(PICT, SINF)`; the source from `INPT`/`SINF`.
-2. **Picture mode first**, because it may load that mode's own stored values for the other settings (to be measured
-   on the Max before building: change laser in one mode, switch away and back, read LASL). Then gamma (SDR only), tone
+2. **Picture mode first**, because switching mode loads that mode's own stored values for the other settings.
+   Measured on the Max 2026-10-12 (SDR, built-in app): in Sports, LASL 8→7, CLTP 2→3, ENBL 2→1, MOTN 4→3, GAMA 1→2;
+   switching to Standard read LASL 10, CLTP 2, ENBL 0, MOTN 2, GAMA 1 (Standard's own); back to Sports read 7, 3, 1,
+   3, 2. So every one of these is remembered per picture mode, color temperature included, and a scene's values
+   become that mode's stored values (as a manual tap does today). Then gamma (SDR only), tone
    mapping (HDR10 only), color temperature, laser, black level, motion, aspect ratio.
 3. **Name matching for the picture mode**, against the live list for what's playing:
    - the saved name is in the list → send it;
