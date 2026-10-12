@@ -198,7 +198,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     val applyingScene: StateFlow<String?> = _applyingScene.asStateFlow()
     private var sceneJob: Job? = null
     // Every reply, for a scene step waiting on its own (see sceneStep).
-    private val sceneReplies = MutableSharedFlow<AwolResponse>(extraBufferCapacity = 32)
+    // Paired with the send each answers (null if none), so a poll's reply isn't taken for a scene's.
+    private val sceneReplies = MutableSharedFlow<Pair<AwolResponse, SentKind?>>(extraBufferCapacity = 32)
+    // Scene sends cancelled before their reply came (a new scene replaced them), per command name:
+    // a later step for that name skips that many setting replies before taking its own.
+    private val orphanedSceneSends = mutableMapOf<String, Int>()
     // The command name a scene step is waiting on: its error and ERR4 recheck are the scene's to
     // report, in its one message, not the reply loop's.
     @Volatile private var sceneAwaiting: String? = null
@@ -375,7 +379,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     is AwolResponse.Unrecognized -> null
                 }
                 val answered = command?.let { replyRouter.reply(it) }
-                sceneReplies.tryEmit(response)
+                sceneReplies.tryEmit(response to answered)
                 if (response is AwolResponse.Success) _hasReplied.value = true
                 productModelOf(response)?.let { rememberModel(it) }
                 // Ask once per connection, as soon as it's answering: a query sent while it's in
@@ -455,10 +459,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         _readings.update { it - effect.command }
                     }
                     is ReplyEffect.ShowError ->
-                        if (command != sceneAwaiting && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
+                        if (!(command == sceneAwaiting && answered == SentKind.SETTING) && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
                             showMessage(effect.message)
                         }
-                    is ReplyEffect.Recheck -> if (command != sceneAwaiting) {
+                    is ReplyEffect.Recheck -> if (!(command == sceneAwaiting && answered == SentKind.SETTING)) {
                         val sent = pictureSent
                         viewModelScope.launch {
                             delay(PICTURE_RECHECK_DELAY_MS)
@@ -1480,21 +1484,35 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         val name = command.commandName
         sceneAwaiting = name
         val reply = async(start = CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(REPLY_TIMEOUT_MS) { sceneReplies.first { it.commandOrNull() == name } }
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) {
+                sceneReplies.first { (r, kind) ->
+                    if (kind != SentKind.SETTING || r.commandOrNull() != name) return@first false
+                    // The reply to a scene send that was cancelled: not ours.
+                    val orphans = orphanedSceneSends[name] ?: 0
+                    if (orphans > 0) { orphanedSceneSends[name] = orphans - 1; false } else true
+                }.first
+            }
         }
         if (name == "PICT") pictureSent = command.parameter
         if (!sendOrRecoverSetting(command)) {
             reply.cancel()
             return@coroutineScope StepOutcome.NotSent
         }
-        val outcome = when (val r = reply.await()) {
+        val answer = try {
+            reply.await()
+        } catch (e: CancellationException) {
+            if (!reply.isCompleted) orphanedSceneSends[name] = (orphanedSceneSends[name] ?: 0) + 1
+            throw e
+        }
+        val outcome = when (val r = answer) {
             null -> StepOutcome.NoAnswer
             is AwolResponse.Error ->
                 if (name == "PICT" && r.code == "ERR4") pictureTook(command.parameter)
                 else StepOutcome.Refused((replyEffect(r, SentKind.SETTING) as? ReplyEffect.ShowError)?.message ?: "${r.command}: ${r.message}")
             else -> StepOutcome.Set
         }
-        launch {
+        // Not the step's to wait for: the next setting goes out meanwhile.
+        viewModelScope.launch {
             delay(readBackDelayMs(command))
             quietQuery(command.query)
         }
@@ -1505,7 +1523,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun pictureTook(sent: String): StepOutcome = coroutineScope {
         delay(PICTURE_RECHECK_DELAY_MS)
         val reply = async(start = CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(REPLY_TIMEOUT_MS) { sceneReplies.first { it.commandOrNull() == "PICT" } }
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) { sceneReplies.first { (r, kind) -> kind == SentKind.QUERY && r.commandOrNull() == "PICT" }.first }
         }
         if (quietQuery(AwolCommands.PICTURE_MODE_QUERY) == null) {
             reply.cancel()
