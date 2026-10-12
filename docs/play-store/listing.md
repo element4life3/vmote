@@ -33,11 +33,11 @@ REMOTE
 • Home screen, HDMI 1, HDMI 2 and HDMI 3 inputs, with the current one highlighted
 
 PICTURE AND ADVANCED
-• Picture modes for SDR, HDR, HDR10+ and Dolby Vision, with the active one highlighted
+• Picture modes for what's playing (SDR, HDR, HDR10+ or Dolby Vision), named the way your projector names them, with the active one highlighted
 • Aspect ratio: Auto, 4:3, Zoom, 16:9, 21:9, 32:9 and the anamorphic modes
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
-• Picture modes and settings the current video doesn't allow are marked Locked, with the reason
+• Settings the current video doesn't allow are marked Locked, with the reason
 • Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
 STATUS AT A GLANCE
