@@ -90,6 +90,18 @@ select.unset { color: var(--muted); }
 .empty-scenes { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 2px 2px 0; }
 .empty-scenes p { margin: 0; font-size: .78rem; color: var(--muted); line-height: 1.45; }
 .key.add.wide { padding: 0 14px; border-color: var(--accent); color: var(--accent); white-space: nowrap; }
+.erow { display: grid; gap: 8px; }
+.erow + .erow { border-top: 1px solid #221c17; }
+.erow-head { font: inherit; color: var(--on-bg); background: transparent; border: 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; min-height: 52px; padding: 4px 2px; text-align: left; cursor: pointer; }
+.erow-name { font-size: .88rem; }
+.erow-name small { display: block; font-size: .68rem; color: var(--muted); margin-top: 2px; }
+.erow-val { font-size: .86rem; color: var(--accent); }
+.erow-val.unset { color: var(--muted); }
+.chev { color: var(--muted); font-size: .7rem; }
+.erow.open { padding-bottom: 10px; }
+.key.dc { color: var(--muted); }
+.key.dc.on { color: var(--accent); }
+.erow-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .delete { font: inherit; font-size: .8rem; color: #E58A7A; background: transparent; border: 1px solid #4a2a26; border-radius: 10px; padding: 10px; }
 
 /* Settings */
@@ -134,7 +146,7 @@ select.unset { color: var(--muted); }
     <div class="device">
       <div class="device-cap">2 · Editing a scene</div>
       <div class="phone"><div class="screen" id="edit"></div></div>
-      <p class="device-note"><b>Everything starts as "Don't change".</b> Picture mode is chosen per format, gamma only matters for SDR and tone mapping only for HDR. The rest is set once.</p>
+      <p class="device-note"><b>Everything starts as "Don't change".</b> Each setting is a full-width row showing its choice. Tap a row to open the same keys the app uses elsewhere, tap a key to pick it, and the row closes. Picture mode is chosen per format; the rest is set once.</p>
     </div>
 
     <div class="device">
@@ -214,37 +226,47 @@ function renderPic() {
   document.querySelectorAll("[data-scene]").forEach(b => b.onclick = () => applyScene(b.dataset.scene));
 }
 
-function opt(values, current) {
-  return [NOTE, ...values].map(v => `<option ${v === current ? "selected" : ""}>${v}</option>`).join("");
+let openRow = "HDR";
+const display = v => v === NOTE ? NOTE : label(v);
+function row(id, name, hint, values, key, cols = 3) {
+  const s = scenes[editing], cur = s[key], open = openRow === id;
+  const vals = [NOTE, ...values];
+  return `<div class="erow ${open ? "open" : ""}">
+    <button class="erow-head" data-row="${id}" aria-expanded="${open}">
+      <span class="erow-name">${name}${hint ? `<small>${hint}</small>` : ""}</span>
+      <span class="erow-val ${cur === NOTE ? "unset" : ""}">${display(cur)}</span><span class="chev">${open ? "▴" : "▾"}</span>
+    </button>
+    ${open ? `<div class="grid ${cols === 4 ? "four" : ""}">${vals.map(v => `<button class="key ${v === NOTE ? "dc" : ""} ${v === cur ? "on" : ""}" data-pick="${key}" data-val="${v}">${display(v)}</button>`).join("")}</div>` : ""}
+  </div>`;
 }
-function sel(values, current) { return `<select class="${current === NOTE ? "unset" : ""}">${opt(values, current)}</select>`; }
-
 function renderEdit() {
   const s = scenes[editing];
-  const fmt = (key, title, extra = "") => `<div class="fmt"><div class="fmt-head"><span class="fmt-name">${title}</span></div>
-      <div class="field" style="border:0;padding:0"><span class="field-name">Picture mode</span>${sel(lists[key].names, s[key])}</div>${extra}</div>`;
   document.getElementById("edit").innerHTML = status + `<div class="topbar"><span class="back">←</span><span class="t">Edit scene</span><span class="save">Save</span></div>
-  <div class="scroll">
+  <div class="scroll" id="edit-scroll">
     <div class="row" style="gap:6px">${Object.keys(scenes).map(n => `<button class="pick" style="font-size:.74rem;padding:5px 10px" aria-pressed="${n === editing}" data-edit="${n}">${n}</button>`).join("")}</div>
     <div class="textbox">${editing}</div>
     <div class="card"><div class="card-head"><span class="card-title">Picture mode, by what's playing</span></div>
-      ${fmt("SDR", "SDR", `<div class="field" style="border:0;padding:0"><span class="field-name">Gamma</span>${sel(["2.0","2.2","2.4","BT.1886"], s.gamma)}</div>`)}
-      ${fmt("HDR", "HDR", `<div class="field" style="border:0;padding:0"><span class="field-name">Tone mapping<small>HDR10 only</small></span>${sel(["Off","Low","High"], s.tone)}</div>`)}
-      ${fmt("HDR10+", "HDR10+")}
-      ${fmt("DV", "Dolby Vision")}
+      ${row("SDR", "SDR", "", lists.SDR.names, "SDR")}
+      ${row("gamma", "SDR gamma", "", ["2.0","2.2","2.4","BT.1886"], "gamma", 4)}
+      ${row("HDR", "HDR", "", lists.HDR.names, "HDR")}
+      ${row("tone", "HDR tone mapping", "HDR10 only", ["Off","Low","High"], "tone", 4)}
+      ${row("HDR10+", "HDR10+", "", lists["HDR10+"].names, "HDR10+", 4)}
+      ${row("DV", "Dolby Vision", "", lists.DV.names, "DV", 4)}
     </div>
     <div class="card"><div class="card-head"><span class="card-title">Every format</span></div>
-      <div class="field"><span class="field-name">Color temperature</span>${sel(["Warm 1","Warm 2","Standard","Cool"], s.color)}</div>
-      <div class="field"><span class="field-name">Laser brightness</span>${sel(["0","1","2","3","4","5","6","7","8","9","10"], s.laser)}</div>
-      <div class="field"><span class="field-name">Enhanced black level</span>${sel(["Off","Low","Medium","High"], s.black)}</div>
-      <div class="field"><span class="field-name">Motion enhancement</span>${sel(["Off","Custom","Film","Clear","Standard","Smooth"], s.motion)}</div>
-      <div class="field"><span class="field-name">Aspect ratio<small>HDMI only</small></span>${sel(["Auto","4:3","Zoom","16:9","21:9","32:9","Anamorphic 16:9","Anamorphic 2.39:1","Anamorphic 1.85:1","Anamorphic 2.0:1"], s.aspect)}</div>
+      ${row("color", "Color temperature", "", ["Warm 1","Warm 2","Standard","Cool"], "color")}
+      ${row("laser", "Laser brightness", "", ["0","1","2","3","4","5","6","7","8","9","10"], "laser", 4)}
+      ${row("black", "Enhanced black level", "", ["Off","Low","Medium","High"], "black")}
+      ${row("motion", "Motion enhancement", "", ["Off","Custom","Film","Clear","Standard","Smooth"], "motion")}
+      ${row("aspect", "Aspect ratio", "HDMI only", ["Auto","4:3","Zoom","16:9","21:9","32:9","Ana. 16:9","Ana. 2.39:1","Ana. 1.85:1","Ana. 2.0:1"], "aspect")}
     </div>
     <button class="delete">Delete scene</button>
   </div>` + nav("Picture");
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { editing = b.dataset.edit; renderEdit(); });
-  document.querySelectorAll("#edit select").forEach(x => x.onchange = () => x.classList.toggle("unset", x.value === NOTE));
+  document.querySelectorAll("[data-row]").forEach(b => b.onclick = () => { openRow = openRow === b.dataset.row ? null : b.dataset.row; keepScroll(renderEdit); });
+  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { scenes[editing][b.dataset.pick] = b.dataset.val; openRow = null; keepScroll(renderEdit); });
 }
+function keepScroll(fn) { const t = document.getElementById("edit-scroll")?.scrollTop || 0; fn(); document.getElementById("edit-scroll").scrollTop = t; }
 
 function renderSettings() {
   document.getElementById("settings").innerHTML = status + `<div class="topbar"><span class="t">Settings</span></div>

@@ -43,6 +43,11 @@ it names.
 2. **Every format:** Color temperature, Laser brightness (0-10), Enhanced black level, Motion enhancement, Aspect
    ratio ("HDMI only"; the ten values of `ASPECT_RATIOS`).
 
+**Rows, not dropdowns.** Each setting is a full-width row (at least 52dp tall) with its name on the left and its
+choice on the right (muted when Don't change, in the accent otherwise). Tapping a row opens the same keys the app uses
+on the Picture and Advanced tabs, with **Don't change** as the first key; tapping a key picks it and closes the row.
+One row is open at a time. Mockup: the editor in the mockup link above.
+
 Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 20 characters)
 and at least one setting that isn't Don't change. No limit on the number of scenes beyond what's sensible to store.
 
@@ -95,7 +100,10 @@ when the projector changes (they're the owner's, and names are matched at apply 
 - A scene for the Remote tab (input, volume): Picture tab settings only.
 - Saving what's on now into a scene (option A in brainstorming; the user chose to pick each setting).
 - Sharing scenes between phones.
-- Collecting projector data from users (raised 2026-10-12; a separate idea, see the note to the user).
+- Collecting projector data from users. **Follow-up after Scenes (user, 2026-10-12):** Send feedback's email gains a
+  short block the sender can see before sending: model, firmware, the picture mode lists learned per format, and the
+  %3SINF codes seen. No server and no automatic collection (the privacy policy promises VMote talks only to the
+  projector).
 
 ## Testing
 
