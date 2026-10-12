@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +62,7 @@ val KeyGridSpacing = 8.dp
 val LabelledPanelChrome: Dp = PanelPadding * 2 + PanelLabelHeight + PanelContentGap
 
 @Composable
-fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null) {
+fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null, onTagClick: (() -> Unit)? = null) {
     val colors = VMote.colors
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = PanelLabelHeight).padding(horizontal = 2.dp),
@@ -73,7 +75,12 @@ fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null)
             color = colors.onSurfaceVariant,
         )
         if (tag != null) {
-            Text(tag, style = MaterialTheme.typography.labelSmall, color = colors.accent)
+            Text(
+                tag,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.accent,
+                modifier = if (onTagClick != null) Modifier.clickable(role = Role.Button, onClick = onTagClick).padding(horizontal = 6.dp) else Modifier,
+            )
         }
     }
 }
@@ -85,6 +92,7 @@ fun RecessedPanel(
     label: String? = null,
     tag: String? = null,
     highlighted: Boolean = false,
+    onTagClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = VMote.colors
@@ -104,7 +112,7 @@ fun RecessedPanel(
             .padding(PanelPadding),
         verticalArrangement = Arrangement.spacedBy(PanelContentGap),
     ) {
-        if (label != null) PanelLabel(label, tag = tag)
+        if (label != null) PanelLabel(label, tag = tag, onTagClick = onTagClick)
         content()
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import com.mkonieczki.valerionremote.net.Scene
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.ASPECT_RATIO_LOCKED_MESSAGE
@@ -96,6 +97,26 @@ internal val PictureCompactFixedHeight: Float = run {
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 3 + modeCard + colorTempCard + aspectCard
 }
 
+// Scenes (2026-10-12): the card's keys are the scenes plus "+ New", 3 to a row folded. With no
+// scenes it's only its label line, which fits inside the chrome counted here.
+private const val PictureScenesColumns = 3
+
+internal fun pictureScenesKeyRows(sceneCount: Int): Int =
+    if (sceneCount == 0) 0 else (sceneCount + 1 + PictureScenesColumns - 1) / PictureScenesColumns
+
+/** [PictureCompactFixedHeight] plus the Scenes card's chrome; [sceneCount] null while Scenes is off. */
+internal fun pictureCompactFixedHeight(sceneCount: Int?): Float {
+    if (sceneCount == null) return PictureCompactFixedHeight
+    val rows = pictureScenesKeyRows(sceneCount)
+    return PictureCompactFixedHeight + PictureGap.value + LabelledPanelChrome.value + (rows - 1).coerceAtLeast(0) * KeyGridSpacing.value
+}
+
+internal fun pictureCompactKeyRows(sceneCount: Int?): Int =
+    PictureCompactKeyRows + (sceneCount?.let(::pictureScenesKeyRows) ?: 0)
+
+/** What the editor sheet is open on: an existing scene, or null for a new one. */
+internal data class SceneEdit(val scene: Scene?)
+
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, PictureQueries)
@@ -103,6 +124,10 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
     val sightings by viewModel.gameSightings.collectAsState()
     val panel = viewModel.picturePanel.collectAsState().value
     val aspectLocked = aspectRatioLocked(readings["INPT"], readings["SINF"])
+    val scenesOn by viewModel.scenesEnabled.collectAsState()
+    val sceneList by viewModel.scenes.collectAsState()
+    val sceneCount = if (scenesOn) sceneList.size else null
+    var editingScene by remember { mutableStateOf<SceneEdit?>(null) }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
@@ -111,7 +136,7 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
         val keyHeight = if (wide) {
             56.dp
         } else {
-            optionKeyHeight(maxHeight.value, PictureCompactFixedHeight, PictureCompactKeyRows).dp
+            optionKeyHeight(maxHeight.value, pictureCompactFixedHeight(sceneCount), pictureCompactKeyRows(sceneCount)).dp
         }
         val fontSize = if (wide) 13.sp else optionKeyLabelSize(keyHeight.value).sp
         val scrollState = rememberScrollState()
@@ -134,6 +159,9 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
                 onSend = { viewModel.sendSetting(it) },
                 onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
             )
+            if (scenesOn) {
+                ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = { editingScene = SceneEdit(it) })
+            }
         }
         if (!wide) BottomScrollFade(scrollState)
     }

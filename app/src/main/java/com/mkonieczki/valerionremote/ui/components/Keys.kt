@@ -3,7 +3,9 @@ package com.mkonieczki.valerionremote.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -163,9 +165,12 @@ internal fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelea
  * [active] is null for a key that isn't a setting (Power, OK, Return, ...): it then carries no
  * selected state, so TalkBack doesn't announce "not selected" on every plain button.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RubberKey(
     onClick: () -> Unit,
+    // Long-press action; null keeps the plain tap-only path.
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(10.dp),
     tone: KeyTone = KeyTone.Rubber,
@@ -222,7 +227,26 @@ fun RubberKey(
                 drawContent()
                 if (pressed) drawRect(Color.Black.copy(alpha = 0.18f))
             }
-            .keyClickable(press, haptics, enabled = enabled, onClick = onClick)
+            .then(
+                if (onLongClick == null) {
+                    Modifier.keyClickable(press, haptics, enabled = enabled, onClick = onClick)
+                } else {
+                    Modifier.combinedClickable(
+                        interactionSource = press.interaction,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onLongClick()
+                        },
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            onClick()
+                        },
+                    )
+                }
+            )
             .then(if (active != null) Modifier.semantics { selected = active } else Modifier)
             // clearAndSetSemantics (not a plain .semantics{}) so this replaces what TalkBack would
             // otherwise collect from the content below (e.g. a short visible label) instead of
@@ -249,8 +273,9 @@ fun TextKey(
     active: Boolean? = null,
     height: Dp = 36.dp,
     fontSize: TextUnit = 13.sp,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    RubberKey(onClick = onClick, modifier = modifier.height(height), active = active) {
+    RubberKey(onClick = onClick, onLongClick = onLongClick, modifier = modifier.height(height), active = active) {
         Text(
             label,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize),
