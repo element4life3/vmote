@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -79,22 +80,34 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     val scenes by viewModel.scenes.collectAsState()
     val lists by viewModel.learnedPictureLists.collectAsState()
     var original by remember { mutableStateOf(start?.name) }
+    // What the draft started as, to tell unsaved changes apart from none.
+    var baseline by remember { mutableStateOf(start ?: Scene("")) }
     var draft by remember { mutableStateOf(start ?: Scene("")) }
+    // Set while "Discard your changes?" shows: what to do if the user says Discard.
+    var discardThen by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val dirty = draft != baseline
     var open by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
 
     fun switchTo(scene: Scene?) {
-        original = scene?.name; draft = scene ?: Scene(""); open = null; confirmDelete = false; problem = null
+        original = scene?.name; baseline = scene ?: Scene(""); draft = baseline; open = null; confirmDelete = false; problem = null
+        discardThen = null
     }
+    // Leaving unsaved work by Back or another scene's key asks first; with nothing to lose it just
+    // goes. The user lost a scene to an accidental swipe (2026-10-13), so swiping or tapping outside
+    // no longer closes the editor at all.
+    fun leave(then: () -> Unit) { if (dirty) { discardThen = then; focus.clearFocus() } else then() }
+    fun tryClose() = leave(onDismiss)
     fun save() {
         val others = scenes.map { it.name }.filter { it != original }
         problem = sceneProblem(draft, others)
         if (problem == null) { viewModel.saveScene(original, draft); onDismiss() }
     }
 
-    val focus = LocalFocusManager.current
-    SetupSheet(onDismiss = onDismiss, fillHeight = true) {
+    SetupSheet(onDismiss = ::tryClose, fillHeight = true, dismissOnBack = false, swipeToDismiss = false) {
+      BackHandler { if (discardThen != null) discardThen = null else tryClose() }
       // Nothing here sends a command, and scenes are made ahead of time: keys stay lit when the projector is off.
       CompositionLocalProvider(LocalKeysDimmed provides false) {
         Column(
@@ -105,7 +118,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
             if (scenes.isNotEmpty()) {
                 // Switch between scenes without closing (the card's Edit opens the first one).
                 KeyGrid(scenes + listOf<Scene?>(null), columns = 3) { s, m ->
-                    TextKey(s?.name ?: "+ New", { switchTo(s) }, m, active = if (s == null) original == null else s.name == original, height = 40.dp)
+                    TextKey(s?.name ?: "+ New", { leave { switchTo(s) } }, m, active = if (s == null) original == null else s.name == original, height = 40.dp)
                 }
             }
             RecessedTextField(
@@ -155,7 +168,13 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
                 )
             }
         }
-        SheetKeys(dismissLabel = "Cancel", onDismiss = onDismiss, confirmLabel = "Save", confirmEnabled = true, onConfirm = { save() })
+        val then = discardThen
+        if (then != null) {
+            Text("Discard your changes to this scene?", style = MaterialTheme.typography.bodyMedium)
+            SheetKeys(dismissLabel = "Discard", onDismiss = then, confirmLabel = "Keep editing", confirmEnabled = true, onConfirm = { discardThen = null })
+        } else {
+            SheetKeys(dismissLabel = "Cancel", onDismiss = onDismiss, confirmLabel = "Save", confirmEnabled = true, onConfirm = { save() })
+        }
       }
     }
 }

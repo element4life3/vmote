@@ -467,6 +467,9 @@ internal fun SetupSheet(
     // True for a sheet whose keys send projector commands: the app's messages ("Turn the projector
     // on first", errors) show inside it, since the screen's own host is behind the sheet's window.
     showsMessages: Boolean = false,
+    // False for a sheet holding unsaved work (the scene editor): no swipe-down (it scrolls
+    // instead) and no tap-outside close; only its own keys and Back (via [dismissOnBack]) leave it.
+    swipeToDismiss: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val hosts = LocalMessageHosts.current
@@ -478,9 +481,13 @@ internal fun SetupSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { swipeToDismiss || it != SheetValue.Hidden },
+        ),
+        sheetGesturesEnabled = swipeToDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissOnBack),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissOnBack, shouldDismissOnClickOutside = swipeToDismiss),
     ) {
         // The message floats over the bottom of the content rather than adding to it, so the keys
         // never move under a finger when one appears.

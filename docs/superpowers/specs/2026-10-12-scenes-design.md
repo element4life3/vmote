@@ -53,6 +53,10 @@ uses the Advanced tab's stepper (−, the bar, +; a tap on the bar picks that le
 5) and stays open while it's adjusted. Aspect ratio shows the anamorphic ratios under a small "Anamorphic lens" heading,
 without an "Ana." prefix, as on the Picture tab. Mockup: the editor in the mockup link above.
 
+**Unsaved work is safe** (user 2026-10-13, after losing a scene to a swipe): the editor can't be swiped down or
+closed by a tap outside it. Back, or another scene's key at the top, with unsaved changes shows "Discard your changes to
+this scene?" with Discard and Keep editing; with no changes they just go. Cancel closes without asking.
+
 Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 12 characters, so every name fits a key at full size on the Fold cover; user 2026-10-12)
 and at least one setting that isn't Don't change. No limit on the number of scenes beyond what's sensible to store.
 
