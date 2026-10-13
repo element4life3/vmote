@@ -40,7 +40,9 @@ import com.mkonieczki.valerionremote.net.pictureModeLabel
 import com.mkonieczki.valerionremote.net.sceneProblem
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
+import com.mkonieczki.valerionremote.ui.components.LevelStepper
 import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
+import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
@@ -50,7 +52,7 @@ import com.mkonieczki.valerionremote.net.AwolCommand
 
 // The scene editor (spec "The scene editor", mockup 2026-10-12): a name, then one full-width row
 // per setting showing its choice; tapping a row opens the same keys the app uses elsewhere, with
-// "Don't change" first, and picking one closes it. One row open at a time. Picture mode per
+// "Don't change" first, and picking one closes it (laser uses the Advanced tab's stepper). One row open at a time. Picture mode per
 // format; gamma under SDR, tone mapping under HDR. No word about where mode names come from.
 
 private const val DONT_CHANGE = "Don't change"
@@ -125,21 +127,21 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
                         set = chosen != null,
                         isOpen = open == group.name,
                         onToggle = { open = if (open == group.name) null else group.name },
-                        options = listOf<String?>(null) + editorModes(group, lists),
-                        optionLabel = ::modeValueLabel,
-                        chosen = chosen,
-                        onPick = { draft = draft.copy(modes = if (it == null) draft.modes - group else draft.modes + (group to it)); open = null },
-                    )
-                    if (group == PictureGroup.SDR) SettingRow("GAMA", "Gamma", "SDR only", draft, open, { open = it }) { draft = it; open = null }
-                    if (group == PictureGroup.HDR) SettingRow("DYTM", "Tone mapping", "HDR10 only", draft, open, { open = it }) { draft = it; open = null }
+                    ) {
+                        OptionKeys(listOf<String?>(null) + editorModes(group, lists), ::modeValueLabel, chosen) {
+                            draft = draft.copy(modes = if (it == null) draft.modes - group else draft.modes + (group to it)); open = null
+                        }
+                    }
+                    if (group == PictureGroup.SDR) SettingRow("GAMA", "Gamma", "SDR only", draft, open, { open = it }) { draft = it }
+                    if (group == PictureGroup.HDR) SettingRow("DYTM", "Tone mapping", "HDR10 only", draft, open, { open = it }) { draft = it }
                 }
             }
             RecessedPanel(label = "Every format") {
-                SettingRow("CLTP", "Color temperature", null, draft, open, { open = it }) { draft = it; open = null }
-                SettingRow("LASL", "Laser brightness", null, draft, open, { open = it }) { draft = it; open = null }
-                SettingRow("ENBL", "Enhanced black level", null, draft, open, { open = it }) { draft = it; open = null }
-                SettingRow("MOTN", "Motion enhancement", null, draft, open, { open = it }) { draft = it; open = null }
-                SettingRow("ASPR", "Aspect ratio", "HDMI only", draft, open, { open = it }) { draft = it; open = null }
+                SettingRow("CLTP", "Color temperature", null, draft, open, { open = it }) { draft = it }
+                SettingRow("LASL", "Laser brightness", null, draft, open, { open = it }) { draft = it }
+                SettingRow("ENBL", "Enhanced black level", null, draft, open, { open = it }) { draft = it }
+                SettingRow("MOTN", "Motion enhancement", null, draft, open, { open = it }) { draft = it }
+                SettingRow("ASPR", "Aspect ratio", "HDMI only", draft, open, { open = it }) { draft = it }
             }
             problem?.let { ErrorText(it) }
             if (original != null) {
@@ -158,6 +160,11 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     }
 }
 
+// The editor's keys: three to a row everywhere, so "Don't change" fits beside the values.
+private const val EDITOR_COLUMNS = 3
+// A laser level stepped from "Don't change" starts here (the middle of 0-10).
+private const val LASER_START = 5
+
 @Composable
 private fun SettingRow(
     key: String,
@@ -169,7 +176,7 @@ private fun SettingRow(
     onChange: (Scene) -> Unit,
 ) {
     val chosen = draft.settings[key]
-    val values = SCENE_SETTING_VALUES.getValue(key)
+    fun pick(v: String?) = onChange(draft.copy(settings = if (v == null) draft.settings - key else draft.settings + (key to v)))
     EditorRow(
         title = title,
         note = note,
@@ -177,16 +184,48 @@ private fun SettingRow(
         set = chosen != null,
         isOpen = open == key,
         onToggle = { setOpen(if (open == key) null else key) },
-        options = listOf<String?>(null) + values,
-        optionLabel = { v -> if (v == null) DONT_CHANGE else if (key == "ASPR") (AwolCommands.ASPECT_RATIOS + AwolCommands.ASPECT_RATIOS_ANAMORPHIC).first { it.parameter == v }.label.let { l -> if (v.toInt() >= 6) "Ana. $l" else l } else settingValueLabel(key, v) },
-        chosen = chosen,
-        onPick = { v -> onChange(draft.copy(settings = if (v == null) draft.settings - key else draft.settings + (key to v))) },
-        columns = if (key == "LASL" || key == "GAMA" || key == "CLTP" || key == "ENBL") 4 else 3,
-    )
+    ) {
+        when (key) {
+            // Laser: the Advanced tab's stepper, which stays open while it's adjusted.
+            "LASL" -> {
+                val max = SCENE_SETTING_VALUES.getValue(key).size - 1
+                val level = chosen?.toIntOrNull()
+                OptionKeys(listOf(null), { DONT_CHANGE }, chosen) { pick(null); setOpen(null) }
+                LevelStepper(
+                    level = level,
+                    max = max,
+                    onStep = { delta -> pick(((level ?: (LASER_START - delta)) + delta).coerceIn(0, max).toString()) },
+                    decreaseDescription = "Laser brightness down",
+                    increaseDescription = "Laser brightness up",
+                    onPick = { pick(it.toString()) },
+                    stepsWithoutLevel = true,
+                )
+            }
+            // Aspect ratio: the anamorphic ones under their own heading, as on the Picture tab.
+            "ASPR" -> {
+                val close: (String?) -> Unit = { pick(it); setOpen(null) }
+                OptionKeys(listOf<String?>(null) + AwolCommands.ASPECT_RATIOS.map { it.parameter }, { aspectKeyLabel(it) }, chosen, close)
+                PanelLabel("Anamorphic lens")
+                OptionKeys(AwolCommands.ASPECT_RATIOS_ANAMORPHIC.map { it.parameter }, { aspectKeyLabel(it) }, chosen, close)
+            }
+            else -> OptionKeys(listOf<String?>(null) + SCENE_SETTING_VALUES.getValue(key), { settingValueLabel(key, it) }, chosen) { pick(it); setOpen(null) }
+        }
+    }
+}
+
+private fun aspectKeyLabel(value: String?): String =
+    if (value == null) DONT_CHANGE
+    else (AwolCommands.ASPECT_RATIOS + AwolCommands.ASPECT_RATIOS_ANAMORPHIC).first { it.parameter == value }.label
+
+@Composable
+private fun OptionKeys(options: List<String?>, label: (String?) -> String, chosen: String?, onPick: (String?) -> Unit) {
+    KeyGrid(options, columns = EDITOR_COLUMNS) { option, m ->
+        TextKey(label(option), { onPick(option) }, m, active = option == chosen, height = 44.dp, fontSize = 13.sp)
+    }
 }
 
 // One full-width row (52dp+): title (and note) left, the choice right in the accent (muted for
-// Don't change), then a round chevron badge that flips up while open. Open, the keys follow.
+// Don't change), then a round chevron badge that flips up while open. Open, [body] follows.
 @Composable
 private fun EditorRow(
     title: String,
@@ -195,11 +234,7 @@ private fun EditorRow(
     set: Boolean,
     isOpen: Boolean,
     onToggle: () -> Unit,
-    options: List<String?>,
-    optionLabel: (String?) -> String,
-    chosen: String?,
-    onPick: (String?) -> Unit,
-    columns: Int = 3,
+    body: @Composable () -> Unit,
 ) {
     val colors = VMote.colors
     val bringIntoView = remember { BringIntoViewRequester() }
@@ -225,10 +260,6 @@ private fun EditorRow(
                 )
             }
         }
-        if (isOpen) {
-            KeyGrid(options, columns = columns) { option, m ->
-                TextKey(optionLabel(option), { onPick(option) }, m, active = option == chosen, height = 44.dp, fontSize = 13.sp)
-            }
-        }
+        if (isOpen) body()
     }
 }

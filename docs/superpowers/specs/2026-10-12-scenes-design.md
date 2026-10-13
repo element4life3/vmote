@@ -22,7 +22,8 @@ change several settings in one tap, like a Sports or Movie night setup." Stored 
 
 The last card on the Picture tab, under Aspect ratio, folded and unfolded.
 
-- **No scenes yet:** one slim line, no key row: the "SCENES" title on the left and a **+ New scene** button on the right.
+- **No scenes yet:** one slim line, no key row: the "SCENES" title on the left and a **+ New scene** key on the right
+  (a 32dp pill key; the first build's accent text was too small to spot, user 2026-10-13; "Edit" uses the same key).
   It must not make the folded tab scroll where it doesn't scroll today (it fits the Fold 6 cover screen with every key
   still at 52dp). On smaller phones the tab already scrolls (accepted in 1.7) and may scroll a little more.
 - **With scenes:** title row with **Edit** on the right; one key per scene in the order made, then a **+ New** key, in
@@ -47,7 +48,10 @@ it names.
 **Rows, not dropdowns.** Each setting is a full-width row (at least 52dp tall) with its name on the left and its
 choice on the right (muted when Don't change, in the accent otherwise), then a clear arrow button (a 22dp chevron in a 34dp round key-colored badge, pointing down when closed and up when open). Tapping a row opens the same keys the app uses
 on the Picture and Advanced tabs, with **Don't change** as the first key; tapping a key picks it and closes the row.
-One row is open at a time. Mockup: the editor in the mockup link above.
+One row is open at a time. Keys are three to a row in every row, all the same size (user 2026-10-13). Laser brightness
+uses the Advanced tab's stepper (−, the bar, +; a tap on the bar picks that level; from Don't change, − or + starts at
+5) and stays open while it's adjusted. Aspect ratio shows the anamorphic ratios under a small "Anamorphic lens" heading,
+without an "Ana." prefix, as on the Picture tab. Mockup: the editor in the mockup link above.
 
 Save, and Delete scene (with an in-sheet confirm). A scene needs a name (trimmed, non-empty, at most 12 characters, so every name fits a key at full size on the Fold cover; user 2026-10-12)
 and at least one setting that isn't Don't change. No limit on the number of scenes beyond what's sensible to store.

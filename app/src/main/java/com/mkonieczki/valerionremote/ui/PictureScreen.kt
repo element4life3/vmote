@@ -46,6 +46,7 @@ import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.LockedKeyAlpha
 import com.mkonieczki.valerionremote.ui.components.PanelContentGap
 import com.mkonieczki.valerionremote.ui.components.PanelLabelHeight
+import com.mkonieczki.valerionremote.ui.components.PanelPadding
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.TextKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
@@ -97,8 +98,8 @@ internal val PictureCompactFixedHeight: Float = run {
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 3 + modeCard + colorTempCard + aspectCard
 }
 
-// Scenes (2026-10-12): the card's keys are the scenes plus "+ New", 3 to a row folded. With no
-// scenes it's only its label line, which fits inside the chrome counted here.
+// Scenes (2026-10-12): the card's keys are the scenes plus "+ New", 3 to a row folded, under its
+// title line (ScenesHeaderHeight, which holds a small key). With no scenes it's only that line.
 private const val PictureScenesColumns = 3
 
 internal fun pictureScenesKeyRows(sceneCount: Int): Int =
@@ -108,7 +109,9 @@ internal fun pictureScenesKeyRows(sceneCount: Int): Int =
 internal fun pictureCompactFixedHeight(sceneCount: Int?): Float {
     if (sceneCount == null) return PictureCompactFixedHeight
     val rows = pictureScenesKeyRows(sceneCount)
-    return PictureCompactFixedHeight + PictureGap.value + LabelledPanelChrome.value + (rows - 1).coerceAtLeast(0) * KeyGridSpacing.value
+    val card = PanelPadding.value * 2 + ScenesHeaderHeight.value +
+        if (rows == 0) 0f else PanelContentGap.value + (rows - 1) * KeyGridSpacing.value
+    return PictureCompactFixedHeight + PictureGap.value + card
 }
 
 internal fun pictureCompactKeyRows(sceneCount: Int?): Int =
