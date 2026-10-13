@@ -120,8 +120,9 @@ class ProjectorPrefs(private val context: Context) {
         context.projectorDataStore.edit { it[VOLUME_PRESET_LEVELS_KEY] = text }
     }
 
-    // Scenes (app-wide, kept when the projector changes): off by default; see Scenes.kt for the text.
-    val savedScenesEnabled: Flow<Boolean> = context.projectorDataStore.data.map { it[SCENES_ENABLED_KEY] ?: false }
+    // Scenes (app-wide, kept when the projector changes): on by default (user 2026-10-13), so
+    // updaters see the card too; turning it off is remembered. See Scenes.kt for the text.
+    val savedScenesEnabled: Flow<Boolean> = context.projectorDataStore.data.map { it[SCENES_ENABLED_KEY] ?: true }
 
     suspend fun saveScenesEnabled(enabled: Boolean) {
         context.projectorDataStore.edit { it[SCENES_ENABLED_KEY] = enabled }

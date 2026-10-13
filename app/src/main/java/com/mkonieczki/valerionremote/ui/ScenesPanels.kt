@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -32,29 +42,22 @@ import com.mkonieczki.valerionremote.ui.theme.VMote
 
 private const val SCENES_NOTE = "Buttons on the Picture tab that change several settings in one tap, like a Sports or Movie night setup."
 
-/** The Scenes card's title line: "SCENES" and one small key ("+ New scene" or "Edit") at the right. */
+/** The Scenes card's title line with scenes: "SCENES" and a small "Edit" key at the right. */
 internal val ScenesHeaderHeight = 32.dp
 
-// The Picture tab's last card (spec "The Scenes card"). Empty: just its title line with a
-// "+ New scene" key, no key row (the cover screen keeps 52dp keys). With scenes: one key each in
-// the order made, then "+ New"; tap applies, long-press or Edit opens the editor.
+// The Picture tab's last card (spec "The Scenes card", mockup 1). One key per scene in the order
+// made, then a dashed "+ New" key; with no scenes yet, just the title and that one key (user
+// 2026-10-13). Tap applies, long-press or Edit opens the editor.
 @Composable
 fun ScenesPanel(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp, fontSize: TextUnit, onEdit: (Scene?) -> Unit) {
     val scenes by viewModel.scenes.collectAsState()
     val applying by viewModel.applyingScene.collectAsState()
-    if (scenes.isEmpty()) {
-        RecessedPanel { ScenesHeader("+ New scene") { onEdit(null) } }
-        return
-    }
     val items: List<Scene?> = scenes + null
-    RecessedPanel {
-        ScenesHeader("Edit") { onEdit(scenes.first()) }
+    RecessedPanel(label = if (scenes.isEmpty()) "Scenes" else null) {
+        if (scenes.isNotEmpty()) ScenesHeader("Edit") { onEdit(scenes.first()) }
         KeyGrid(items, columns = if (wide) 4 else 3, spacing = KeyGridSpacingFor(wide)) { scene, keyModifier ->
             if (scene == null) {
-                // Opens the editor, sends nothing: stays lit while the projector is off.
-                CompositionLocalProvider(LocalKeysDimmed provides false) {
-                    TextKey("+ New", { onEdit(null) }, keyModifier, height = keyHeight, fontSize = fontSize)
-                }
+                AddKey(if (scenes.isEmpty()) "+ New scene" else "+ New", keyModifier.height(keyHeight), fontSize) { onEdit(null) }
             } else {
                 TextKey(
                     scene.name,
@@ -70,9 +73,34 @@ fun ScenesPanel(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp, fo
     }
 }
 
-// The user found the old accent-text "Edit" / "+ New scene" too small to spot (2026-10-13): now a
-// real key, 32dp tall so the empty card still adds no scroll on the cover screen. It opens the
-// editor and sends nothing, so it stays lit while the projector is off.
+// The mockup's add key: no fill, a dashed outline, muted label. It opens the editor and sends
+// nothing, so it never dims while the projector is off.
+@Composable
+private fun AddKey(label: String, modifier: Modifier, fontSize: TextUnit, onClick: () -> Unit) {
+    val colors = VMote.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawRoundRect(
+                    color = colors.outline,
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(10.dp.toPx()),
+                    style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                )
+            }
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize), color = colors.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+// The user found the old accent-text "Edit" too small to spot (2026-10-13): now a real key, 32dp
+// tall. It opens the editor and sends nothing, so it stays lit while the projector is off.
 @Composable
 private fun ScenesHeader(action: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -187,7 +187,8 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Volume presets for the projector's built-in speakers (see VolumePresets.kt).
     private val _volumePresetsEnabled = MutableStateFlow(false)
     val volumePresetsEnabled: StateFlow<Boolean> = _volumePresetsEnabled.asStateFlow()
-    private val _scenesEnabled = MutableStateFlow(false)
+    // Scenes are on by default (user 2026-10-13), so start true: the card doesn't pop in after loading.
+    private val _scenesEnabled = MutableStateFlow(true)
     val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
     private val _scenes = MutableStateFlow<List<Scene>>(emptyList())
     val scenes: StateFlow<List<Scene>> = _scenes.asStateFlow()
@@ -360,7 +361,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             // Same corrupt-prefs fallback as the theme: unreadable means off, with the default levels.
             _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
-            _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(false) }.first()
+            _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(true) }.first()
             _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
             _learnedPictureLists.value = decodeLearnedLists(prefs.savedPictureLists.catch { emit(null) }.first())
             _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())

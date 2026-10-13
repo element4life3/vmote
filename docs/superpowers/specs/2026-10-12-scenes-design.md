@@ -14,19 +14,19 @@ languages.
 
 ## Turning it on
 
-Settings gets a **Scenes** switch next to Volume presets, off by default, with the line "Buttons on the Picture tab that
+Settings gets a **Scenes** switch next to Volume presets, **on by default** (user 2026-10-13, so people find it; changed from off),  with the line "Buttons on the Picture tab that
 change several settings in one tap, like a Sports or Movie night setup." Stored in DataStore like
-`volume_presets_enabled`. Turning it off hides the card but keeps the scenes.
+`volume_presets_enabled` (a missing value reads as on, so people updating see the card too). Turning it off hides the
+card but keeps the scenes, and is remembered.
 
 ## The Scenes card (Picture tab)
 
 The last card on the Picture tab, under Aspect ratio, folded and unfolded.
 
-- **No scenes yet:** one slim line, no key row: the "SCENES" title on the left and a **+ New scene** key on the right
-  (a 32dp pill key; the first build's accent text was too small to spot, user 2026-10-13; "Edit" uses the same key).
-  It must not make the folded tab scroll where it doesn't scroll today (it fits the Fold 6 cover screen with every key
-  still at 52dp). On smaller phones the tab already scrolls (accepted in 1.7) and may scroll a little more.
-- **With scenes:** title row with **Edit** on the right; one key per scene in the order made, then a **+ New** key, in
+- **No scenes yet:** the "SCENES" title and one dashed-outline **+ New scene** key in the key grid, as in mockup 1
+  (user 2026-10-13; the first build's accent text was too small to spot). It must not make the folded tab scroll where
+  it doesn't scroll today: on the Fold 6 cover screen the Picture keys give up 2dp (50dp) for it. On smaller phones the tab already scrolls (accepted in 1.7) and may scroll a little more.
+- **With scenes:** title row with a small **Edit** key (32dp) on the right; one key per scene in the order made, then a dashed **+ New** key, in
   the Picture tab's key grid (3 columns folded, 4 unfolded). More than fits one row wraps to more rows; the tab may then
   scroll (user, 2026-10-12). Keys use the tab's adaptive key size; `CompactLayoutFitTest` gains the card.
 - **Tap** applies the scene (below). The key highlights while it applies. **Long-press** or **Edit** opens the editor.

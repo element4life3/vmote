@@ -75,12 +75,14 @@ class CompactLayoutFitTest {
         assertFalse(optionTabFits(small, PictureCompactFixedHeight, PictureCompactKeyRows))
     }
 
-    // Scenes (2026-10-12): the empty card is one slim line and must add no scroll on the Fold's
-    // cover screen, with every key still 52dp; one row of scenes still fits; a second row scrolls (accepted).
+    // Scenes: the empty card (its title and one "+ New scene" key, user 2026-10-13) must add no
+    // scroll on the Fold's cover screen; the keys give up 2dp for it. One row of scenes still fits;
+    // a second row scrolls (accepted 2026-10-12).
     @Test
-    fun `the empty scenes card keeps the cover screen at full size without scrolling`() {
+    fun `the empty scenes card adds no scroll on the cover screen`() {
+        assertEquals(1, pictureScenesKeyRows(0))
         val keyHeight = optionKeyHeight(foldCover.available, pictureCompactFixedHeight(0), pictureCompactKeyRows(0))
-        assertEquals(52f, keyHeight, 0.001f)
+        assertEquals(50f, keyHeight, 0.001f)
         assertTrue(optionContentHeight(pictureCompactFixedHeight(0), pictureCompactKeyRows(0), keyHeight) <= foldCover.available)
     }
 

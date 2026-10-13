@@ -98,19 +98,20 @@ internal val PictureCompactFixedHeight: Float = run {
     PicturePadding.value * 2 + PictureHintHeight + PictureGap.value * 3 + modeCard + colorTempCard + aspectCard
 }
 
-// Scenes (2026-10-12): the card's keys are the scenes plus "+ New", 3 to a row folded, under its
-// title line (ScenesHeaderHeight, which holds a small key). With no scenes it's only that line.
+// Scenes (2026-10-12): the card's keys are the scenes plus "+ New", 3 to a row folded. With no
+// scenes it's the plain title and the one "+ New scene" key (user 2026-10-13); with scenes the
+// title line holds the Edit key (ScenesHeaderHeight).
 private const val PictureScenesColumns = 3
 
 internal fun pictureScenesKeyRows(sceneCount: Int): Int =
-    if (sceneCount == 0) 0 else (sceneCount + 1 + PictureScenesColumns - 1) / PictureScenesColumns
+    (sceneCount + 1 + PictureScenesColumns - 1) / PictureScenesColumns
 
 /** [PictureCompactFixedHeight] plus the Scenes card's chrome; [sceneCount] null while Scenes is off. */
 internal fun pictureCompactFixedHeight(sceneCount: Int?): Float {
     if (sceneCount == null) return PictureCompactFixedHeight
     val rows = pictureScenesKeyRows(sceneCount)
-    val card = PanelPadding.value * 2 + ScenesHeaderHeight.value +
-        if (rows == 0) 0f else PanelContentGap.value + (rows - 1) * KeyGridSpacing.value
+    val title = if (sceneCount == 0) PanelLabelHeight.value else ScenesHeaderHeight.value
+    val card = PanelPadding.value * 2 + title + PanelContentGap.value + (rows - 1) * KeyGridSpacing.value
     return PictureCompactFixedHeight + PictureGap.value + card
 }
 
