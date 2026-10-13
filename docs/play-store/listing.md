@@ -38,6 +38,7 @@ PICTURE AND ADVANCED
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
 • Settings the current video doesn't allow are marked Locked, with the reason
+• Scenes: one-tap buttons that set several picture settings at once, like a Sports or Movie night setup, with a picture mode for each video format
 • Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
 STATUS AT A GLANCE

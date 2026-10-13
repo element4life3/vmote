@@ -1,0 +1,3 @@
+• Scenes: one-tap buttons on the Picture tab that set several picture settings at once, like a Sports or Movie night setup
+• Pick a picture mode for each format (SDR, HDR, HDR10+, Dolby Vision), plus color temperature, laser brightness, black level, motion and aspect ratio
+• Make scenes any time, even with the projector off. Turn the feature off in Settings if you don't need it
