@@ -80,10 +80,11 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
 - App icon: 512 × 512 PNG (`graphics/vmote-play-icon-512.png`)
 - Feature graphic: 1024 × 500 PNG (`graphics/vmote-feature-graphic.png`)
 - Phone screenshots (`graphics/screenshots/phone_*.png`, 1080 × 1920, in upload order): remote, picture,
-  advanced, lens, status, themes (Settings in Midnight), forest (Remote in Forest), find. Taken on a Pixel 9 Pro XL
+  scenes (the editor), advanced, lens, status, themes (Settings in Midnight), find. Play allows 8; the Forest Remote
+  shot was dropped for Scenes in 1.8. Taken on a Pixel 9 Pro XL
   emulator against a fake projector playing HDR10 (Gamma Locked, tone mapping Low), and framed, since modern phones are
   taller than Play's 2:1 limit.
 - Tablet screenshots (`graphics/screenshots/tablet_*.png`, 1920 × 1080): unfolded Fold, framed 16:9 with
-  captions (Play requires 16:9 or 9:16 screenshots). 7-inch slot = 3 picture, 4 status; 10-inch slot =
+  captions (Play requires 16:9 or 9:16 screenshots). 7-inch slot = 3 picture (with Scenes), 4 status; 10-inch slot =
   1 remote, 2 advanced, 5 settings (Violet). Keep the two slots DIFFERENT: on a large screen Play shows both sets in one row,
   so the same images in both slots appear twice.
