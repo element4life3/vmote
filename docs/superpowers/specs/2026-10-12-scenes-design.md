@@ -119,10 +119,8 @@ when the projector changes (they're the owner's, and names are matched at apply 
 - A scene for the Remote tab (input, volume): Picture tab settings only.
 - Saving what's on now into a scene (option A in brainstorming; the user chose to pick each setting).
 - Sharing scenes between phones.
-- Collecting projector data from users. **Follow-up after Scenes (user, 2026-10-12):** Send feedback's email gains a
-  short block the sender can see before sending: model, firmware, the picture mode lists learned per format, and the
-  %3SINF codes seen. No server and no automatic collection (the privacy policy promises VMote talks only to the
-  projector).
+- Collecting projector data from users. A follow-up adding projector details (model, firmware, learned picture mode
+  lists, %3SINF codes) to Send feedback's email was planned on 2026-10-12 and dropped by the user on 2026-10-15.
 
 ## Testing
 
