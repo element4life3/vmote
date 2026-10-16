@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.components.LevelRockerMinHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -171,9 +172,17 @@ class CompactLayoutFitTest {
     }
 
     @Test
-    fun `unfolded, VOL and SOUND match the LEVEL rocker's height while presets are on`() {
+    fun `unfolded, VOL matches the LEVEL rocker's height while presets are on`() {
         assertEquals(124f, wideRemoteRockerHeight(presets = false).value, 0.001f)
         assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true).value, 0.001f)
+    }
+
+    @Test
+    fun `SOUND is a little shorter than the rockers beside it`() {
+        assertEquals(135f, soundToggleHeight(160.dp).value, 0.001f)
+        for (rocker in listOf(124.dp, LevelRockerMinHeight, 160.dp)) {
+            assertTrue(soundToggleHeight(rocker) < rocker)
+        }
     }
 
     // --- Remote, with the projector-off banner up -----------------------------------------

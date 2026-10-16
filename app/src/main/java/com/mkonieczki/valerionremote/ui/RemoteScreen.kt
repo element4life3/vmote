@@ -134,6 +134,13 @@ internal fun remoteCompactScale(availableHeight: Float, maxWidth: Float, withLev
 internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float, withLevel: Boolean = false): Float =
     stackHeight(scale, fixedHeight = RemoteVerticalPadding.value * 2, parts = remoteParts(maxWidth, withLevel))
 
+// SOUND is one on/off key, not a rocker: drawn a little shorter than the rockers beside it
+// (135 of 160 dp, picked from mockups 2026-10-16) and centred on them.
+internal const val SoundToggleHeightFraction = 135f / 160f
+
+/** SOUND's height beside rockers [rockerHeight] tall. */
+internal fun soundToggleHeight(rockerHeight: Dp): Dp = rockerHeight * SoundToggleHeightFraction
+
 /** The bottom row's rocker height at [scale]; with LEVEL showing, never below its minimum. */
 internal fun remoteRockerHeight(scale: Float, withLevel: Boolean): Float =
     (if (withLevel) RemoteRockerHeightWithLevel else RemoteRockerHeight).at(scale)
@@ -176,12 +183,12 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
             InputRow(viewModel, readings, height = RemoteInputHeight.at(scale).dp)
             NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
             NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing), verticalAlignment = Alignment.CenterVertically) {
                 val rockerWidth = (RemoteFullRockerWidth * scale).dp
                 val rockerHeight = remoteRockerHeight(scale, withLevel = presets).dp
                 VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
                 if (presets) VolumeLevelRocker(viewModel, readings, width = rockerWidth, height = rockerHeight)
-                SoundToggle(viewModel, readings, width = rockerWidth, height = rockerHeight)
+                SoundToggle(viewModel, readings, width = rockerWidth, height = soundToggleHeight(rockerHeight))
             }
         }
         // A hint that there's more below on short screens where the compact layout still has to
@@ -245,7 +252,7 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
                 VolumeRocker(viewModel, height = rockerHeight)
             }
             NavigationPad(viewModel, diameter = 220.dp)
-            SoundToggle(viewModel, readings, height = rockerHeight)
+            SoundToggle(viewModel, readings, height = soundToggleHeight(rockerHeight))
         }
         NavKeys(viewModel, size = 52.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
