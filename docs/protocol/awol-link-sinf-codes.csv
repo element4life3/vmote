@@ -1,0 +1,40 @@
+Field,Code,Meaning
+# %3SINF reply: "<video> <audio> <colour depth> <colour format> <HDR format> <colour primaries>"
+# From AWOL support (Ray), "_3SINF Reference.xlsx", received 2026-10-16. Example: "3840*2160p@25Hz 3 2 0 4 0"
+# = 3840x2160p 25 Hz, Dolby Audio, 10-bit, YUV420, Dolby Vision, BT.709.
+Video format,3840*2160@60Hz,Timing (resolution and refresh rate)
+Audio format,0,PCM
+Audio format,1,AAC
+Audio format,2,HEAAC
+Audio format,3,Dolby Audio
+Audio format,4,Dolby Atmos
+Audio format,5,DTS
+Audio format,6,DTS_HD
+Audio format,7,DTS_X
+Audio format,8,MP3
+Audio format,9,FLAC
+Audio format,10,WMA
+Audio format,11,MPEG
+Audio format,12,OTHER
+Audio format,13,MULTI
+Audio format,255,Unavailable
+Colour depth,0,6bit
+Colour depth,1,8bit
+Colour depth,2,10bit
+Colour depth,3,12bit
+Colour depth,4,16bit
+Colour depth,255,Unavailable
+Colour format,0,YUV420
+Colour format,1,YUV422
+Colour format,2,YUV444
+Colour format,3,RGB
+Colour format,255,Unavailable
+HDR format,0,SDR
+HDR format,1,HDR10
+HDR format,2,HLG
+HDR format,3,HDR10+
+HDR format,4,DOLBY VISION
+Colour primaries,0,BT.709
+Colour primaries,1,DCI-P3
+Colour primaries,2,BT.2020
+Colour primaries,255,Unavailable
