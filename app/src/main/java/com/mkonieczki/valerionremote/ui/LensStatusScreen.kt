@@ -24,8 +24,9 @@ private val STATUS_LABELS = linkedMapOf(
     "POWR" to "Power",
     "INPT" to "Input",
     "SINF" to "Signal",
-    // Not a query of its own: worked out from the same %3SINF reply as Signal.
+    // Not queries of their own: worked out from the same %3SINF reply as Signal.
     FORMAT_ROW to "Format",
+    AUDIO_ROW to "Audio",
     "PICT" to "Picture mode",
     "LASL" to "Laser",
     "FANS" to "Fan speed",

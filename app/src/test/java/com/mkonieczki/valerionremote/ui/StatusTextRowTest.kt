@@ -6,16 +6,19 @@ import org.junit.Test
 class StatusTextRowTest {
 
     @Test
-    fun `the Format row reads the Signal reply`() {
+    fun `the Format and Audio rows read the Signal reply`() {
         val values = mapOf("SINF" to "3840*2160p@24Hz 6 3 2 1 2")
         assertEquals("3840×2160 · 24 Hz", values.shown("SINF"))
-        assertEquals("HDR10 · 12-bit · 4:4:4", values.shown(FORMAT_ROW))
+        assertEquals("HDR10 · 12-bit · 4:4:4 · BT.2020", values.shown(FORMAT_ROW))
+        assertEquals("DTS-HD", values.shown(AUDIO_ROW))
     }
 
     @Test
     fun `no Signal reply, or nothing playing, shows a dash`() {
         assertEquals("—", emptyMap<String, String>().shown(FORMAT_ROW))
         assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(FORMAT_ROW))
+        assertEquals("—", emptyMap<String, String>().shown(AUDIO_ROW))
+        assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(AUDIO_ROW))
     }
 
     @Test

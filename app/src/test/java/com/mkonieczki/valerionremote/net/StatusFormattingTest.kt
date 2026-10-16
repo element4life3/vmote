@@ -6,8 +6,8 @@ import org.junit.Test
 
 // The Lens & Status card showed these replies verbatim ("1620 1590 0 0 0 0 0"). The response
 // sheet says %3FANS and %3TEMP are per-sensor lists and %3SINF is six fields (video format,
-// audio format, colour depth, colour format, HDR format, colour space), with 255 meaning "no
-// information". It gives no code tables for the numeric fields, so nothing else is decoded.
+// audio format, colour depth, colour format, HDR format, colour primaries), with 255 meaning "no
+// information". AWOL sent the %3SINF code tables on 2026-10-16 (docs/protocol/awol-link-sinf-codes.csv).
 class StatusFormattingTest {
 
     @Test
@@ -87,12 +87,19 @@ class StatusFormattingTest {
 
     @Test
     fun `format names HDR, depth and colour format`() {
-        assertEquals("HDR10 · 12-bit · 4:4:4", formatSignalFormat("3840*2160p@24Hz 6 3 2 1 2"))  // UHD Blu-ray, Deep Colour auto
-        assertEquals("HDR10 · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@60Hz 0 2 0 1 2"))  // YouTube HDR
-        assertEquals("SDR · 8-bit · 4:2:0", formatSignalFormat("1428*1080p@24Hz 0 1 0 0 0"))     // YouTube SDR
-        assertEquals("HLG · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@30Hz 0 2 0 2 2"))
-        assertEquals("HDR10+ · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 3 2 0 3 2"))
-        assertEquals("HDR10 · 12-bit · RGB", formatSignalFormat("3840*2160p@24Hz 6 3 3 1 2"))
+        assertEquals("HDR10 · 12-bit · 4:4:4 · BT.2020", formatSignalFormat("3840*2160p@24Hz 6 3 2 1 2"))  // UHD Blu-ray, Deep Colour auto
+        assertEquals("HDR10 · 10-bit · 4:2:0 · BT.2020", formatSignalFormat("3840*2160p@60Hz 0 2 0 1 2"))  // YouTube HDR
+        assertEquals("SDR · 8-bit · 4:2:0 · BT.709", formatSignalFormat("1428*1080p@24Hz 0 1 0 0 0"))     // YouTube SDR
+        assertEquals("HLG · 10-bit · 4:2:0 · BT.2020", formatSignalFormat("3840*2160p@30Hz 0 2 0 2 2"))
+        assertEquals("HDR10+ · 10-bit · 4:2:0 · BT.2020", formatSignalFormat("3840*2160p@24Hz 3 2 0 3 2"))
+        assertEquals("HDR10 · 12-bit · RGB · BT.2020", formatSignalFormat("3840*2160p@24Hz 6 3 3 1 2"))
+    }
+
+    @Test
+    fun `format names DCI-P3 primaries and the rarest depths from AWOL's table`() {
+        assertEquals("HDR10 · 10-bit · 4:2:0 · DCI-P3", formatSignalFormat("3840*2160p@24Hz 0 2 0 1 1"))
+        assertEquals("SDR · 6-bit · RGB · BT.709", formatSignalFormat("1920*1080p@60Hz 0 0 3 0 0"))
+        assertEquals("SDR · 16-bit · 4:4:4 · BT.709", formatSignalFormat("1920*1080p@60Hz 0 4 2 0 0"))
     }
 
     @Test
@@ -104,7 +111,7 @@ class StatusFormattingTest {
 
     @Test
     fun `4 2 2 hides the depth, which always reads 8-bit`() {
-        assertEquals("HDR10 · 4:2:2", formatSignalFormat("3840*2160p@24Hz 6 1 1 1 2"))
+        assertEquals("HDR10 · 4:2:2 · BT.2020", formatSignalFormat("3840*2160p@24Hz 6 1 1 1 2"))
     }
 
     @Test
@@ -115,9 +122,37 @@ class StatusFormattingTest {
 
     @Test
     fun `unknown codes are left out rather than guessed`() {
-        assertEquals("HDR10 · 4:4:4", formatSignalFormat("3840*2160p@24Hz 6 9 2 1 2"))  // depth 9 unknown
-        assertEquals("10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 6 2 0 7 2"))  // HDR 7 unknown
+        assertEquals("HDR10 · 4:4:4 · BT.2020", formatSignalFormat("3840*2160p@24Hz 6 9 2 1 2"))  // depth 9 unknown
+        assertEquals("10-bit · 4:2:0 · BT.2020", formatSignalFormat("3840*2160p@24Hz 6 2 0 7 2"))  // HDR 7 unknown
+        assertEquals("HDR10 · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 6 2 0 1 255"))  // primaries unavailable
+        assertEquals("HDR10 · 10-bit · 4:2:0", formatSignalFormat("3840*2160p@24Hz 6 2 0 1 7"))    // primaries 7 unknown
         assertNull(formatSignalFormat("3840*2160p@24Hz"))                                  // fields missing
         assertNull(formatSignalFormat("weird"))
+    }
+
+    @Test
+    fun `audio names every format in AWOL's table`() {
+        val expected = listOf(
+            "PCM", "AAC", "HE-AAC", "Dolby Audio", "Dolby Atmos", "DTS", "DTS-HD", "DTS:X",
+            "MP3", "FLAC", "WMA", "MPEG", "Other", "Multi",
+        )
+        expected.forEachIndexed { code, name ->
+            assertEquals(name, formatSignalAudio("3840*2160p@24Hz $code 2 0 1 2"))
+        }
+    }
+
+    @Test
+    fun `audio from real signals`() {
+        assertEquals("DTS-HD", formatSignalAudio("3840*2160p@24Hz 6 3 2 1 2"))       // UHD Blu-ray
+        assertEquals("Dolby Audio", formatSignalAudio("3840*2160p@25Hz 3 2 0 4 0"))  // AWOL's example, a Dolby Vision stream
+    }
+
+    @Test
+    fun `no audio value with nothing playing, when unavailable, or for an unknown code`() {
+        assertNull(formatSignalAudio("0*0p@0Hz 0 255 3 0 0"))
+        assertNull(formatSignalAudio("3840*2160p@24Hz 255 2 0 1 2"))
+        assertNull(formatSignalAudio("3840*2160p@24Hz 14 2 0 1 2"))
+        assertNull(formatSignalAudio("3840*2160p@24Hz"))
+        assertNull(formatSignalAudio(""))
     }
 }

@@ -3,6 +3,7 @@ package com.mkonieczki.valerionremote.ui
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
 import com.mkonieczki.valerionremote.net.formatFanSpeeds
+import com.mkonieczki.valerionremote.net.formatSignalAudio
 import com.mkonieczki.valerionremote.net.formatSignalFormat
 import com.mkonieczki.valerionremote.net.formatSignalInfo
 import com.mkonieczki.valerionremote.net.formatTemperatures
@@ -32,10 +33,16 @@ internal fun friendlyValue(code: String, raw: String): String = when (code) {
 /** The Status tab's Format row: the picture's format, read from the Signal (%3SINF) reply. */
 internal const val FORMAT_ROW = "FORMAT"
 
+/** The Status tab's Audio row: the sound's format, read from the same Signal (%3SINF) reply. */
+internal const val AUDIO_ROW = "AUDIO"
+
 /** What a value shows when there is no fresh reading of it. */
 internal const val NO_VALUE = "—"
 
 /** The worded reading for [code], or [NO_VALUE] when there is no fresh one. */
 internal fun Map<String, String>.shown(code: String): String =
-    if (code == FORMAT_ROW) this["SINF"]?.let(::formatSignalFormat) ?: NO_VALUE
-    else this[code]?.let { friendlyValue(code, it) } ?: NO_VALUE
+    when (code) {
+        FORMAT_ROW -> this["SINF"]?.let(::formatSignalFormat) ?: NO_VALUE
+        AUDIO_ROW -> this["SINF"]?.let(::formatSignalAudio) ?: NO_VALUE
+        else -> this[code]?.let { friendlyValue(code, it) } ?: NO_VALUE
+    }

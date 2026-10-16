@@ -48,8 +48,8 @@ enum class PictureGroup(val label: String, val modes: List<AwolCommand>) {
     DOLBY_VISION("Dolby Vision", AwolCommands.PICTURE_MODES_DOLBY_VISION),
 }
 
-// %3SINF is "<video> <audio> <depth> <colour format> <HDR format> <colour space>". The vendor
-// sheet gives no code table; only 4 = Dolby Vision has been observed (2026-09-23).
+// %3SINF is "<video> <audio> <depth> <colour format> <HDR format> <colour primaries>"; in AWOL's
+// code table (docs/protocol/awol-link-sinf-codes.csv) HDR format 4 is Dolby Vision.
 private const val HDR_FORMAT_FIELD = 4
 private const val HDR_FORMAT_DOLBY_VISION = "4"
 
