@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
+import com.mkonieczki.valerionremote.net.PictureGroup
+
 // What the Settings tab's About box shows and sends. Free of Android types (the caller passes
 // the values in) so it can be unit-tested.
 
@@ -35,20 +37,40 @@ internal fun firmwareCopyText(reply: String?): String? = firmwareText(reply).tak
 
 internal class FeedbackEmail(val subject: String, val body: String)
 
-/** The feedback email: a blank line to write in, then what a bug report needs. */
+/**
+ * The feedback email: a blank line to write in, then what a bug report needs, then the projector
+ * details that help support a model or region we don't have. [liveReadings] are the current
+ * readings while connected (null when not); [learnedLists] are the picture-mode lists the app has
+ * learned from the projector, kept on the phone. Only the named readings go out: never the
+ * projector's address, MAC or security code.
+ */
 internal fun feedbackEmail(
     version: String,
     phone: String,
     androidRelease: String,
     projectorModel: String?,
     firmware: String?,
-): FeedbackEmail = FeedbackEmail(
-    subject = "VMote feedback",
-    body = "\n\n" + listOf(
-        "VMote version: $version",
-        "Phone: $phone",
-        "Android: $androidRelease",
-        "Projector: ${projectorModel ?: "unknown"}",
-        "Projector firmware: ${firmware ?: "unknown"}",
-    ).joinToString("\n"),
-)
+    liveReadings: Map<String, String>? = null,
+    learnedLists: Map<PictureGroup, List<String>> = emptyMap(),
+): FeedbackEmail {
+    fun live(code: String, shown: (String) -> String = { it }): String =
+        if (liveReadings == null) "not connected" else liveReadings[code]?.let(shown) ?: "unknown"
+    val details = listOf(
+        "Projector details (to help support other models):",
+        "Input: ${live("INPT") { friendlyValue("INPT", it) }}",
+        "Signal: ${live("SINF")}",
+        "Picture mode: ${live("PICT")}",
+    ) + PictureGroup.entries.map { group ->
+        "${group.label} picture modes: ${learnedLists[group]?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "(not seen yet)"}"
+    }
+    return FeedbackEmail(
+        subject = "VMote feedback",
+        body = "\n\n" + listOf(
+            "VMote version: $version",
+            "Phone: $phone",
+            "Android: $androidRelease",
+            "Projector: ${projectorModel ?: "unknown"}",
+            "Projector firmware: ${firmware ?: "unknown"}",
+        ).joinToString("\n") + "\n\n" + details.joinToString("\n"),
+    )
+}

@@ -104,6 +104,8 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val firmware by viewModel.firmware.collectAsState()
     val model by viewModel.projectorModel.collectAsState()
     val on = availability == ProjectorAvailability.On
+    val readings by viewModel.statusValues.collectAsState()
+    val learnedLists by viewModel.learnedPictureLists.collectAsState()
     // Asked once each time the projector becomes On while this tab is on screen (including
     // mid-swipe): the firmware doesn't change, so it is not polled. Off or unreachable, the
     // remembered reading from earlier still shows.
@@ -143,6 +145,8 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                             androidRelease = Build.VERSION.RELEASE,
                             projectorModel = model,
                             firmware = firmware?.let(::firmwareText)?.takeIf { it != NO_VALUE },
+                            liveReadings = readings.takeIf { on },
+                            learnedLists = learnedLists,
                         )
                         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$FEEDBACK_ADDRESS")).apply {
                             putExtra(Intent.EXTRA_SUBJECT, email.subject)

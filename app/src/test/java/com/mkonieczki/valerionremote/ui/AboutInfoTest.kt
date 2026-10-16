@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui
 
+import com.mkonieczki.valerionremote.net.PictureGroup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,5 +80,59 @@ class AboutInfoTest {
         val body = email(model = null, firmware = null).body
         assertTrue(body.lines().contains("Projector: unknown"))
         assertTrue(body.lines().contains("Projector firmware: unknown"))
+    }
+
+    // --- Projector details (1.9): what helps support a model or region we don't have ---------
+
+    private val lists = mapOf(
+        PictureGroup.SDR to listOf("Vivid", "Standard", "Theater", "FILMMAKER MODE"),
+        PictureGroup.DOLBY_VISION to listOf("Dolby Vision Bright", "Dolby Vision Dark"),
+    )
+
+    private fun detailed(readings: Map<String, String>?) =
+        feedbackEmail("1.9", "samsung SM-F956B", "16", "VisionMaster Max", "V0000.01.00E.Q0718", readings, lists).body.lines()
+
+    @Test
+    fun `connected, the details give input, the raw signal codes and the picture mode`() {
+        val body = detailed(mapOf("INPT" to "32", "SINF" to "3840*2160p@24Hz 4 2 0 1 2", "PICT" to "HDR Theater"))
+        listOf(
+            "Projector details (to help support other models):",
+            "Input: HDMI 2",
+            "Signal: 3840*2160p@24Hz 4 2 0 1 2",
+            "Picture mode: HDR Theater",
+        ).forEach { assertTrue("missing $it in $body", body.contains(it)) }
+    }
+
+    @Test
+    fun `every format's learned picture modes are listed, unseen ones say so`() {
+        val body = detailed(null)
+        assertTrue(body.contains("SDR picture modes: Vivid, Standard, Theater, FILMMAKER MODE"))
+        assertTrue(body.contains("HDR picture modes: (not seen yet)"))
+        assertTrue(body.contains("HDR10+ picture modes: (not seen yet)"))
+        assertTrue(body.contains("Dolby Vision picture modes: Dolby Vision Bright, Dolby Vision Dark"))
+    }
+
+    @Test
+    fun `not connected, the live readings say so but the learned lists are still sent`() {
+        val body = detailed(null)
+        assertTrue(body.contains("Input: not connected"))
+        assertTrue(body.contains("Signal: not connected"))
+        assertTrue(body.contains("Picture mode: not connected"))
+        assertTrue(body.contains("SDR picture modes: Vivid, Standard, Theater, FILMMAKER MODE"))
+    }
+
+    @Test
+    fun `connected with a reading still missing says unknown`() {
+        val body = detailed(mapOf("INPT" to "30"))
+        assertTrue(body.contains("Input: Home"))
+        assertTrue(body.contains("Signal: unknown"))
+        assertTrue(body.contains("Picture mode: unknown"))
+    }
+
+    @Test
+    fun `only the named readings go out, never the rest of what the projector reported`() {
+        val body = detailed(mapOf("INPT" to "32", "SVER" to "secret-ish", "MAC" to "00:1A:2B:3C:4D:5E")).joinToString("\n")
+        assertFalse(body.contains("00:1A:2B:3C:4D:5E"))
+        assertFalse(body.contains("secret-ish"))
     }
 }
