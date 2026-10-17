@@ -74,3 +74,13 @@ internal fun feedbackEmail(
         ).joinToString("\n") + "\n\n" + details.joinToString("\n"),
     )
 }
+
+/**
+ * The mailto: link Send feedback opens, with the subject and body in it (RFC 6068). Gmail ignores
+ * EXTRA_SUBJECT and EXTRA_TEXT on ACTION_SENDTO (tested on a Fold, 2026-10-16: both blank) but reads
+ * them from the link. Spaces are %20, not +, which mail apps would show literally.
+ */
+internal fun feedbackMailto(email: FeedbackEmail): String {
+    fun encode(text: String) = java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+    return "mailto:$FEEDBACK_ADDRESS?subject=${encode(email.subject)}&body=${encode(email.body)}"
+}

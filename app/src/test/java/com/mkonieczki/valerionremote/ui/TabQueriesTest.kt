@@ -28,9 +28,14 @@ class TabQueriesTest {
         }
     }
 
+    // Send feedback's email gives the input, signal and picture mode; without polling them here they
+    // went stale while on Settings and the email said "unknown" (found on the Fold, 2026-10-16).
     @Test
-    fun `Settings polls only power - it shows no other live reading`() {
-        assertEquals(listOf(AwolCommands.POWER_QUERY), SettingsQueries)
+    fun `Settings polls power, then what the feedback email reports`() {
+        assertEquals(
+            listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.SIGNAL_INFO_QUERY, AwolCommands.PICTURE_MODE_QUERY),
+            SettingsQueries,
+        )
     }
 
     @Test

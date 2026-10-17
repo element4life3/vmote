@@ -48,10 +48,15 @@ import com.mkonieczki.valerionremote.ui.theme.VMotePalette
 // Row padding for the Connection and About boxes in the compact layout (default is 8dp).
 private val CompactRowPadding = 5.dp
 
-// Only power, like the first query on every other tab: it's how the banner notices standby and
-// how the About box knows the projector came on, to ask for its firmware. Nothing else here is
-// a live reading.
-internal val SettingsQueries = listOf(AwolCommands.POWER_QUERY)
+// Power first, like every other tab: it's how the banner notices standby and how the About box
+// knows the projector came on, to ask for its firmware. Then the readings Send feedback's email
+// reports (input, signal, picture mode), so they are fresh when it's tapped. All are queries only.
+internal val SettingsQueries = listOf(
+    AwolCommands.POWER_QUERY,
+    AwolCommands.INPUT_QUERY,
+    AwolCommands.SIGNAL_INFO_QUERY,
+    AwolCommands.PICTURE_MODE_QUERY,
+)
 
 @Composable
 fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
@@ -148,10 +153,9 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                             liveReadings = readings.takeIf { on },
                             learnedLists = learnedLists,
                         )
-                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$FEEDBACK_ADDRESS")).apply {
-                            putExtra(Intent.EXTRA_SUBJECT, email.subject)
-                            putExtra(Intent.EXTRA_TEXT, email.body)
-                        }
+                        // Subject and body ride in the link only (see feedbackMailto): extras as well could
+                        // show the text twice in a mail app that reads both.
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(feedbackMailto(email)))
                         if (!context.tryStart(intent)) {
                             viewModel.showNotice("No email app found. Write to $FEEDBACK_ADDRESS")
                         }

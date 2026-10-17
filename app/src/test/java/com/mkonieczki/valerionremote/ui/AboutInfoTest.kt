@@ -135,4 +135,30 @@ class AboutInfoTest {
         assertFalse(body.contains("00:1A:2B:3C:4D:5E"))
         assertFalse(body.contains("secret-ish"))
     }
+
+    // Gmail ignores EXTRA_SUBJECT/EXTRA_TEXT on ACTION_SENDTO (tested on the Fold, 2026-10-16: subject and body
+    // blank), but reads them from the mailto: URI itself (RFC 6068).
+    @Test
+    fun `the mailto link carries the subject and body, percent-encoded`() {
+        val uri = feedbackMailto(FeedbackEmail("VMote feedback", "\n\nLine 1 & more\nModes: Vivid, Theater (100%)?#"))
+        assertEquals(
+            "mailto:vmote.remote@gmail.com?subject=VMote%20feedback&body=%0A%0ALine%201%20%26%20more%0AModes%3A%20Vivid%2C%20Theater%20%28100%25%29%3F%23",
+            uri,
+        )
+    }
+
+    @Test
+    fun `the mailto link decodes back to the exact email`() {
+        val email = detailedEmail()
+        val uri = feedbackMailto(email)
+        val query = uri.substringAfter('?').split('&').associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('=').replace("+", "%2B"), "UTF-8") }
+        assertEquals(email.subject, query["subject"])
+        assertEquals(email.body, query["body"])
+        assertFalse(uri.contains('+'))
+        assertFalse(uri.contains(' '))
+    }
+
+    private fun detailedEmail() =
+        feedbackEmail("1.9", "samsung SM-F956B", "16", "VisionMaster Max", "V0000.01.00E.Q0718",
+            mapOf("INPT" to "32", "SINF" to "3840*2160p@24Hz 4 2 0 1 2", "PICT" to "HDR Theater"), lists)
 }
