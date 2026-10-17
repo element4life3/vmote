@@ -43,7 +43,8 @@ PICTURE AND ADVANCED
 
 STATUS AT A GLANCE
 • Input, signal resolution and frame rate
-• HDR format, color depth and color format
+• HDR format, color depth, color format and color primaries
+• Audio format, like Dolby Atmos, DTS:X or PCM
 • Picture mode, laser level, fan speed and temperatures
 
 MAKE IT YOURS
@@ -81,7 +82,8 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
 - Feature graphic: 1024 × 500 PNG (`graphics/vmote-feature-graphic.png`)
 - Phone screenshots (`graphics/screenshots/phone_*.png`, 1080 × 1920, in upload order): remote, picture,
   scenes (the editor), advanced, lens, status, themes (Settings in Midnight), find. Play allows 8; the Forest Remote
-  shot was dropped for Scenes in 1.8. Taken on a Pixel 9 Pro XL
+  shot was dropped for Scenes in 1.8. For 1.9 (2026-10-16) remote, scenes, status, tablet remote and tablet status were
+  recaptured (shorter SOUND key, Audio row, clean Wi-Fi icon) and pasted into the existing frames. Taken on a Pixel 9 Pro XL
   emulator against a fake projector playing HDR10 (Gamma Locked, tone mapping Low), and framed, since modern phones are
   taller than Play's 2:1 limit.
 - Tablet screenshots (`graphics/screenshots/tablet_*.png`, 1920 × 1080): unfolded Fold, framed 16:9 with
