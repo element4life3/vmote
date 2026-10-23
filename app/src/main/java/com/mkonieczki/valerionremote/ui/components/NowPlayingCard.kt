@@ -1,6 +1,5 @@
 package com.mkonieczki.valerionremote.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,8 +21,9 @@ private val BadgeShape = RoundedCornerShape(8.dp)
 
 /**
  * The Status tab's summary of what's playing, readable from across the room: big format name,
- * refresh rate and picture mode, then the audio format (filled) and picture details (outlined).
- * Idle (no signal, home screen) is the same panel without the accent outline.
+ * refresh rate and picture mode, then the audio format and picture details as outlined badges.
+ * The headline glows like the readings below it rather than white, which lit up a dark room
+ * (user, 2026-10-23). Idle (no signal, home screen) is the same panel without the accent outline.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -40,8 +41,11 @@ internal fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifie
     RecessedPanel(modifier = modifier.semantics(mergeDescendants = true) {}, label = "Now playing", highlighted = playing != null) {
         Text(
             headline,
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (playing != null) colors.onBackground else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                shadow = if (playing != null) Shadow(color = colors.accent.copy(alpha = 0.35f), blurRadius = 12f) else null,
+            ),
+            color = if (playing != null) colors.secondary else colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
         if (subtitle != null) {
@@ -58,27 +62,21 @@ internal fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifie
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.padding(top = 2.dp),
             ) {
-                playing.audio?.let { Badge(it, filled = true) }
-                playing.details.forEach { Badge(it, filled = false) }
+                (listOfNotNull(playing.audio) + playing.details).forEach { Badge(it) }
             }
         }
     }
 }
 
 @Composable
-private fun Badge(text: String, filled: Boolean) {
+private fun Badge(text: String) {
     val colors = VMote.colors
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        color = if (filled) colors.onSecondary else colors.secondary,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.secondary,
         modifier = Modifier
-            .then(
-                if (filled) Modifier.background(colors.secondary, BadgeShape)
-                else Modifier
-                    .background(colors.accent.copy(alpha = 0.12f), BadgeShape)
-                    .border(1.dp, colors.accent.copy(alpha = 0.4f), BadgeShape),
-            )
+            .border(1.dp, colors.accent.copy(alpha = 0.3f), BadgeShape)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
