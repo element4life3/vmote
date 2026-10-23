@@ -11,28 +11,37 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.components.*
+import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 
 // Pull-to-refresh runs one poll round; its replies arrive asynchronously with no "done" signal,
 // so the indicator shows for a fixed time.
 private const val REFRESH_INDICATOR_MS = 800L
 
-private val STATUS_LABELS = linkedMapOf(
-    "POWR" to "Power",
+// The readout, in two panels: what's coming in, and the projector itself.
+private val SIGNAL_LABELS = linkedMapOf(
     "INPT" to "Input",
     "SINF" to "Signal",
     // Not queries of their own: worked out from the same %3SINF reply as Signal.
     FORMAT_ROW to "Format",
     AUDIO_ROW to "Audio",
     "PICT" to "Picture mode",
+)
+private val PROJECTOR_LABELS = linkedMapOf(
+    "POWR" to "Power",
     "LASL" to "Laser",
     "FANS" to "Fan speed",
     "TEMP" to "Temperature",
     "LEDS" to "LED status",
 )
+private val STATUS_ROW_COUNT = SIGNAL_LABELS.size + PROJECTOR_LABELS.size
+
+// Between the Now playing card, the two panels and the footer.
+private val StatusSectionGap = 12.dp
 
 // POWR first: see RemoteScreen's queries.
 internal val StatusQueries = listOf(
@@ -51,6 +60,8 @@ internal val StatusQueries = listOf(
 fun LensStatusScreen(viewModel: ConnectionViewModel) {
     PollWhileVisible(viewModel, StatusQueries)
     val statusValues by viewModel.statusValues.collectAsState()
+    val availability by viewModel.availability.collectAsState()
+    val nowPlaying = nowPlaying(statusValues, availability)
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(isRefreshing) {
@@ -72,9 +83,9 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
         // must sit outside the scrollable content.
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             if (maxWidth >= WideLayoutMinWidth) {
-                WideLensStatusLayout(statusValues)
+                WideLensStatusLayout(statusValues, nowPlaying)
             } else {
-                CompactLensStatusLayout(statusValues, maxHeight)
+                CompactLensStatusLayout(statusValues, nowPlaying, maxHeight)
             }
         }
     }
@@ -83,10 +94,11 @@ fun LensStatusScreen(viewModel: ConnectionViewModel) {
 @Composable
 private fun CompactLensStatusLayout(
     statusValues: Map<String, String>,
+    nowPlaying: NowPlaying?,
     minHeight: Dp,
 ) {
     // The readout's rows tighten (statusRowPadding) so the tab fits the cover screen without
-    // scrolling, banner or not: measure the readout's unpadded height (its title included), then share
+    // scrolling, banner or not: measure the tab's unpadded height (card, titles and footer included), then share
     // out what's left. Converges in one step — the unpadded height doesn't depend on the padding
     // (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
     // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
@@ -100,11 +112,11 @@ private fun CompactLensStatusLayout(
     val outerPadding = 16.dp
     val rowPadding = statusRowPadding(
         availableDp = (minHeight - outerPadding * 2).value,
-        // Nothing else on the tab: the title sits inside the readout, so it's part of the measured
-        // height (a fixed-height row, unaffected by the padding) and counts as "natural".
+        // Everything on the tab is measured together: the card, the panels' titles and the footer
+        // don't depend on the row padding, so they count as "natural".
         otherContentDp = 0f,
         rowsNaturalDp = rowsNatural.value,
-        rowCount = STATUS_LABELS.size,
+        rowCount = STATUS_ROW_COUNT,
     ).dp
     Column(
         modifier = Modifier
@@ -116,32 +128,62 @@ private fun CompactLensStatusLayout(
     ) {
         StatusDisplay(
             statusValues,
+            nowPlaying,
             rowPadding = rowPadding,
             modifier = Modifier.onSizeChanged {
-                rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_LABELS.size, density.density).dp
+                rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_ROW_COUNT, density.density).dp
             },
         )
     }
 }
 
 @Composable
-private fun WideLensStatusLayout(statusValues: Map<String, String>) {
+private fun WideLensStatusLayout(statusValues: Map<String, String>, nowPlaying: NowPlaying?) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(WidePadding),
     ) {
-        StatusDisplay(statusValues, rowPadding = 14.dp)
+        // Unfolded there's room for the two panels side by side, so the card and both fit unscrolled.
+        StatusDisplay(statusValues, nowPlaying, rowPadding = 14.dp, sideBySide = true)
     }
 }
 
 @Composable
-private fun StatusDisplay(statusValues: Map<String, String>, rowPadding: Dp, modifier: Modifier = Modifier) {
-    DisplayRows(
-        STATUS_LABELS.map { (code, label) -> DisplayItem(label, statusValues.shown(code)) },
-        modifier = modifier,
+private fun StatusDisplay(
+    statusValues: Map<String, String>,
+    nowPlaying: NowPlaying?,
+    rowPadding: Dp,
+    modifier: Modifier = Modifier,
+    sideBySide: Boolean = false,
+) {
+    @Composable
+    fun Panel(labels: Map<String, String>, title: String, panelModifier: Modifier = Modifier) = DisplayRows(
+        labels.map { (code, label) -> DisplayItem(label, statusValues.shown(code)) },
+        modifier = panelModifier,
         rowPadding = rowPadding,
-        label = "Status",
+        label = title,
     )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StatusSectionGap)) {
+        if (nowPlaying != null) NowPlayingCard(nowPlaying)
+        if (sideBySide) {
+            // Same row count on both sides, so the panels come out the same height.
+            Row(horizontalArrangement = Arrangement.spacedBy(StatusSectionGap)) {
+                Panel(SIGNAL_LABELS, "Signal", Modifier.weight(1f))
+                Panel(PROJECTOR_LABELS, "Projector", Modifier.weight(1f))
+            }
+        } else {
+            Panel(SIGNAL_LABELS, "Signal")
+            Panel(PROJECTOR_LABELS, "Projector")
+        }
+        // The tab polls every few seconds while it's open; pull-to-refresh still works, unadvertised.
+        Text(
+            "Updates automatically every few seconds",
+            style = MaterialTheme.typography.labelMedium,
+            color = VMote.colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

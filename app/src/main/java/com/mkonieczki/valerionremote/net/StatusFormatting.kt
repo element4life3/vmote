@@ -68,7 +68,7 @@ private val COLOUR_PRIMARIES = mapOf("0" to "BT.709", "1" to "DCI-P3", "2" to "B
 private val AUDIO_FORMATS = mapOf(
     "0" to "PCM", "1" to "AAC", "2" to "HE-AAC", "3" to "Dolby Audio", "4" to "Dolby Atmos",
     "5" to "DTS", "6" to "DTS-HD", "7" to "DTS:X", "8" to "MP3", "9" to "FLAC", "10" to "WMA",
-    "11" to "MPEG", "12" to "Other", "13" to "Multi",
+    "11" to "MPEG", "12" to "Other", "13" to "Multiple tracks",
 )
 private const val DOLBY_VISION = "4"
 private const val YCBCR_422 = "1"
@@ -112,4 +112,51 @@ fun formatSignalAudio(raw: String): String? {
     val fields = raw.trim().split(Regex("\\s+"))
     if (fields.size < 6 || formatSignalInfo(raw) == "No signal") return null
     return AUDIO_FORMATS[fields[1]]
+}
+
+// Everyday names by picture height: 2160 is "4K" whether 3840 or 4096 wide.
+private val RESOLUTION_NAMES = mapOf(4320 to "8K", 2160 to "4K")
+private val LINE_COUNT_NAMES = setOf(1440, 1080, 720, 576, 480)
+
+/** e.g. 3840×2160 -> "4K", 1920×1080 interlaced -> "1080i"; anything unusual as "1366×768". */
+fun resolutionName(width: Int, height: Int, interlaced: Boolean): String {
+    RESOLUTION_NAMES[height]?.let { return it }
+    if (height in LINE_COUNT_NAMES) return "$height" + if (interlaced) "i" else "p"
+    return "$width×$height" + if (interlaced) "i" else ""
+}
+
+/**
+ * What's playing, in short, for the Status tab's Now playing card: [headline] like "4K HDR10",
+ * the [refreshRate], the [audio] format, and the picture [details] (depth and primaries).
+ */
+data class SignalSummary(
+    val headline: String,
+    val refreshRate: String,
+    val audio: String?,
+    val details: List<String>,
+)
+
+/**
+ * The Now playing card's summary of a %3SINF reply; null with nothing playing or a reply that
+ * isn't the documented shape (the Signal row still shows it as it came). The same rules as
+ * [formatSignalFormat]: Dolby Vision has no depth or primaries of its own, 4:2:2 always reports
+ * 8-bit, and codes not in AWOL's table are left out.
+ */
+fun signalSummary(raw: String): SignalSummary? {
+    val fields = raw.trim().split(Regex("\\s+"))
+    if (fields.size < 6 || formatSignalInfo(raw) == "No signal") return null
+    val match = VIDEO_FORMAT.matchEntire(fields[0]) ?: return null
+    val (width, height, scan, rate) = match.destructured
+    val (audio, depth, colourFormat, hdr, primaries) = fields.drop(1)
+    val resolution = resolutionName(width.toInt(), height.toInt(), interlaced = scan == "i")
+    val details = if (hdr == DOLBY_VISION) emptyList() else listOfNotNull(
+        COLOUR_DEPTHS[depth]?.takeIf { colourFormat != YCBCR_422 },
+        COLOUR_PRIMARIES[primaries],
+    )
+    return SignalSummary(
+        headline = listOfNotNull(resolution, HDR_FORMATS[hdr]).joinToString(" "),
+        refreshRate = "$rate Hz",
+        audio = AUDIO_FORMATS[audio],
+        details = details,
+    )
 }

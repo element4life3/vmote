@@ -2,12 +2,14 @@ package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.LASER_LUMINANCE_MAX
+import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.net.formatFanSpeeds
 import com.mkonieczki.valerionremote.net.formatSignalAudio
 import com.mkonieczki.valerionremote.net.formatSignalFormat
 import com.mkonieczki.valerionremote.net.formatSignalInfo
 import com.mkonieczki.valerionremote.net.formatTemperatures
 import com.mkonieczki.valerionremote.net.parameter
+import com.mkonieczki.valerionremote.net.signalSummary
 
 /** How a reading is worded on screen, by command name ("INPT" "31" -> "HDMI 1"). */
 internal fun friendlyValue(code: String, raw: String): String = when (code) {
@@ -46,3 +48,36 @@ internal fun Map<String, String>.shown(code: String): String =
         AUDIO_ROW -> this["SINF"]?.let(::formatSignalAudio) ?: NO_VALUE
         else -> this[code]?.let { friendlyValue(code, it) } ?: NO_VALUE
     }
+
+/** The Status tab's Now playing card: what's playing, or why nothing is. */
+internal sealed interface NowPlaying {
+    /** A picture is coming in: [headline] like "4K HDR10", [subtitle] like "24 Hz · HDR Theater". */
+    data class Playing(val headline: String, val subtitle: String, val audio: String?, val details: List<String>) : NowPlaying
+
+    /** On, but nothing is playing: "No signal", or the projector's own home screen. */
+    data class Idle(val headline: String, val subtitle: String?) : NowPlaying
+}
+
+/**
+ * The Now playing card for these readings, or null when it isn't shown: whenever the projector
+ * isn't On (the banner above the tabs says why), before the Signal reading arrives, or with a
+ * Signal reply that isn't the documented shape.
+ */
+internal fun nowPlaying(values: Map<String, String>, availability: ProjectorAvailability): NowPlaying? {
+    if (availability != ProjectorAvailability.On) return null
+    val signal = values["SINF"] ?: return null
+    signalSummary(signal)?.let { summary ->
+        val pictureMode = values.shown("PICT").takeIf { it != NO_VALUE }
+        return NowPlaying.Playing(
+            headline = summary.headline,
+            subtitle = listOfNotNull(summary.refreshRate, pictureMode).joinToString(" · "),
+            audio = summary.audio,
+            details = summary.details,
+        )
+    }
+    if (formatSignalInfo(signal) != "No signal") return null
+    val input = values.shown("INPT").takeIf { it != NO_VALUE }
+    // The projector reports no signal on its own home screen; that's not something to fix.
+    if (input == "Home") return NowPlaying.Idle("Home screen", null)
+    return NowPlaying.Idle("No signal", input?.let { "Nothing is coming in on $it" })
+}

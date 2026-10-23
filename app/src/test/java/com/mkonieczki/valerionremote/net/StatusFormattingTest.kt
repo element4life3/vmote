@@ -134,7 +134,7 @@ class StatusFormattingTest {
     fun `audio names every format in AWOL's table`() {
         val expected = listOf(
             "PCM", "AAC", "HE-AAC", "Dolby Audio", "Dolby Atmos", "DTS", "DTS-HD", "DTS:X",
-            "MP3", "FLAC", "WMA", "MPEG", "Other", "Multi",
+            "MP3", "FLAC", "WMA", "MPEG", "Other", "Multiple tracks",
         )
         expected.forEachIndexed { code, name ->
             assertEquals(name, formatSignalAudio("3840*2160p@24Hz $code 2 0 1 2"))
@@ -154,5 +154,61 @@ class StatusFormattingTest {
         assertNull(formatSignalAudio("3840*2160p@24Hz 14 2 0 1 2"))
         assertNull(formatSignalAudio("3840*2160p@24Hz"))
         assertNull(formatSignalAudio(""))
+    }
+
+    @Test
+    fun `resolutions get their everyday names`() {
+        assertEquals("4K", resolutionName(3840, 2160, interlaced = false))
+        assertEquals("4K", resolutionName(4096, 2160, interlaced = false))
+        assertEquals("1080p", resolutionName(1920, 1080, interlaced = false))
+        assertEquals("1080i", resolutionName(1920, 1080, interlaced = true))
+        assertEquals("720p", resolutionName(1280, 720, interlaced = false))
+        assertEquals("1440p", resolutionName(2560, 1440, interlaced = false))
+        assertEquals("576i", resolutionName(720, 576, interlaced = true))
+        assertEquals("480p", resolutionName(720, 480, interlaced = false))
+        // Anything else is shown as it is.
+        assertEquals("1366×768", resolutionName(1366, 768, interlaced = false))
+    }
+
+    @Test
+    fun `signal summary for an HDR10 movie`() {
+        val summary = signalSummary("3840*2160p@24Hz 4 2 0 1 2")!!
+        assertEquals("4K HDR10", summary.headline)
+        assertEquals("24 Hz", summary.refreshRate)
+        assertEquals("Dolby Atmos", summary.audio)
+        assertEquals(listOf("10-bit", "BT.2020"), summary.details)
+    }
+
+    @Test
+    fun `signal summary for everyday SDR`() {
+        val summary = signalSummary("1920*1080p@60Hz 0 1 0 0 0")!!
+        assertEquals("1080p SDR", summary.headline)
+        assertEquals("60 Hz", summary.refreshRate)
+        assertEquals("PCM", summary.audio)
+        assertEquals(listOf("8-bit", "BT.709"), summary.details)
+    }
+
+    @Test
+    fun `signal summary follows the Format row's rules`() {
+        // Dolby Vision: depth and primaries describe the carrier, so neither is shown.
+        assertEquals(emptyList<String>(), signalSummary("3840*2160p@24Hz 3 1 3 4 0")!!.details)
+        assertEquals("4K Dolby Vision", signalSummary("3840*2160p@24Hz 3 1 3 4 0")!!.headline)
+        // 4:2:2 always reports 8-bit, so the depth is left out.
+        assertEquals(listOf("BT.2020"), signalSummary("3840*2160p@24Hz 0 1 1 1 2")!!.details)
+        // Unknown or unavailable codes are left out, not guessed.
+        val unknown = signalSummary("3840*2160p@23.976Hz 255 9 0 7 255")!!
+        assertEquals("4K", unknown.headline)
+        assertEquals("23.976 Hz", unknown.refreshRate)
+        assertNull(unknown.audio)
+        assertEquals(emptyList<String>(), unknown.details)
+    }
+
+    @Test
+    fun `no signal summary when nothing is playing or the reply is odd`() {
+        assertNull(signalSummary("0*0p@0Hz 0 255 3 0 0"))
+        assertNull(signalSummary("255 255 255 255 255 255"))
+        assertNull(signalSummary("3840*2160p@24Hz"))
+        assertNull(signalSummary("weird 0 1 0 0 0"))
+        assertNull(signalSummary(""))
     }
 }
