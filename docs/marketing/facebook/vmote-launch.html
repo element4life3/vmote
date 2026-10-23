@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VMote launch image</title>
+<!-- Rendered to vmote-launch.png (1080x1350) with headless Chrome; see the commit that added it. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1350px; overflow: hidden; }
+  body {
+    position: relative; font-family: "Inter", sans-serif; color: #f3ede6;
+    background:
+      radial-gradient(60% 45% at 50% 66%, rgba(240,138,62,.30), transparent 70%),
+      radial-gradient(80% 50% at 50% 0%, #241c16, transparent 70%),
+      #120f0d;
+  }
+  .top { position: absolute; top: 76px; left: 0; right: 0; text-align: center; }
+  .brand { display: inline-flex; align-items: center; gap: 18px; }
+  .brand img { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .brand span { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 64px; letter-spacing: -1px; }
+  h1 { margin: 34px auto 0; max-width: 900px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 74px; line-height: 1.02; letter-spacing: -1.5px; text-wrap: balance; }
+  .sub { margin: 22px auto 0; font-size: 31px; color: #cfc4b8; }
+
+  .phones { position: absolute; left: 0; right: 0; top: 448px; height: 660px; }
+  .phones img { position: absolute; width: 262px; height: auto; border-radius: 34px; border: 3px solid #2e2620; box-shadow: 0 40px 80px rgba(0,0,0,.6); }
+  .phones .l { left: 150px; top: 62px; transform: rotate(-7deg); }
+  .phones .r { right: 150px; top: 62px; transform: rotate(7deg); }
+  .phones .c { left: 50%; top: 0; width: 292px; transform: translateX(-50%); z-index: 2; border-radius: 36px; }
+
+  .bottom { position: absolute; left: 0; right: 0; bottom: 56px; text-align: center; }
+  .pill { display: inline-flex; align-items: center; gap: 14px; background: #f08a3e; color: #1a120b; font-weight: 700; font-size: 34px; padding: 18px 34px; border-radius: 999px; box-shadow: 0 14px 40px rgba(240,138,62,.35); }
+  .pill svg { width: 34px; height: 34px; }
+  .perks { margin-top: 20px; font-size: 26px; color: #e2d7cb; }
+  .fine { margin-top: 14px; font-size: 19px; color: #8f8478; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><img src="../../play-store/graphics/vmote-play-icon-512.png" alt=""><span>VMote</span></div>
+    <h1>Your Valerion projector, in your pocket</h1>
+    <p class="sub">A Wi-Fi remote for Android phones, tablets and foldables</p>
+  </div>
+
+  <div class="phones">
+    <img class="l" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_picture.webp" alt="">
+    <img class="c" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_remote.webp" alt="">
+    <img class="r" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_scenes.webp" alt="">
+  </div>
+
+  <div class="bottom">
+    <div class="pill"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .6.7 1 1.2.7l15.9-9.2c.5-.3.5-1.1 0-1.4L5.2 2.1C4.7 1.8 4 2.2 4 2.8z"/></svg>Free for Android on Google Play</div>
+    <div class="perks">No ads  ·  No account  ·  Picture modes, Scenes, status and more</div>
+    <div class="fine">Independent app. Not made by Valerion or AWOL Vision.</div>
+  </div>
+</body>
+</html>

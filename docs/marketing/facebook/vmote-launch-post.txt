@@ -1,0 +1,19 @@
+VMote, a free Android app that turns your phone into a Wi-Fi remote for Valerion projectors, is now on Google Play!
+
+I built VMote because I wanted a better way to control my Visionmaster Max from my phone. After three weeks of beta testing, it's now available to everyone.
+
+What it does:
+• Turns your projector on from standby, switches inputs, and gives you a D-pad, volume and mute with big, easy-to-hit keys
+• Shows the picture modes for what's playing (SDR, HDR, HDR10+ or Dolby Vision) and switches them in one tap
+• Changes aspect ratio, laser brightness, color temperature, gamma and more without digging through menus
+• Scenes: one tap sets several picture settings at once, like a Movie night or Sports setup
+• Status tab: see the signal resolution, HDR format and audio format, like Dolby Atmos or DTS:X
+• Made for phones and tablets, with a special layout for foldables
+
+How it works: VMote talks to your projector through AWOL Link, the network control built into Valerion projectors. I've used every feature AWOL Link offers, so if a setting isn't in VMote, it's because AWOL Link doesn't give apps access to it yet. I've sent AWOL requests for more, and I'll add new settings as they become available.
+
+It's free, with no ads and no account. It runs on Android phones and tablets only (sorry, iPhone owners) and works over your home Wi-Fi.
+
+Get it here: https://play.google.com/store/apps/details?id=com.mkonieczki.vmote
+
+A big thank you to my beta testers, and to the AWOL Vision support team for answering my technical questions along the way. VMote is an independent app, not made or supported by Valerion or AWOL Vision, so please send any questions or ideas to me. You can use Send feedback in the app's Settings, or email vmote.remote@gmail.com.

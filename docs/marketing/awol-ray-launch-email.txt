@@ -1,0 +1,16 @@
+Subject: VMote is now live on Google Play
+
+Hi Ray,
+
+As promised, I wanted to let you know that VMote has passed Google's review and is now available to everyone on Google Play, free and with no ads:
+
+https://play.google.com/store/apps/details?id=com.mkonieczki.vmote
+
+Your team's help made a real difference. The signal code table you sent is what made the new Audio row on the Status tab possible, and your answers about TrueHD and MULTI are going into the next update, which will label MULTI as "Multiple tracks".
+
+I'm also sharing the launch with the "Valerion by AWOL Vision" Facebook group and the AVS Forum owners' thread. In those posts I explain that VMote uses AWOL Link and includes every feature it currently offers, so owners know that any setting they don't see isn't available through AWOL Link yet. I also make clear that VMote is an independent app, so questions about it come to me and not to your support team.
+
+Thanks again for all your help. If AWOL Link gains new commands in a future firmware update, I'd be glad to add them to VMote.
+
+Best regards,
+Michael
