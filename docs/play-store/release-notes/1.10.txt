@@ -1,0 +1,3 @@
+• Status tab: a new Now playing card shows what's on at a glance, like 4K HDR10 with Dolby Atmos, readable from across the room
+• The readings are now split into Signal and Projector panels. Unfolded, they sit side by side so everything fits on one screen
+• "Multi" in the Audio row is now "Multiple tracks": the movie has several audio tracks, like different languages
