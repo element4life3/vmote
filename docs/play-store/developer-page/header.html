@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Developer page header</title>
+<!-- Rendered at 2048x1152, device scale 2, to header.png/jpg (4096x2304) with headless Chrome.
+     Google crops the sides on phones, so the phones sit in the middle third and there is no text. -->
+<style>
+  html, body { margin: 0; width: 2048px; height: 1152px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(42% 60% at 50% 62%, rgba(240,138,62,.34), transparent 70%),
+      radial-gradient(70% 55% at 50% 0%, #2a1f17, transparent 75%),
+      #120f0d;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(240,138,62,.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,138,62,.09) 1px, transparent 1px);
+    background-size: 84px 84px; background-position: 40px 30px;
+    -webkit-mask-image: radial-gradient(70% 80% at 50% 45%, #000 25%, transparent 85%);
+  }
+  .phones { position: absolute; left: 50%; top: 150px; width: 900px; height: 900px; transform: translateX(-50%); }
+  .phones img { position: absolute; width: 330px; border-radius: 40px; border: 4px solid #2e2620; box-shadow: 0 50px 100px rgba(0,0,0,.6); }
+  .l { left: 20px;  top: 90px; transform: rotate(-8deg); }
+  .r { right: 20px; top: 90px; transform: rotate(8deg); }
+  .c { left: 50%; top: 0; width: 360px !important; transform: translateX(-50%); z-index: 2; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="phones">
+    <img class="l" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_picture.webp" alt="">
+    <img class="c" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_remote.webp" alt="">
+    <img class="r" src="/Users/michaelkonieczki/Documents/Claude_Projects/michaelkonieczki.com/assets/vmote/hero_scenes.webp" alt="">
+  </div>
+</body>
+</html>
