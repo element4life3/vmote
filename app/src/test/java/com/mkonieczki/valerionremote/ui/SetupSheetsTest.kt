@@ -61,7 +61,7 @@ class SetupSheetsTest {
         assertEquals("Point the camera at \"Device MAC address\" on the projector's Status page.", SCAN_BODY)
         assertEquals(
             "Which one is the Device MAC address?" to
-                "VMote found more than one address. Pick the one labelled Device MAC address, not the Bluetooth address.",
+                "VMote found more than one address. Pick the one labeled Device MAC address, not the Bluetooth address.",
             chooseMacCopy(),
         )
         assertEquals(

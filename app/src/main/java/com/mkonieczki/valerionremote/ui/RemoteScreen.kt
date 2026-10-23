@@ -35,6 +35,9 @@ import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -198,69 +201,125 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
     }
 }
 
-// Unfolded rocker height: 124dp, or with presets on, LEVEL's minimum (its middle holds the number
-// and label), so VOL, LEVEL and SOUND stay one height.
-internal fun wideRemoteRockerHeight(presets: Boolean): Dp =
-    if (presets) maxOf(124.dp, LevelRockerMinHeight) else 124.dp
+// The wide Remote's scalable parts: the D-pad (220dp at 1x; the rockers beside it are always
+// shorter, so it sets the pad row's height) and the round keys (52dp, never below the touch
+// target). Between the five groups there's always at least WideRemoteMinGap.
+private val WideRemoteDPad = ScaledHeight(full = 220f)
+private val WideRemoteNavKey = ScaledHeight(full = 52f, min = MinTouchTarget)
+internal const val WideRemoteMinGap = 14f
+private const val WideRemoteGapCount = 4
+
+/**
+ * The wide Remote's scale for [availableHeight] dp inside the padding, of which the display
+ * window, inputs and panels take [fixedHeight]: 1x whenever it fits (the Fold's inner screen,
+ * tablets), smaller on a short window, never below remoteScale's 0.75x (then the tab scrolls).
+ */
+internal fun wideRemoteScale(availableHeight: Float, fixedHeight: Float): Float = remoteScale(
+    availableHeight = availableHeight,
+    fixedHeight = fixedHeight + WideRemoteMinGap * WideRemoteGapCount,
+    parts = listOf(WideRemoteDPad, WideRemoteNavKey),
+)
+
+// Unfolded rocker height: 124dp at 1x, or with presets on, LEVEL's minimum (its middle holds the
+// number and label), so VOL, LEVEL and SOUND stay one height. Shrinks with the pad on a short
+// window (see wideRemoteScale), but never below a rocker's minimum.
+internal fun wideRemoteRockerHeight(presets: Boolean, scale: Float = 1f): Dp =
+    maxOf(124.dp * scale, if (presets) LevelRockerMinHeight else RockerMinHeight)
+
+// The wide Remote's five groups, top to bottom; only the pad row and the round keys scale.
+private enum class WideRemoteSlot { Display, Inputs, Pad, NavKeys, Panels }
 
 // Unfolded (see docs/superpowers/mockups/2026-09-23-unfolded-remote.html): a display window,
 // power + inputs, the pad between the two rockers, the round keys, then the picture-mode and
 // black-level panels that use the rest of the inner screen.
+//
+// Laid out by hand rather than as a Column: the pad and round keys scale to whatever height the
+// other three groups leave (wideRemoteScale), so a short wide window (a phone on its side, Mac.apk's
+// landscape window) shrinks them instead of running the round keys into the panels. The Fold's
+// inner screen and tablets have the room for 1x and look exactly as before.
 @Composable
 private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, minHeight: Dp, presets: Boolean) {
-    Column(
+    SubcomposeLayout(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            // Stretches the content (not just the viewport) to fill tall screens like the Fold's
-            // inner screen, so the groups spread out instead of leaving a dead band at the
-            // bottom; still scrolls normally when the content is taller than this.
-            .heightIn(min = minHeight)
             .padding(WidePadding),
-        // SpaceBetween, not SpaceEvenly: the display window starts on the same line as the other
-        // tabs' first panels and the rail's first tab (see WidePadding), and the spare height goes
-        // between the groups instead of above the window and below the panels.
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        DisplayCells(
-            listOf(
-                DisplayItem("Input", readings.shown("INPT"), weight = 0.8f),
-                DisplayItem("Signal", readings.shown("SINF"), weight = 1.5f),
-                // Picture is already on the picture-mode panel below.
-                DisplayItem("Motion", readings.shown("MOTN"), weight = 1.2f),
-                DisplayItem("Laser", readings.shown("LASL"), weight = 0.7f),
+    ) { constraints ->
+        val width = constraints.maxWidth
+        val loose = Constraints(maxWidth = width)
+        fun measure(slot: WideRemoteSlot, content: @Composable () -> Unit): Placeable =
+            subcompose(slot, content).single().measure(loose)
+
+        val display = measure(WideRemoteSlot.Display) {
+            DisplayCells(
+                listOf(
+                    DisplayItem("Input", readings.shown("INPT"), weight = 0.8f),
+                    DisplayItem("Signal", readings.shown("SINF"), weight = 1.5f),
+                    // Picture is already on the picture-mode panel below.
+                    DisplayItem("Motion", readings.shown("MOTN"), weight = 1.2f),
+                    DisplayItem("Laser", readings.shown("LASL"), weight = 0.7f),
+                )
             )
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PowerKey(viewModel)
-            InputRow(viewModel, readings, height = 40.dp, modifier = Modifier.weight(1f))
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val rockerHeight = wideRemoteRockerHeight(presets)
-            if (presets) {
-                // LEVEL takes VOL's place beside the D-pad; VOL sits one place further out, drawn
-                // outside this slot so the row's centering (and the D-pad and SOUND) stay put.
-                Box {
-                    VolumeLevelRocker(viewModel, readings, height = rockerHeight)
-                    Box(Modifier.offset(x = -(56.dp + 12.dp))) { VolumeRocker(viewModel, height = rockerHeight) }
-                }
-            } else {
-                VolumeRocker(viewModel, height = rockerHeight)
+        val inputs = measure(WideRemoteSlot.Inputs) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PowerKey(viewModel)
+                InputRow(viewModel, readings, height = 40.dp, modifier = Modifier.weight(1f))
             }
-            NavigationPad(viewModel, diameter = 220.dp)
-            SoundToggle(viewModel, readings, height = soundToggleHeight(rockerHeight))
         }
-        NavKeys(viewModel, size = 52.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PictureModePanel(viewModel, readings, modifier = Modifier.weight(1.75f))
-            RecessedPanel(modifier = Modifier.weight(1f), label = "Black level") {
-                KeyGrid(AwolCommands.ENHANCED_BLACK_LEVELS, columns = 2) { command, keyModifier ->
-                    TextKey(command.label, { viewModel.sendSetting(command) }, keyModifier, active = isActive(command, readings))
+        val panels = measure(WideRemoteSlot.Panels) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PictureModePanel(viewModel, readings, modifier = Modifier.weight(1.75f))
+                RecessedPanel(modifier = Modifier.weight(1f), label = "Black level") {
+                    KeyGrid(AwolCommands.ENHANCED_BLACK_LEVELS, columns = 2) { command, keyModifier ->
+                        TextKey(command.label, { viewModel.sendSetting(command) }, keyModifier, active = isActive(command, readings))
+                    }
                 }
+            }
+        }
+        // The height inside the padding: what the groups and the gaps between them share.
+        val available = (minHeight - WidePadding * 2).roundToPx()
+        val scale = wideRemoteScale(
+            availableHeight = available.toDp().value,
+            fixedHeight = (display.height + inputs.height + panels.height).toDp().value,
+        )
+        val pad = measure(WideRemoteSlot.Pad) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val rockerHeight = wideRemoteRockerHeight(presets, scale)
+                if (presets) {
+                    // LEVEL takes VOL's place beside the D-pad; VOL sits one place further out, drawn
+                    // outside this slot so the row's centering (and the D-pad and SOUND) stay put.
+                    Box {
+                        VolumeLevelRocker(viewModel, readings, height = rockerHeight)
+                        Box(Modifier.offset(x = -(56.dp + 12.dp))) { VolumeRocker(viewModel, height = rockerHeight) }
+                    }
+                } else {
+                    VolumeRocker(viewModel, height = rockerHeight)
+                }
+                NavigationPad(viewModel, diameter = WideRemoteDPad.at(scale).dp)
+                SoundToggle(viewModel, readings, height = soundToggleHeight(rockerHeight))
+            }
+        }
+        val navKeys = measure(WideRemoteSlot.NavKeys) {
+            NavKeys(viewModel, size = WideRemoteNavKey.at(scale).dp)
+        }
+        // The spare height goes between the groups (the display window starts on the same line as
+        // the other tabs' first panels and the rail's first tab; see WidePadding), never less than
+        // WideRemoteMinGap; when even the smallest keys don't fit, the tab scrolls.
+        val groups = listOf(display, inputs, pad, navKeys, panels)
+        val content = groups.sumOf { it.height }
+        val gaps = groups.size - 1
+        val height = maxOf(available, content + WideRemoteMinGap.dp.roundToPx() * gaps)
+        val gap = (height - content) / gaps
+        layout(width, height) {
+            var y = 0
+            groups.forEach { group ->
+                group.placeRelative(Alignment.CenterHorizontally.align(group.width, width, layoutDirection), y)
+                y += group.height + gap
             }
         }
     }

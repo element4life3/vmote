@@ -2,6 +2,7 @@ package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.components.LevelRockerMinHeight
+import com.mkonieczki.valerionremote.ui.components.RockerMinHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -175,6 +176,36 @@ class CompactLayoutFitTest {
     fun `unfolded, VOL matches the LEVEL rocker's height while presets are on`() {
         assertEquals(124f, wideRemoteRockerHeight(presets = false).value, 0.001f)
         assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true).value, 0.001f)
+    }
+
+    // The wide Remote's display window, inputs and panels take about 336dp; its padding is 40.
+    private val wideFixed = 336f
+
+    @Test
+    fun `unfolded with room to spare, the wide Remote stays at full size`() {
+        // The Fold's inner screen: about 1,000dp inside the padding.
+        assertEquals(1f, wideRemoteScale(availableHeight = 1000f, fixedHeight = wideFixed), 0.001f)
+    }
+
+    @Test
+    fun `a short wide window shrinks the pad and round keys to fit, gaps included`() {
+        // A wide window about 660dp tall: 620 inside the padding.
+        val scale = wideRemoteScale(availableHeight = 620f, fixedHeight = wideFixed)
+        assertTrue("scale $scale", scale < 1f && scale >= 0.75f)
+        val needed = wideFixed + WideRemoteMinGap * 4 + maxOf(220f * scale, 0f) + maxOf(52f * scale, 48f)
+        assertTrue("needs $needed dp", needed <= 620.5f)
+    }
+
+    @Test
+    fun `a phone on its side gets the smallest keys and scrolls`() {
+        assertEquals(0.75f, wideRemoteScale(availableHeight = 320f, fixedHeight = wideFixed), 0.001f)
+    }
+
+    @Test
+    fun `shrunk rockers stop at their minimum and stay shorter than the pad`() {
+        assertEquals(RockerMinHeight.value, wideRemoteRockerHeight(presets = false, scale = 0.75f).value, 0.001f)
+        assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true, scale = 0.75f).value, 0.001f)
+        assertTrue(LevelRockerMinHeight.value < 220f * 0.75f)
     }
 
     @Test

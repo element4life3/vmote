@@ -97,7 +97,7 @@ private const val SCANNED_NOTE = "Scanned. Check it matches, then save."
 /** Title and body when several addresses were read and none can be told apart. */
 fun chooseMacCopy(): Pair<String, String> =
     "Which one is the Device MAC address?" to
-        "VMote found more than one address. Pick the one labelled Device MAC address, not the Bluetooth address."
+        "VMote found more than one address. Pick the one labeled Device MAC address, not the Bluetooth address."
 
 /** The camera-refused message and its key: ask again while Android will, else its settings. */
 fun cameraBlockedCopy(canAsk: Boolean): Pair<String, String> =
