@@ -3,6 +3,7 @@ package com.mkonieczki.valerionremote.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,7 @@ private val SCENES_ENABLED_KEY = booleanPreferencesKey("scenes_enabled")
 private val SCENES_KEY = stringPreferencesKey("scenes")
 private val PICTURE_LISTS_KEY = stringPreferencesKey("picture_lists")
 private val VOLUME_KEYS_IN_BACKGROUND_KEY = booleanPreferencesKey("volume_keys_in_background")
+private val WHATS_NEW_SEEN_KEY = longPreferencesKey("whats_new_seen")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -135,6 +137,13 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun saveVolumeKeysInBackground(enabled: Boolean) {
         context.projectorDataStore.edit { it[VOLUME_KEYS_IN_BACKGROUND_KEY] = enabled }
+    }
+
+    // The app version the What's new sheet was last closed on (see WhatsNew.kt); null if never.
+    val savedWhatsNewSeen: Flow<Long?> = context.projectorDataStore.data.map { it[WHATS_NEW_SEEN_KEY] }
+
+    suspend fun saveWhatsNewSeen(versionCode: Long) {
+        context.projectorDataStore.edit { it[WHATS_NEW_SEEN_KEY] = versionCode }
     }
 
     val savedScenes: Flow<String?> = context.projectorDataStore.data.map { it[SCENES_KEY] }

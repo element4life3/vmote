@@ -2,6 +2,8 @@ package com.mkonieczki.valerionremote.ui
 
 import android.app.Application
 import android.os.SystemClock
+import android.content.pm.PackageManager
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
@@ -191,6 +193,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _scenesEnabled = MutableStateFlow(true)
     val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
     // Phone volume buttons → Also in the background (VolumeKeysService).
+    // What's new: the release to tell about (null once closed), and the Settings box Show me
+    // points at, until MainTabsScaffold has gone there and the highlight has had its moment.
+    private val _whatsNew = MutableStateFlow<WhatsNewRelease?>(null)
+    val whatsNew: StateFlow<WhatsNewRelease?> = _whatsNew.asStateFlow()
+    private val _settingsSpot = MutableStateFlow<SettingsSpot?>(null)
+    val settingsSpot: StateFlow<SettingsSpot?> = _settingsSpot.asStateFlow()
+
     private val _volumeKeysInBackground = MutableStateFlow(false)
     val volumeKeysInBackground: StateFlow<Boolean> = _volumeKeysInBackground.asStateFlow()
     private val _scenes = MutableStateFlow<List<Scene>>(emptyList())
@@ -366,6 +375,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
             _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(true) }.first()
             _volumeKeysInBackground.value = prefs.savedVolumeKeysInBackground.catch { emit(false) }.first()
+            _whatsNew.value = whatsNewForThisLaunch()
             _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
             _learnedPictureLists.value = decodeLearnedLists(prefs.savedPictureLists.catch { emit(null) }.first())
             _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())
@@ -980,6 +990,44 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             } catch (e: IOException) {
                 showMessage("Couldn't save the scenes setting")
             }
+        }
+    }
+
+    private suspend fun whatsNewForThisLaunch(): WhatsNewRelease? {
+        val app = getApplication<Application>()
+        val info = try {
+            app.packageManager.getPackageInfo(app.packageName, 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            return null
+        }
+        val version = PackageInfoCompat.getLongVersionCode(info)
+        // Installed and never updated: everything is new, so there's nothing to point out.
+        val fresh = info.firstInstallTime == info.lastUpdateTime
+        val lastSeen = prefs.savedWhatsNewSeen.catch { emit(null) }.first()
+        val release = whatsNewToShow(WhatsNewReleases, version, lastSeen, fresh)
+        // A fresh install starts as seen, so its first update with an entry is the one that shows.
+        if (release == null && lastSeen == null) saveWhatsNewSeen(version)
+        return release
+    }
+
+    /** Closes the What's new sheet for good; [showMe] also goes to that feature in Settings. */
+    fun closeWhatsNew(showMe: Boolean) {
+        val release = _whatsNew.value ?: return
+        _whatsNew.value = null
+        if (showMe) _settingsSpot.value = release.features.first().spot
+        viewModelScope.launch { saveWhatsNewSeen(release.versionCode) }
+    }
+
+    /** Settings has scrolled to and highlighted the Show me box. */
+    fun settingsSpotShown() {
+        _settingsSpot.value = null
+    }
+
+    private suspend fun saveWhatsNewSeen(version: Long) {
+        try {
+            prefs.saveWhatsNewSeen(version)
+        } catch (e: IOException) {
+            // Not saved: the sheet shows once more next time, which does no harm.
         }
     }
 

@@ -72,6 +72,16 @@ fun AppRoot(viewModel: ConnectionViewModel) {
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
     val code = codePrompt
     val mac = macPrompt
+    // What's new waits for the tabs (Show me goes to Settings) and for the setup sheets above.
+    val whatsNew by viewModel.whatsNew.collectAsState()
+    val release = whatsNew
+    if (release != null && code == null && mac == null && rootScreen(uiState) == RootScreen.Tabs) {
+        WhatsNewSheet(
+            release = release,
+            onDismiss = { viewModel.closeWhatsNew(showMe = false) },
+            onShowMe = { viewModel.closeWhatsNew(showMe = true) },
+        )
+    }
     when {
         code != null -> SecurityCodeSheet(
             prompt = code,

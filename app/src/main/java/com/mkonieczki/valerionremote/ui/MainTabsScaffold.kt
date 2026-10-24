@@ -30,6 +30,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -114,6 +115,11 @@ fun MainTabsScaffold(
     // Off while a hold-to-repeat key is held (see SwipeLock): a drifting finger mustn't swipe.
     val swipeLock = remember { SwipeLock() }
     val availability by viewModel.availability.collectAsState()
+    // What's new → Show me: to the Settings tab, where the box scrolls into view (SettingsScreen).
+    val settingsSpot by viewModel.settingsSpot.collectAsState()
+    LaunchedEffect(settingsSpot) {
+        if (settingsSpot != null) pagerState.animateScrollToPage(AppTab.Settings.page)
+    }
     // NavigationSuiteScope.() -> Unit (navigationSuiteItems) is a plain, non-@Composable
     // lambda — item() just registers metadata for later composition, so composable reads
     // like MaterialTheme.colorScheme must happen out here, in the @Composable body, and be

@@ -63,6 +63,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
     PollWhileVisible(viewModel, SettingsQueries)
     val theme by viewModel.appTheme.collectAsState()
     val selected = theme ?: AppTheme.Default
+    val settingsSpot by viewModel.settingsSpot.collectAsState()
     // Neither the theme nor the connection are projector commands: they work while it's off, so
     // nothing here dims (see ConnectionCard's own note).
     CompositionLocalProvider(LocalKeysDimmed provides false) {
@@ -77,7 +78,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
                         VolumePresetsPanel(viewModel)
-                        VolumeKeysPanel(viewModel)
+                        VolumeKeysPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                         ScenesSettingsPanel(viewModel)
                         AboutPanel(viewModel)
                     }
@@ -91,7 +92,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     ConnectionCard(viewModel, connectedIpAddress, rowPadding = CompactRowPadding)
                     ThemePanel(selected, viewModel::selectTheme, compact = true)
                     VolumePresetsPanel(viewModel)
-                    VolumeKeysPanel(viewModel)
+                    VolumeKeysPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                     ScenesSettingsPanel(viewModel)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
