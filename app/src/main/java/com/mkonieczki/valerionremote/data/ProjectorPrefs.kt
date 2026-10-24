@@ -22,6 +22,7 @@ private val VOLUME_PRESET_LEVELS_KEY = stringPreferencesKey("volume_preset_level
 private val SCENES_ENABLED_KEY = booleanPreferencesKey("scenes_enabled")
 private val SCENES_KEY = stringPreferencesKey("scenes")
 private val PICTURE_LISTS_KEY = stringPreferencesKey("picture_lists")
+private val VOLUME_KEYS_IN_BACKGROUND_KEY = booleanPreferencesKey("volume_keys_in_background")
 
 class ProjectorPrefs(private val context: Context) {
     val savedIpAddress: Flow<String?> = context.projectorDataStore.data.map { it[PROJECTOR_IP_KEY] }
@@ -126,6 +127,14 @@ class ProjectorPrefs(private val context: Context) {
 
     suspend fun saveScenesEnabled(enabled: Boolean) {
         context.projectorDataStore.edit { it[SCENES_ENABLED_KEY] = enabled }
+    }
+
+    // Phone volume buttons → Also in the background (VolumeKeysService): off unless switched on.
+    val savedVolumeKeysInBackground: Flow<Boolean> =
+        context.projectorDataStore.data.map { it[VOLUME_KEYS_IN_BACKGROUND_KEY] ?: false }
+
+    suspend fun saveVolumeKeysInBackground(enabled: Boolean) {
+        context.projectorDataStore.edit { it[VOLUME_KEYS_IN_BACKGROUND_KEY] = enabled }
     }
 
     val savedScenes: Flow<String?> = context.projectorDataStore.data.map { it[SCENES_KEY] }

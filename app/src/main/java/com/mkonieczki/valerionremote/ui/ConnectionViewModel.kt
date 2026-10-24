@@ -190,6 +190,9 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Scenes are on by default (user 2026-10-13), so start true: the card doesn't pop in after loading.
     private val _scenesEnabled = MutableStateFlow(true)
     val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
+    // Phone volume buttons → Also in the background (VolumeKeysService).
+    private val _volumeKeysInBackground = MutableStateFlow(false)
+    val volumeKeysInBackground: StateFlow<Boolean> = _volumeKeysInBackground.asStateFlow()
     private val _scenes = MutableStateFlow<List<Scene>>(emptyList())
     val scenes: StateFlow<List<Scene>> = _scenes.asStateFlow()
     private val _learnedPictureLists = MutableStateFlow<Map<PictureGroup, List<String>>>(emptyMap())
@@ -362,6 +365,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // Same corrupt-prefs fallback as the theme: unreadable means off, with the default levels.
             _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
             _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(true) }.first()
+            _volumeKeysInBackground.value = prefs.savedVolumeKeysInBackground.catch { emit(false) }.first()
             _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
             _learnedPictureLists.value = decodeLearnedLists(prefs.savedPictureLists.catch { emit(null) }.first())
             _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())
@@ -977,6 +981,26 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 showMessage("Couldn't save the scenes setting")
             }
         }
+    }
+
+    fun setVolumeKeysInBackground(enabled: Boolean) {
+        _volumeKeysInBackground.value = enabled
+        viewModelScope.launch {
+            try {
+                prefs.saveVolumeKeysInBackground(enabled)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the volume buttons setting")
+            }
+        }
+    }
+
+    /**
+     * Lets go of the projector when VMote leaves the screen while VolumeKeysService has the volume
+     * buttons: the service opens its own session, and the projector shouldn't have two. The next
+     * send (back on screen) opens a fresh one.
+     */
+    fun closeSessionForBackground() {
+        viewModelScope.launch { connection.closeCurrentSession() }
     }
 
     /** Adds [scene], or replaces the one called [original]. Already checked by sceneProblem. */

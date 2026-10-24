@@ -77,6 +77,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
                         VolumePresetsPanel(viewModel)
+                        VolumeKeysPanel(viewModel)
                         ScenesSettingsPanel(viewModel)
                         AboutPanel(viewModel)
                     }
@@ -90,6 +91,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     ConnectionCard(viewModel, connectedIpAddress, rowPadding = CompactRowPadding)
                     ThemePanel(selected, viewModel::selectTheme, compact = true)
                     VolumePresetsPanel(viewModel)
+                    VolumeKeysPanel(viewModel)
                     ScenesSettingsPanel(viewModel)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }

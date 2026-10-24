@@ -14,6 +14,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.mkonieczki.valerionremote.net.VolumeKeysAction
+import com.mkonieczki.valerionremote.net.volumeKeysAction
+import com.mkonieczki.valerionremote.ui.ConnectionUiState
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import com.mkonieczki.valerionremote.ui.AppRoot
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
 import com.mkonieczki.valerionremote.net.AwolCommands
@@ -48,6 +56,34 @@ class RemoteActivity : ComponentActivity() {
                 }
             }
         }
+        // Settings → Phone volume buttons → Also in the background. Decided only while VMote is on
+        // screen: Android doesn't let a background app start the service (VolumeKeysService
+        // stops itself once the projector is in standby).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    connectionViewModel.volumeKeysInBackground,
+                    connectionViewModel.uiState,
+                    connectionViewModel.availability,
+                    VolumeKeys.stoppedByUser,
+                ) { enabled, state, availability, stopped ->
+                    volumeKeysAction(enabled, state is ConnectionUiState.Connected, availability, stopped)
+                }.collect { action ->
+                    when (action) {
+                        VolumeKeysAction.Start -> if (!VolumeKeys.running.value) VolumeKeys.start(this@RemoteActivity)
+                        VolumeKeysAction.Stop -> if (VolumeKeys.running.value) VolumeKeys.stop(this@RemoteActivity)
+                        VolumeKeysAction.Leave -> Unit
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        VolumeKeys.appVisible.value = true
+        // Stop in the notification lasts until VMote is opened again.
+        VolumeKeys.stoppedByUser.value = false
     }
 
     // While VMote is open and the projector is on, the phone's volume buttons change the
@@ -83,6 +119,11 @@ class RemoteActivity : ComponentActivity() {
     // while they're in it can close the app on some launchers.
     override fun onStop() {
         super.onStop()
+        // A rotation or fold isn't leaving.
+        if (!isChangingConfigurations) {
+            VolumeKeys.appVisible.value = false
+            if (VolumeKeys.running.value) connectionViewModel.closeSessionForBackground()
+        }
         val theme = connectionViewModel.appTheme.value
         if (LauncherIcons.shouldSwapIcons(isChangingConfigurations, theme)) {
             LauncherIcons.apply(this, theme!!)
