@@ -3,6 +3,15 @@
 Play Console → Policy and programs → App content → Foreground service permissions.
 Needed since 1.12 (versionCode 14) added `FOREGROUND_SERVICE_CONNECTED_DEVICE` for VolumeKeysService.
 
+## What Play actually asked (2026-10-25)
+
+Reached from the release's preview error "You must let us know whether your app uses any Foreground Service
+permissions" → Go to declaration. The form only asked which task uses FOREGROUND_SERVICE_CONNECTED_DEVICE
+(ticked **Continuous data transfer to an external device**) and a video link (Drive, anyone with the link):
+https://drive.google.com/file/d/1gFwBHmK3ClfR4TE5QStKWvNEHoSvXXp8/view?usp=sharing
+
+The texts below weren't asked for; keep them in case review asks for a description.
+
 ## Type
 
 Connected device
