@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -46,9 +45,9 @@ import com.mkonieczki.valerionremote.ui.components.KeyTone
 import com.mkonieczki.valerionremote.ui.components.PanelLabel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
-import com.mkonieczki.valerionremote.ui.theme.LauncherIcons
 import com.mkonieczki.valerionremote.ui.theme.LocalAppTheme
 import com.mkonieczki.valerionremote.ui.theme.VMote
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -58,7 +57,7 @@ import kotlin.math.sin
 @Composable
 fun ProjectorGlyph(size: Dp, modifier: Modifier = Modifier, dimmed: Boolean = false) {
     Image(
-        painter = painterResource(LauncherIcons.foreground(LocalAppTheme.current)),
+        painter = LocalPlatformUi.current.appIcon(LocalAppTheme.current),
         contentDescription = null,
         modifier = modifier.size(size),
         alpha = if (dimmed) 0.6f else 1f,
@@ -373,7 +372,7 @@ fun RefreshIcon(tint: Color, modifier: Modifier = Modifier) {
             style = Stroke(width = width, cap = StrokeCap.Round)
         )
         // Arrowhead at the arc's end, pointing clockwise into the gap.
-        val end = Math.toRadians((startDeg + sweepDeg).toDouble())
+        val end = (startDeg + sweepDeg).toDouble() * (PI / 180.0)
         val tip = Offset(center.x + radius * cos(end).toFloat(), center.y + radius * sin(end).toFloat())
         val along = Offset(-sin(end).toFloat(), cos(end).toFloat())
         val outward = Offset(cos(end).toFloat(), sin(end).toFloat())

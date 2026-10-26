@@ -1,12 +1,12 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class SetupSheetsTest {
 
     @Test
-    fun `after first connecting, the MAC sheet explains it's a one-time step`() {
+    fun `after first connecting - the MAC sheet explains it's a one-time step`() {
         assertEquals(
             MacSheetCopy(
                 title = "Turn it on from VMote",
@@ -19,7 +19,7 @@ class SetupSheetsTest {
     }
 
     @Test
-    fun `from Power, the MAC sheet saves and turns it on`() {
+    fun `from Power - the MAC sheet saves and turns it on`() {
         assertEquals(
             MacSheetCopy(
                 title = "Add the MAC address to turn it on",
@@ -32,7 +32,7 @@ class SetupSheetsTest {
     }
 
     @Test
-    fun `from the Status tab, the MAC sheet is neutral`() {
+    fun `from the Status tab - the MAC sheet is neutral`() {
         assertEquals(
             MacSheetCopy(
                 title = "MAC address",
@@ -71,7 +71,7 @@ class SetupSheetsTest {
     }
 
     @Test
-    fun `camera refused - ask again while Android will, then send to settings`() {
+    fun `camera refused - ask again while Android will - then send to settings`() {
         val message = "VMote needs the camera to read the address. The picture never leaves your phone."
         assertEquals(message to "Allow camera", cameraBlockedCopy(canAsk = true))
         assertEquals(message to "Open settings", cameraBlockedCopy(canAsk = false))

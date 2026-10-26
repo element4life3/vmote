@@ -23,7 +23,7 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
 /** The line under the title while aspect ratio is locked (the tap says ASPECT_RATIO_LOCKED_MESSAGE). */
-internal const val ASPECT_RATIO_LOCKED_LINE = "Only works while watching an HDMI source."
+const val ASPECT_RATIO_LOCKED_LINE = "Only works while watching an HDMI source."
 
 /**
  * The Picture tab's Aspect ratio card: all ten ratios as keys, the current one lit and named in the
@@ -67,4 +67,4 @@ fun AspectRatioPanel(
 }
 
 /** The gap between option keys: the shared compact spacing folded, 10dp unfolded (as the old mode grids). */
-internal fun KeyGridSpacingFor(wide: Boolean): Dp = if (wide) 10.dp else KeyGridSpacing
+fun KeyGridSpacingFor(wide: Boolean): Dp = if (wide) 10.dp else KeyGridSpacing

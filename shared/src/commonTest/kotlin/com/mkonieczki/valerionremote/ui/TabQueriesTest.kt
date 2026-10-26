@@ -1,10 +1,10 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.AwolCommands
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TabQueriesTest {
     // Every tab, Settings included: a tab that doesn't read power never notices the projector
@@ -24,14 +24,14 @@ class TabQueriesTest {
     @Test
     fun `every tab polls power first`() {
         everyTabsQueries.forEach { (tab, queries) ->
-            assertEquals(tab, AwolCommands.POWER_QUERY, queries.first())
+            assertEquals(AwolCommands.POWER_QUERY, queries.first(), tab)
         }
     }
 
     // Send feedback's email gives the input, signal and picture mode; without polling them here they
     // went stale while on Settings and the email said "unknown" (found on the Fold, 2026-10-16).
     @Test
-    fun `Settings polls power, then what the feedback email reports`() {
+    fun `Settings polls power - then what the feedback email reports`() {
         assertEquals(
             listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.SIGNAL_INFO_QUERY, AwolCommands.PICTURE_MODE_QUERY),
             SettingsQueries,
@@ -64,7 +64,7 @@ class TabQueriesTest {
 
     // Color temperature moved from Advanced to Picture (2026-10-10): only the tab that shows it reads it.
     @Test
-    fun `color temperature is read on the Picture tab, not Advanced`() {
+    fun `color temperature is read on the Picture tab - not Advanced`() {
         assertTrue(AwolCommands.COLOR_TEMPERATURE_QUERY in PictureQueries)
         assertFalse(AwolCommands.COLOR_TEMPERATURE_QUERY in AdvancedQueries)
     }

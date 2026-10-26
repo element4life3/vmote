@@ -44,7 +44,7 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 import kotlinx.coroutines.delay
 
 // POWR first: see RemoteScreen's queries.
-internal val AdvancedQueries = listOf(
+val AdvancedQueries = listOf(
     AwolCommands.POWER_QUERY,
     // Early, so locked rows (Gamma, Tone mapping) show as soon as the tab opens (see AdvancedLocks.kt).
     AwolCommands.SIGNAL_INFO_QUERY,
@@ -97,12 +97,12 @@ private fun advancedGroupKeyRows(): Int {
     return eblRows + motionRows + gammaRows + maxOf(toneMappingRows, lensRows)
 }
 
-internal val AdvancedCompactKeyRows: Int = advancedGroupKeyRows()
+val AdvancedCompactKeyRows: Int = advancedGroupKeyRows()
 
 // SpaceEvenly between the five stacked children (luminance + four groups) contributes nothing (see
 // PictureScreen.kt's note on the same arrangement): it only ever adds slack when there's room to
 // spare, never demands any, so assuming otherwise would under-shrink the keys.
-internal val AdvancedCompactFixedHeight: Float = (
+val AdvancedCompactFixedHeight: Float = (
     AdvancedCompactOuterPadding * 2 +
         // The luminance panel doesn't scale with keyHeight at all: count its whole height as fixed.
         LabelledPanelChrome + LevelStepperHeight +

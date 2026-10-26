@@ -1,13 +1,13 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class RootScreenTest {
 
     @Test
-    fun `while the saved address is still being read, nothing but the background shows`() {
+    fun `while the saved address is still being read - nothing but the background shows`() {
         // Showing the Find screen until then flashed it on every relaunch.
         assertEquals(RootScreen.Blank, rootScreen(ConnectionUiState.Starting))
     }
@@ -26,7 +26,7 @@ class RootScreenTest {
             ConnectionUiState.Found(found),
             ConnectionUiState.NothingFound,
         )) {
-            assertEquals("for $state", RootScreen.Discovery, rootScreen(state))
+            assertEquals(RootScreen.Discovery, rootScreen(state), "for $state")
         }
     }
 }

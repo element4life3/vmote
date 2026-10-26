@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  * `collectAsState`), so a plain remembered field is enough to remember the last value across those
  * recompositions.
  */
-internal class MutableRef<T>(var value: T)
+class MutableRef<T>(var value: T)
 
 /**
  * The banner's total height, including the margin above/below it — for CompactLayoutFitTest to
@@ -68,23 +68,23 @@ internal class MutableRef<T>(var value: T)
  * of banner, so 88dp with the margin — identical for Off, Waking and Couldn't wake projector, with and
  * without a button.
  */
-internal const val BannerHeight = 88f
+const val BannerHeight = 88f
 
 // The tabs are pages of a pager, in tab-bar order: AppTab.entries is the one source of that order.
-internal val TabPageCount = AppTab.entries.size
+val TabPageCount = AppTab.entries.size
 
 /** The pager page [this] tab sits on. */
-internal val AppTab.page: Int get() = ordinal
+val AppTab.page: Int get() = ordinal
 
 /** The tab on [page]; a page past either end is the end tab (the pager doesn't wrap around). */
-internal fun tabAt(page: Int): AppTab = AppTab.entries[page.coerceIn(0, TabPageCount - 1)]
+fun tabAt(page: Int): AppTab = AppTab.entries[page.coerceIn(0, TabPageCount - 1)]
 
 /**
  * Whether [page] polls the projector: only the page the pager has settled on. While a swipe is
  * under way the next page is already composed and partly on screen, but the settled page keeps
  * polling until the pager comes to rest on another — so two tabs never poll at once.
  */
-internal fun pagePolls(page: Int, settledPage: Int): Boolean = page == settledPage
+fun pagePolls(page: Int, settledPage: Int): Boolean = page == settledPage
 
 @Composable
 fun MainTabsScaffold(

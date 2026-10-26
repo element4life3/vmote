@@ -44,7 +44,7 @@ private val STATUS_ROW_COUNT = SIGNAL_LABELS.size + PROJECTOR_LABELS.size
 private val StatusSectionGap = 12.dp
 
 // POWR first: see RemoteScreen's queries.
-internal val StatusQueries = listOf(
+val StatusQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,

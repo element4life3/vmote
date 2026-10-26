@@ -1,9 +1,9 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class TabPagesTest {
     @Test
@@ -18,7 +18,7 @@ class TabPagesTest {
     }
 
     @Test
-    fun `a page out of range is clamped to the nearest end, no wrap-around`() {
+    fun `a page out of range is clamped to the nearest end - no wrap-around`() {
         assertEquals(AppTab.Remote, tabAt(-1))
         assertEquals(AppTab.Settings, tabAt(TabPageCount))
     }

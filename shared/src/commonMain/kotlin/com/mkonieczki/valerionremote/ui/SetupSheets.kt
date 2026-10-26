@@ -1,16 +1,5 @@
 package com.mkonieczki.valerionremote.ui
 
-import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -29,7 +18,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -37,8 +25,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mkonieczki.valerionremote.net.CodeProblem
 import com.mkonieczki.valerionremote.net.MacReading
@@ -115,7 +101,7 @@ fun MacAddressSheet(
     onRemove: (() -> Unit)?,
 ) {
     val copy = macSheetCopy(reason)
-    val context = LocalContext.current
+    val platform = LocalPlatformUi.current
     val keyboard = LocalSoftwareKeyboardController.current
     var input by rememberSaveable { mutableStateOf(currentMac.orEmpty()) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -123,24 +109,15 @@ fun MacAddressSheet(
     var mode by rememberSaveable(stateSaver = MacSheetModeSaver) { mutableStateOf<MacSheetMode>(MacSheetMode.Form()) }
     val valid = WakeOnLan.normalizeMac(input) != null
     val save = { if (!onSave(input)) invalid = true }
-    val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    val cameraGranted = {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    // After a refusal the phone says whether it would still show its dialog; once it won't,
+    // only the app's settings page can grant it.
+    val camera = platform.rememberCameraAccess { granted, canAskAgain ->
+        mode = if (granted) MacSheetMode.Scanning else MacSheetMode.CameraBlocked(canAskAgain)
     }
-    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        mode = if (granted) {
-            MacSheetMode.Scanning
-        } else {
-            // After a refusal Android says whether it would still show its dialog; once it won't,
-            // only the app's settings page can grant it.
-            val canAsk = context.findActivity()
-                ?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.CAMERA) } == true
-            MacSheetMode.CameraBlocked(canAsk)
-        }
-    }
+    val hasCamera = camera.available
     val startScan = {
         keyboard?.hide()
-        if (cameraGranted()) mode = MacSheetMode.Scanning else requestCamera.launch(Manifest.permission.CAMERA)
+        if (camera.granted()) mode = MacSheetMode.Scanning else camera.request()
     }
     val backToForm = { mode = MacSheetMode.Form() }
 
@@ -151,7 +128,7 @@ fun MacAddressSheet(
     ) {
         // Inside the sheet: it has its own window, so a handler outside never sees back. Back
         // leaves a scan view for the form rather than closing the whole sheet.
-        BackHandler(enabled = mode !is MacSheetMode.Form, onBack = backToForm)
+        platform.BackHandler(enabled = mode !is MacSheetMode.Form, onBack = backToForm)
         when (val m = mode) {
             is MacSheetMode.Form -> {
                 SheetHeading(copy.title, copy.body)
@@ -206,7 +183,7 @@ fun MacAddressSheet(
             is MacSheetMode.CameraBlocked -> {
                 // Granted in the system settings meanwhile: straight on to scanning.
                 LifecycleResumeEffect(Unit) {
-                    if (cameraGranted()) mode = MacSheetMode.Scanning
+                    if (camera.granted()) mode = MacSheetMode.Scanning
                     onPauseOrDispose { }
                 }
                 val (message, keyLabel) = cameraBlockedCopy(m.canAsk)
@@ -215,14 +192,7 @@ fun MacAddressSheet(
                     message = message,
                     keyLabel = keyLabel,
                     onKey = {
-                        if (m.canAsk) {
-                            requestCamera.launch(Manifest.permission.CAMERA)
-                        } else {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
+                        if (m.canAsk) camera.request() else camera.openSettings()
                     },
                     onTypeInstead = backToForm,
                 )
@@ -264,7 +234,7 @@ private fun ColumnScope.ScanView(
             .clip(RoundedCornerShape(18.dp))
             .background(Color.Black),
     ) {
-        MacScanCamera(
+        LocalPlatformUi.current.MacScanCamera(
             onLines = { lines ->
                 if (!active) return@MacScanCamera
                 val reading = readMac(lines)
@@ -382,12 +352,6 @@ private fun WideKey(label: String, onClick: () -> Unit, icon: ImageVector? = nul
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 /**
  * The code sheet's line under its title. Opened from the Status tab ([fromSettings]) the projector
  * may well have no code, so it mustn't claim one.
@@ -458,7 +422,7 @@ fun SecurityCodeSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SetupSheet(
+fun SetupSheet(
     onDismiss: () -> Unit,
     // The scan views grow the sheet to (nearly) the full screen, for the biggest camera picture.
     fillHeight: Boolean = false,
@@ -505,7 +469,7 @@ internal fun SetupSheet(
 }
 
 @Composable
-internal fun SheetHeading(title: String, body: String) {
+fun SheetHeading(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -546,12 +510,12 @@ private fun WhereToFind(heading: String, path: String, note: String? = null) {
 }
 
 @Composable
-internal fun ErrorText(text: String) {
+fun ErrorText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
-internal fun SheetKeys(
+fun SheetKeys(
     dismissLabel: String,
     onDismiss: () -> Unit,
     confirmLabel: String,

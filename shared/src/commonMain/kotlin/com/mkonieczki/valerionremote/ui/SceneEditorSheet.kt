@@ -1,6 +1,5 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -66,14 +65,14 @@ private val SETTING_OPTIONS: Map<String, List<AwolCommand>> = mapOf(
     "MOTN" to AwolCommands.MOTION_ENHANCEMENTS,
 )
 
-internal fun settingValueLabel(key: String, value: String?): String = when {
+fun settingValueLabel(key: String, value: String?): String = when {
     value == null -> DONT_CHANGE
     key == "LASL" -> value
     key == "ASPR" -> aspectRatioName(value) ?: value
     else -> SETTING_OPTIONS[key]?.firstOrNull { it.parameter == value }?.label ?: value
 }
 
-internal fun modeValueLabel(value: String?): String = value?.let(::pictureModeLabel) ?: DONT_CHANGE
+fun modeValueLabel(value: String?): String = value?.let(::pictureModeLabel) ?: DONT_CHANGE
 
 @Composable
 fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: () -> Unit) {
@@ -107,7 +106,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     }
 
     SetupSheet(onDismiss = ::tryClose, fillHeight = true, dismissOnBack = false, swipeToDismiss = false) {
-      BackHandler { if (discardThen != null) discardThen = null else tryClose() }
+      LocalPlatformUi.current.BackHandler(enabled = true) { if (discardThen != null) discardThen = null else tryClose() }
       // Nothing here sends a command, and scenes are made ahead of time: keys stay lit when the projector is off.
       CompositionLocalProvider(LocalKeysDimmed provides false) {
         Column(

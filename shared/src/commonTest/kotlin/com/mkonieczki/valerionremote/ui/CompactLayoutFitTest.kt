@@ -3,9 +3,10 @@ package com.mkonieczki.valerionremote.ui
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.components.LevelRockerMinHeight
 import com.mkonieczki.valerionremote.ui.components.RockerMinHeight
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 // Pins each compact tab's real sizing constants (not stand-in numbers) to the fits/scrolls outcome
 // at the three reference phone sizes from .superpowers/sdd/bigger-keys/design.md. If a panel's
@@ -42,7 +43,7 @@ class CompactLayoutFitTest {
         // + mode card 40 chrome + 18 source + 8 + 2x8 grid gaps + 8 + 18 game line = 108
         // + color temperature card 40 chrome
         // + aspect card 40 chrome + 18 locked line + 8 + 8 grid gap + 8 + 16 label + 8 = 106
-        assertEquals(342f, PictureCompactFixedHeight, 0.001f)
+        assertEquals(PictureCompactFixedHeight, 0.001f, 342f)
     }
 
     // The user asked for Motion enhancement's key and label size (2026-10-10): on the Fold's cover
@@ -51,9 +52,9 @@ class CompactLayoutFitTest {
     fun `picture's keys match Advanced's on the Fold's cover screen`() {
         val picture = optionKeyHeight(foldCover.available, PictureCompactFixedHeight, PictureCompactKeyRows)
         val advanced = optionKeyHeight(foldCover.available, AdvancedCompactFixedHeight, AdvancedCompactKeyRows)
-        assertEquals(advanced, picture, 0.001f)
-        assertEquals(52f, picture, 0.001f)
-        assertEquals(16f, optionKeyLabelSize(picture), 0.001f)
+        assertEquals(picture, 0.001f, advanced)
+        assertEquals(picture, 0.001f, 52f)
+        assertEquals(optionKeyLabelSize(picture), 0.001f, 16f)
     }
 
     @Test
@@ -65,10 +66,10 @@ class CompactLayoutFitTest {
     // With color temperature added, the tallest case (8 HDR modes, aspect ratio locked) needs
     // 342 + 7x48 = 678dp; a 360x780 phone has 624. Accepted (1.7 before this scrolled 72dp there).
     @Test
-    fun `picture's tallest case scrolls a little on a typical phone, which is accepted`() {
+    fun `picture's tallest case scrolls a little on a typical phone - which is accepted`() {
         assertFalse(optionTabFits(typical, PictureCompactFixedHeight, PictureCompactKeyRows))
         val needed = optionContentHeight(PictureCompactFixedHeight, PictureCompactKeyRows, 48f)
-        assertEquals(54f, needed - typical.available, 0.001f)
+        assertEquals(needed - typical.available, 0.001f, 54f)
     }
 
     // 360x640 leaves 484dp: it scrolls, with the scroll fade as before. Accepted.
@@ -84,12 +85,12 @@ class CompactLayoutFitTest {
     fun `the empty scenes card adds no scroll on the cover screen`() {
         assertEquals(1, pictureScenesKeyRows(0))
         val keyHeight = optionKeyHeight(foldCover.available, pictureCompactFixedHeight(0), pictureCompactKeyRows(0))
-        assertEquals(50f, keyHeight, 0.001f)
+        assertEquals(keyHeight, 0.001f, 50f)
         assertTrue(optionContentHeight(pictureCompactFixedHeight(0), pictureCompactKeyRows(0), keyHeight) <= foldCover.available)
     }
 
     @Test
-    fun `one row of scenes fits the cover screen, two rows scroll`() {
+    fun `one row of scenes fits the cover screen - two rows scroll`() {
         assertEquals(1, pictureScenesKeyRows(2))
         assertEquals(2, pictureScenesKeyRows(3))
         assertTrue(optionTabFits(foldCover, pictureCompactFixedHeight(2), pictureCompactKeyRows(2)))
@@ -98,7 +99,7 @@ class CompactLayoutFitTest {
 
     @Test
     fun `scenes off changes nothing`() {
-        assertEquals(PictureCompactFixedHeight, pictureCompactFixedHeight(null), 0.001f)
+        assertEquals(pictureCompactFixedHeight(null), 0.001f, PictureCompactFixedHeight)
         assertEquals(PictureCompactKeyRows, pictureCompactKeyRows(null))
     }
 
@@ -110,7 +111,7 @@ class CompactLayoutFitTest {
         // 16dp outer padding x2, the luminance panel (40dp chrome + 48dp stepper), four labelled
         // panels at 40dp each (color temperature moved to Picture), and Motion enhancement's one
         // extra 8dp grid row.
-        assertEquals(288f, AdvancedCompactFixedHeight, 0.001f)
+        assertEquals(AdvancedCompactFixedHeight, 0.001f, 288f)
     }
 
     @Test
@@ -138,12 +139,12 @@ class CompactLayoutFitTest {
 
     @Test
     fun `remote is full size on a large phone`() {
-        assertEquals(1f, remoteCompactScale(large.available, large.width), 0.001f)
+        assertEquals(remoteCompactScale(large.available, large.width), 0.001f, 1f)
     }
 
     @Test
     fun `remote reaches its 075x floor on a small phone`() {
-        assertEquals(0.75f, remoteCompactScale(small.available, small.width), 0.001f)
+        assertEquals(remoteCompactScale(small.available, small.width), 0.001f, 0.75f)
     }
 
     @Test
@@ -151,7 +152,7 @@ class CompactLayoutFitTest {
         listOf(large, typical, small).forEach { phone ->
             val scale = remoteCompactScale(phone.available, phone.width)
             val needed = remoteCompactMinHeight(scale, phone.width)
-            assertTrue("${phone.name}: needs $needed dp, has ${phone.available}", needed <= phone.available)
+            assertTrue(needed <= phone.available, "${phone.name}: needs $needed dp, has ${phone.available}")
         }
     }
 
@@ -168,49 +169,49 @@ class CompactLayoutFitTest {
         listOf(large, typical).forEach { phone ->
             val scale = remoteCompactScale(phone.available, phone.width, withLevel = true)
             val needed = remoteCompactMinHeight(scale, phone.width, withLevel = true)
-            assertTrue("${phone.name}: needs $needed dp, has ${phone.available}", needed <= phone.available)
+            assertTrue(needed <= phone.available, "${phone.name}: needs $needed dp, has ${phone.available}")
         }
     }
 
     @Test
-    fun `unfolded, VOL matches the LEVEL rocker's height while presets are on`() {
-        assertEquals(124f, wideRemoteRockerHeight(presets = false).value, 0.001f)
-        assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true).value, 0.001f)
+    fun `unfolded - VOL matches the LEVEL rocker's height while presets are on`() {
+        assertEquals(wideRemoteRockerHeight(presets = false).value, 0.001f, 124f)
+        assertEquals(wideRemoteRockerHeight(presets = true).value, 0.001f, LevelRockerMinHeight.value)
     }
 
     // The wide Remote's display window, inputs and panels take about 336dp; its padding is 40.
     private val wideFixed = 336f
 
     @Test
-    fun `unfolded with room to spare, the wide Remote stays at full size`() {
+    fun `unfolded with room to spare - the wide Remote stays at full size`() {
         // The Fold's inner screen: about 1,000dp inside the padding.
-        assertEquals(1f, wideRemoteScale(availableHeight = 1000f, fixedHeight = wideFixed), 0.001f)
+        assertEquals(wideRemoteScale(availableHeight = 1000f, fixedHeight = wideFixed), 0.001f, 1f)
     }
 
     @Test
-    fun `a short wide window shrinks the pad and round keys to fit, gaps included`() {
+    fun `a short wide window shrinks the pad and round keys to fit - gaps included`() {
         // A wide window about 660dp tall: 620 inside the padding.
         val scale = wideRemoteScale(availableHeight = 620f, fixedHeight = wideFixed)
-        assertTrue("scale $scale", scale < 1f && scale >= 0.75f)
+        assertTrue(scale < 1f && scale >= 0.75f, "scale $scale")
         val needed = wideFixed + WideRemoteMinGap * 4 + maxOf(220f * scale, 0f) + maxOf(52f * scale, 48f)
-        assertTrue("needs $needed dp", needed <= 620.5f)
+        assertTrue(needed <= 620.5f, "needs $needed dp")
     }
 
     @Test
     fun `a phone on its side gets the smallest keys and scrolls`() {
-        assertEquals(0.75f, wideRemoteScale(availableHeight = 320f, fixedHeight = wideFixed), 0.001f)
+        assertEquals(wideRemoteScale(availableHeight = 320f, fixedHeight = wideFixed), 0.001f, 0.75f)
     }
 
     @Test
     fun `shrunk rockers stop at their minimum and stay shorter than the pad`() {
-        assertEquals(RockerMinHeight.value, wideRemoteRockerHeight(presets = false, scale = 0.75f).value, 0.001f)
-        assertEquals(LevelRockerMinHeight.value, wideRemoteRockerHeight(presets = true, scale = 0.75f).value, 0.001f)
+        assertEquals(wideRemoteRockerHeight(presets = false, scale = 0.75f).value, 0.001f, RockerMinHeight.value)
+        assertEquals(wideRemoteRockerHeight(presets = true, scale = 0.75f).value, 0.001f, LevelRockerMinHeight.value)
         assertTrue(LevelRockerMinHeight.value < 220f * 0.75f)
     }
 
     @Test
     fun `SOUND is a little shorter than the rockers beside it`() {
-        assertEquals(135f, soundToggleHeight(160.dp).value, 0.001f)
+        assertEquals(soundToggleHeight(160.dp).value, 0.001f, 135f)
         for (rocker in listOf(124.dp, LevelRockerMinHeight, 160.dp)) {
             assertTrue(soundToggleHeight(rocker) < rocker)
         }
@@ -228,7 +229,7 @@ class CompactLayoutFitTest {
         val available = large.availableUnderBanner()
         val scale = remoteCompactScale(available, large.width)
         val needed = remoteCompactMinHeight(scale, large.width)
-        assertTrue("needs $needed dp, has $available", needed <= available)
+        assertTrue(needed <= available, "needs $needed dp, has $available")
     }
 
     @Test
@@ -236,7 +237,7 @@ class CompactLayoutFitTest {
         val available = typical.availableUnderBanner()
         val scale = remoteCompactScale(available, typical.width)
         val needed = remoteCompactMinHeight(scale, typical.width)
-        assertTrue("needs $needed dp, has $available", needed <= available)
+        assertTrue(needed <= available, "needs $needed dp, has $available")
     }
 
     // Documents an accepted trade-off (controller ruling, projector-off part 2): on the smallest
@@ -244,15 +245,12 @@ class CompactLayoutFitTest {
     // fits even at its 0.75x floor and has to scroll — accepted because every key but Power is
     // inactive (dimmed, shows the "turn it on" snackbar) exactly when the banner is up.
     @Test
-    fun `remote may scroll on a small phone while the banner is up, which is accepted`() {
+    fun `remote may scroll on a small phone while the banner is up - which is accepted`() {
         val available = small.availableUnderBanner()
         val scale = remoteCompactScale(available, small.width)
         val needed = remoteCompactMinHeight(scale, small.width)
-        assertFalse("expected this phone to need scrolling under the banner", needed <= available)
+        assertFalse(needed <= available, "expected this phone to need scrolling under the banner")
     }
-
-    private fun assertFalse(condition: Boolean) = org.junit.Assert.assertFalse(condition)
-    private fun assertFalse(message: String, condition: Boolean) = org.junit.Assert.assertFalse(message, condition)
 
     private companion object {
         const val SystemAndTabBarChrome = 156f

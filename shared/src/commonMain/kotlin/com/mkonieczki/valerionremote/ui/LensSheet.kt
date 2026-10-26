@@ -43,7 +43,7 @@ val LensPanelSaver: Saver<LensPanelState?, Any> = Saver(
     },
 )
 
-internal val LensMode.icon: ImageVector
+val LensMode.icon: ImageVector
     get() = when (this) {
         LensMode.Shift -> KeyIcons.LensShift
         LensMode.Zoom -> KeyIcons.Zoom

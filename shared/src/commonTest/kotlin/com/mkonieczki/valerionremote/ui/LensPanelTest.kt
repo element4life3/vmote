@@ -1,11 +1,11 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.AwolCommands
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LensPanelTest {
 
@@ -33,7 +33,7 @@ class LensPanelTest {
     }
 
     @Test
-    fun `switching into zoom starts on size, not position`() {
+    fun `switching into zoom starts on size - not position`() {
         val step = LensPanelState(LensMode.Zoom, zoomPosition = true).switchTo(LensMode.Shift).state!!.switchTo(LensMode.Zoom)
         assertEquals(LensPanelState(LensMode.Zoom, zoomPosition = false), step.state)
     }
@@ -83,8 +83,8 @@ class LensPanelTest {
         val states = listOf(LensPanelState(LensMode.Shift), LensPanelState(LensMode.Zoom),
             LensPanelState(LensMode.Zoom, zoomPosition = true), LensPanelState(LensMode.Focus))
         for (state in states) {
-            assertTrue(state.toString(), state.title.isNotBlank())
-            assertTrue(state.toString(), state.instruction.isNotBlank())
+            assertTrue(state.title.isNotBlank(), state.toString())
+            assertTrue(state.instruction.isNotBlank(), state.toString())
         }
         // Size and position read differently, so the swap is visible.
         assertTrue(LensPanelState(LensMode.Zoom).instruction != LensPanelState(LensMode.Zoom, zoomPosition = true).instruction)
@@ -94,7 +94,7 @@ class LensPanelTest {
     fun `both zoom modes carry a note on how to reset - AWOL Link can't send the hold`() {
         for (position in listOf(false, true)) {
             val note = LensPanelState(LensMode.Zoom, zoomPosition = position).note
-            assertTrue(note.toString(), note != null && "hold OK on the projector's remote" in note)
+            assertTrue(note != null && "hold OK on the projector's remote" in note, note.toString())
         }
         assertNull(LensPanelState(LensMode.Shift).note)
         assertNull(LensPanelState(LensMode.Focus).note)
@@ -103,7 +103,7 @@ class LensPanelTest {
     @Test
     fun `models without a shiftable lens get zoom and focus only`() {
         listOf("VisionMaster Plus", "VisionMaster Plus2", "VisionMaster Pro", "VisionMaster Pro2").forEach { model ->
-            assertEquals(model, listOf(LensMode.Zoom, LensMode.Focus), lensModesFor(model))
+            assertEquals(listOf(LensMode.Zoom, LensMode.Focus), lensModesFor(model), model)
         }
     }
 

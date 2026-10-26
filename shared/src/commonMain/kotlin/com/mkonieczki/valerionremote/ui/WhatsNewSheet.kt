@@ -8,10 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mkonieczki.valerionremote.R
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
@@ -28,7 +26,7 @@ fun WhatsNewSheet(release: WhatsNewRelease, onDismiss: () -> Unit, onShowMe: () 
                         Modifier.size(40.dp).clip(CircleShape).background(colors.accent.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(painterResource(feature.icon.drawable), contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
+                        Icon(LocalPlatformUi.current.whatsNewIcon(feature.icon), contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(feature.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -46,8 +44,3 @@ fun WhatsNewSheet(release: WhatsNewRelease, onDismiss: () -> Unit, onShowMe: () 
         )
     }
 }
-
-private val WhatsNewIcon.drawable: Int
-    get() = when (this) {
-        WhatsNewIcon.VolumeKeys -> R.drawable.ic_volume_keys
-    }

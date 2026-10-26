@@ -50,8 +50,8 @@ import com.mkonieczki.valerionremote.ui.components.*
 // POWR first on every tab: it's how the app notices standby (see projectorAvailability), and
 // the first query of a round decides whether the projector answered at all.
 // Folded, only the input keys and the Sound key light up, so only those are read (besides power).
-internal val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.MUTE_QUERY)
-internal val UnfoldedRemoteQueries = listOf(
+val FoldedRemoteQueries = listOf(AwolCommands.POWER_QUERY, AwolCommands.INPUT_QUERY, AwolCommands.MUTE_QUERY)
+val UnfoldedRemoteQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
@@ -64,8 +64,8 @@ internal val UnfoldedRemoteQueries = listOf(
     AwolCommands.MUTE_QUERY,
 )
 // With volume presets on, the volume is read too, for the LEVEL rocker's number (last: least urgent).
-internal val FoldedRemoteQueriesWithVolume = FoldedRemoteQueries + AwolCommands.VOLUME_QUERY
-internal val UnfoldedRemoteQueriesWithVolume = UnfoldedRemoteQueries + AwolCommands.VOLUME_QUERY
+val FoldedRemoteQueriesWithVolume = FoldedRemoteQueries + AwolCommands.VOLUME_QUERY
+val UnfoldedRemoteQueriesWithVolume = UnfoldedRemoteQueries + AwolCommands.VOLUME_QUERY
 
 // "Home Screen", not "Home": the round Home key below is the remote's HOME button, and two
 // identically-labelled keys doing different things on one screen is a trap.
@@ -102,10 +102,10 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
 private val RemoteHorizontalPadding = 18.dp
 private val RemoteVerticalPadding = 12.dp
 private val RemotePowerSize = ScaledHeight(full = 68f)
-internal val RemoteInputHeight = ScaledHeight(full = 52f, min = MinTouchTarget)
+val RemoteInputHeight = ScaledHeight(full = 52f, min = MinTouchTarget)
 private const val RemoteFullDPadDiameter = 250f
 private const val RemoteFullDPadWidthFraction = 0.72f
-internal val RemoteNavKeySize = ScaledHeight(full = 62f, min = MinTouchTarget)
+val RemoteNavKeySize = ScaledHeight(full = 62f, min = MinTouchTarget)
 private const val RemoteFullRockerWidth = 76f
 private val RemoteRockerHeight = ScaledHeight(full = 160f, min = RockerMinHeight.value)
 private val RemoteRockerHeightWithLevel = ScaledHeight(full = 160f, min = LevelRockerMinHeight.value)
@@ -127,25 +127,25 @@ private fun remoteParts(maxWidth: Float, withLevel: Boolean): List<ScaledHeight>
         if (withLevel) RemoteRockerHeightWithLevel else RemoteRockerHeight)
 
 /** The compact Remote's scale for [availableHeight] x [maxWidth] dp, leaving the nominal group gaps free. */
-internal fun remoteCompactScale(availableHeight: Float, maxWidth: Float, withLevel: Boolean = false): Float = remoteScale(
+fun remoteCompactScale(availableHeight: Float, maxWidth: Float, withLevel: Boolean = false): Float = remoteScale(
     availableHeight = availableHeight,
     fixedHeight = RemoteVerticalPadding.value * 2 + RemoteGroupSpacing.value * (RemoteGroupCount - 1),
     parts = remoteParts(maxWidth, withLevel),
 )
 
 /** What the compact Remote's Column actually needs at [scale]: padding plus every group, no gaps (SpaceEvenly). */
-internal fun remoteCompactMinHeight(scale: Float, maxWidth: Float, withLevel: Boolean = false): Float =
+fun remoteCompactMinHeight(scale: Float, maxWidth: Float, withLevel: Boolean = false): Float =
     stackHeight(scale, fixedHeight = RemoteVerticalPadding.value * 2, parts = remoteParts(maxWidth, withLevel))
 
 // SOUND is one on/off key, not a rocker: drawn a little shorter than the rockers beside it
 // (135 of 160 dp, picked from mockups 2026-10-16) and centred on them.
-internal const val SoundToggleHeightFraction = 135f / 160f
+const val SoundToggleHeightFraction = 135f / 160f
 
 /** SOUND's height beside rockers [rockerHeight] tall. */
-internal fun soundToggleHeight(rockerHeight: Dp): Dp = rockerHeight * SoundToggleHeightFraction
+fun soundToggleHeight(rockerHeight: Dp): Dp = rockerHeight * SoundToggleHeightFraction
 
 /** The bottom row's rocker height at [scale]; with LEVEL showing, never below its minimum. */
-internal fun remoteRockerHeight(scale: Float, withLevel: Boolean): Float =
+fun remoteRockerHeight(scale: Float, withLevel: Boolean): Float =
     (if (withLevel) RemoteRockerHeightWithLevel else RemoteRockerHeight).at(scale)
 
 @Composable
@@ -206,7 +206,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
 // target). Between the five groups there's always at least WideRemoteMinGap.
 private val WideRemoteDPad = ScaledHeight(full = 220f)
 private val WideRemoteNavKey = ScaledHeight(full = 52f, min = MinTouchTarget)
-internal const val WideRemoteMinGap = 14f
+const val WideRemoteMinGap = 14f
 private const val WideRemoteGapCount = 4
 
 /**
@@ -214,7 +214,7 @@ private const val WideRemoteGapCount = 4
  * window, inputs and panels take [fixedHeight]: 1x whenever it fits (the Fold's inner screen,
  * tablets), smaller on a short window, never below remoteScale's 0.75x (then the tab scrolls).
  */
-internal fun wideRemoteScale(availableHeight: Float, fixedHeight: Float): Float = remoteScale(
+fun wideRemoteScale(availableHeight: Float, fixedHeight: Float): Float = remoteScale(
     availableHeight = availableHeight,
     fixedHeight = fixedHeight + WideRemoteMinGap * WideRemoteGapCount,
     parts = listOf(WideRemoteDPad, WideRemoteNavKey),
@@ -223,7 +223,7 @@ internal fun wideRemoteScale(availableHeight: Float, fixedHeight: Float): Float 
 // Unfolded rocker height: 124dp at 1x, or with presets on, LEVEL's minimum (its middle holds the
 // number and label), so VOL, LEVEL and SOUND stay one height. Shrinks with the pad on a short
 // window (see wideRemoteScale), but never below a rocker's minimum.
-internal fun wideRemoteRockerHeight(presets: Boolean, scale: Float = 1f): Dp =
+fun wideRemoteRockerHeight(presets: Boolean, scale: Float = 1f): Dp =
     maxOf(124.dp * scale, if (presets) LevelRockerMinHeight else RockerMinHeight)
 
 // The wide Remote's five groups, top to bottom; only the pad row and the round keys scale.
@@ -370,7 +370,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     val colors = VMote.colors
     val availability by viewModel.availability.collectAsState()
     val mode = powerKeyMode(availability)
-    val pulsing = powerKeyPulses(availability) && animationsEnabled()
+    val pulsing = powerKeyPulses(availability) && LocalPlatformUi.current.animationsEnabled()
     val phase: State<Float> = if (pulsing) {
         rememberInfiniteTransition(label = "powerPulse").animateFloat(
             initialValue = 0f,
@@ -392,6 +392,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val swipeLock = LocalSwipeLock.current
+    val tapTimeoutMs = LocalPlatformUi.current.tapTimeoutMs
     // Purely visual, and purely draw-phase: drawBehind and graphicsLayer{} both defer reading
     // `phase` and `holdProgress` to the draw phase instead of the composable body, so the 60fps
     // animations never trigger recomposition. Neither affects the key's measured size either, so
@@ -430,7 +431,7 @@ private fun PowerKey(viewModel: ConnectionViewModel, size: Dp = 56.dp) {
                                 // cancel the hold. A quick flick that starts here is still a swipe.
                                 // Let go however the gesture ends, including the key being disposed.
                                 val lockSwipe = scope.launch {
-                                    delay(android.view.ViewConfiguration.getTapTimeout().toLong())
+                                    delay(tapTimeoutMs)
                                     swipeLock.hold(holdFired)
                                 }
                                 try {

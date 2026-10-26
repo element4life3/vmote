@@ -52,7 +52,7 @@ import com.mkonieczki.valerionremote.ui.components.TextKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
 // POWR first: see RemoteScreen's queries.
-internal val PictureQueries = listOf(
+val PictureQueries = listOf(
     AwolCommands.POWER_QUERY,
     // With SINF, what decides whether aspect ratio is locked (see aspectRatioLocked). Before PICL, so
     // a game sighting pairs the list with this round's input.
@@ -81,14 +81,14 @@ private const val PictureRatioRows = 3 // two rows of ratios, one anamorphic row
 private const val PictureColorTempColumns = 4
 
 /** Key rows in the tallest compact content: the longest mode list, color temperature and the aspect card. */
-internal const val PictureCompactKeyRows = PictureMaxModeRows + PictureColorTempRows + PictureRatioRows
+const val PictureCompactKeyRows = PictureMaxModeRows + PictureColorTempRows + PictureRatioRows
 
 /**
  * Everything in the tallest compact content but the keys themselves: padding, the hint, the
  * mode card (with its source and game lines), the color temperature card and a locked aspect
  * card, with their gaps.
  */
-internal val PictureCompactFixedHeight: Float = run {
+val PictureCompactFixedHeight: Float = run {
     val gap = PanelContentGap.value
     val modeCard = LabelledPanelChrome.value + PictureLineHeight + gap +
         (PictureMaxModeRows - 1) * KeyGridSpacing.value + gap + PictureLineHeight
@@ -103,11 +103,11 @@ internal val PictureCompactFixedHeight: Float = run {
 // title line holds the Edit key (ScenesHeaderHeight).
 private const val PictureScenesColumns = 3
 
-internal fun pictureScenesKeyRows(sceneCount: Int): Int =
+fun pictureScenesKeyRows(sceneCount: Int): Int =
     (sceneCount + 1 + PictureScenesColumns - 1) / PictureScenesColumns
 
 /** [PictureCompactFixedHeight] plus the Scenes card's chrome; [sceneCount] null while Scenes is off. */
-internal fun pictureCompactFixedHeight(sceneCount: Int?): Float {
+fun pictureCompactFixedHeight(sceneCount: Int?): Float {
     if (sceneCount == null) return PictureCompactFixedHeight
     val rows = pictureScenesKeyRows(sceneCount)
     val title = if (sceneCount == 0) PanelLabelHeight.value else ScenesHeaderHeight.value
@@ -115,11 +115,11 @@ internal fun pictureCompactFixedHeight(sceneCount: Int?): Float {
     return PictureCompactFixedHeight + PictureGap.value + card
 }
 
-internal fun pictureCompactKeyRows(sceneCount: Int?): Int =
+fun pictureCompactKeyRows(sceneCount: Int?): Int =
     PictureCompactKeyRows + (sceneCount?.let(::pictureScenesKeyRows) ?: 0)
 
 /** What the editor sheet is open on: an existing scene, or null for a new one. */
-internal data class SceneEdit(val scene: Scene?)
+data class SceneEdit(val scene: Scene?)
 
 @Composable
 fun PictureScreen(viewModel: ConnectionViewModel) {

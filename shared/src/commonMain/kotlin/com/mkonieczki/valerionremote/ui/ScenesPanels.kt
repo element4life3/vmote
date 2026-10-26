@@ -43,7 +43,7 @@ import com.mkonieczki.valerionremote.ui.theme.VMote
 private const val SCENES_NOTE = "Buttons on the Picture tab that change several settings in one tap, like a Sports or Movie night setup."
 
 /** The Scenes card's title line with scenes: "SCENES" and a small "Edit" key at the right. */
-internal val ScenesHeaderHeight = 32.dp
+val ScenesHeaderHeight = 32.dp
 
 // The Picture tab's last card (spec "The Scenes card", mockup 1). One key per scene in the order
 // made, then a dashed "+ New" key; with no scenes yet, just the title and that one key (user

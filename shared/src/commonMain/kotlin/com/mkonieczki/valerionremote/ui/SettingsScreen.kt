@@ -1,12 +1,5 @@
 package com.mkonieczki.valerionremote.ui
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.net.Uri
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -27,9 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,7 +42,7 @@ private val CompactRowPadding = 5.dp
 // Power first, like every other tab: it's how the banner notices standby and how the About box
 // knows the projector came on, to ask for its firmware. Then the readings Send feedback's email
 // reports (input, signal, picture mode), so they are fresh when it's tapped. All are queries only.
-internal val SettingsQueries = listOf(
+val SettingsQueries = listOf(
     AwolCommands.POWER_QUERY,
     AwolCommands.INPUT_QUERY,
     AwolCommands.SIGNAL_INFO_QUERY,
@@ -78,7 +69,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
                         VolumePresetsPanel(viewModel)
-                        VolumeKeysPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
+                        LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                         ScenesSettingsPanel(viewModel)
                         AboutPanel(viewModel)
                     }
@@ -92,7 +83,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     ConnectionCard(viewModel, connectedIpAddress, rowPadding = CompactRowPadding)
                     ThemePanel(selected, viewModel::selectTheme, compact = true)
                     VolumePresetsPanel(viewModel)
-                    VolumeKeysPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
+                    LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                     ScenesSettingsPanel(viewModel)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
@@ -103,7 +94,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
 
 @Composable
 private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
-    val context = LocalContext.current
+    val platform = LocalPlatformUi.current
     val colors = VMote.colors
     val clipboard = LocalClipboard.current
     val haptics = LocalHapticFeedback.current
@@ -118,7 +109,8 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     // mid-swipe): the firmware doesn't change, so it is not polled. Off or unreachable, the
     // remembered reading from earlier still shows.
     LaunchedEffect(on) { if (on) viewModel.queryFirmware() }
-    val version = remember(context) { versionText(appVersionName(context), isDebuggable(context)) }
+    val about = platform.aboutThisPhone()
+    val version = remember(about) { versionText(about.versionName, about.debug) }
 
     RecessedPanel(label = "About") {
         DisplayRows(
@@ -131,9 +123,9 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                     onLongPress = firmwareCopyText(firmware)?.let { text ->
                         {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Projector firmware", text))) }
+                            scope.launch { clipboard.setClipEntry(platform.clipEntry("Projector firmware", text)) }
                             // Android 13+ shows its own "copied" pop-up; older versions show nothing.
-                            if (Build.VERSION.SDK_INT < 33) viewModel.showNotice("Copied")
+                            if (!platform.confirmsCopies) viewModel.showNotice("Copied")
                         }
                     },
                     longPressLabel = "Copy firmware version",
@@ -149,8 +141,8 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                     {
                         val email = feedbackEmail(
                             version = version,
-                            phone = "${Build.MANUFACTURER} ${Build.MODEL}",
-                            androidRelease = Build.VERSION.RELEASE,
+                            phone = about.phone,
+                            androidRelease = about.systemRelease,
                             projectorModel = model,
                             firmware = firmware?.let(::firmwareText)?.takeIf { it != NO_VALUE },
                             liveReadings = readings.takeIf { on },
@@ -158,8 +150,7 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                         )
                         // Subject and body ride in the link only (see feedbackMailto): extras as well could
                         // show the text twice in a mail app that reads both.
-                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(feedbackMailto(email)))
-                        if (!context.tryStart(intent)) {
+                        if (!platform.sendEmail(feedbackMailto(email))) {
                             viewModel.showNotice("No email app found. Write to $FEEDBACK_ADDRESS")
                         }
                     },
@@ -169,7 +160,7 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                 TextKey(
                     "Privacy policy",
                     {
-                        if (!context.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))) {
+                        if (!platform.openWebPage(PRIVACY_POLICY_URL)) {
                             viewModel.showNotice("No browser found")
                         }
                     },
@@ -184,24 +175,6 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
             color = colors.onSurfaceVariant,
         )
     }
-}
-
-// The installed app's own versionName, so it can't drift from build.gradle.kts.
-private fun appVersionName(context: Context): String? = try {
-    context.packageManager.getPackageInfo(context.packageName, 0).versionName
-} catch (e: Exception) {
-    null
-}
-
-private fun isDebuggable(context: Context): Boolean =
-    context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-
-/** False when nothing on the phone handles [intent]. */
-private fun Context.tryStart(intent: Intent): Boolean = try {
-    startActivity(intent)
-    true
-} catch (e: ActivityNotFoundException) {
-    false
 }
 
 @Composable
