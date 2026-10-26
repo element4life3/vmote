@@ -174,7 +174,12 @@ class ProjectorConnection(
             socket.connect(address, CONNECT_TIMEOUT_MS)
             socket.soTimeout = GREETING_TIMEOUT_MS
             val input = BufferedInputStream(socket.getInputStream())
-            val greeting = readLine(input) ?: throw IOException("Projector closed the connection")
+            val greeting = try {
+                readLine(input)
+            } catch (e: SocketTimeoutException) {
+                // Let in but not greeted: another device holds the projector's one session.
+                throw ProjectorBusyException()
+            } ?: throw IOException("Projector closed the connection")
             when (val parsed = parseGreeting(greeting)) {
                 Greeting.Open -> Unit
                 is Greeting.Challenge -> signIn(socket, input, parsed.random)

@@ -21,7 +21,9 @@ enum class ProjectorAvailability {
     /** The projector wants its AWOL Link security code and VMote has none. */
     CodeNeeded,
     /** The projector rejected the security code VMote has. */
-    CodeWrong;
+    CodeWrong,
+    /** The projector is there but another device or app holds its one session (ProjectorBusyException). */
+    Busy;
 
     /** Whether a key press (other than Power On) should be held back instead of sent. */
     val blocksPresses: Boolean
@@ -86,8 +88,10 @@ enum class SendOutcome {
     CODE_NEEDED,
     /** It answered and rejected VMote's code. */
     CODE_WRONG,
-    /** Nothing answered at all (no connection, no greeting). */
+    /** Nothing answered at all (no connection, or one the projector hung up on). */
     NOTHING_ANSWERED,
+    /** Let in but never greeted: another device holds the projector's session. */
+    BUSY,
 }
 
 /**
@@ -98,7 +102,8 @@ enum class SendOutcome {
  * of waking it. If it still wants one when it's back, the next send says so again.
  */
 fun codeProblemAfterSend(previous: CodeProblem?, outcome: SendOutcome): CodeProblem? = when (outcome) {
-    SendOutcome.GOT_THROUGH, SendOutcome.NOTHING_ANSWERED -> null
+    // Busy: it never got as far as asking for a code.
+    SendOutcome.GOT_THROUGH, SendOutcome.NOTHING_ANSWERED, SendOutcome.BUSY -> null
     SendOutcome.CODE_NEEDED -> CodeProblem.NEEDED
     SendOutcome.CODE_WRONG -> CodeProblem.WRONG
 }
@@ -107,10 +112,12 @@ fun codeProblemAfterSend(previous: CodeProblem?, outcome: SendOutcome): CodeProb
  * The projector's availability from: whether the phone is on a local network, how the last poll
  * round went, the latest still-fresh POWR reading (null if none), Power On's progress ([wake],
  * null if not pressed since connecting), the time now ([nowMs], same clock as the press), and
- * whether the projector answered but wants or rejected a security code ([code]).
+ * whether the projector answered but wants or rejected a security code ([code]), and whether the
+ * latest send found it [busy] with another device.
  *
  * No network wins. A security code problem wins over everything but no network: the projector is
- * answering, so it is neither off nor unreachable. After Power On, a power reading of 1 is On
+ * answering, so it is neither off nor unreachable. Busy comes next, for the same reason: it let
+ * the connection in, so it's on and at this address, whatever a wake or the polls made of it. After Power On, a power reading of 1 is On
  * straight away; otherwise it's Waking for [WAKE_DISPLAY_WINDOW_MS] after the press, and for as
  * long as the sending still runs, whatever it did (standby replies are expected while it warms
  * up, and a slow projector can wake after the sends gave up). Only then WakeFailed, which stays
@@ -124,6 +131,7 @@ fun projectorAvailability(
     wake: Wake?,
     nowMs: Long,
     code: CodeProblem? = null,
+    busy: Boolean = false,
 ): ProjectorAvailability {
     if (!onLocalNetwork) return ProjectorAvailability.NoNetwork
     when (code) {
@@ -131,6 +139,7 @@ fun projectorAvailability(
         CodeProblem.WRONG -> return ProjectorAvailability.CodeWrong
         null -> Unit
     }
+    if (busy) return ProjectorAvailability.Busy
     val reportsNotOn = power in POWER_NOT_ON
     val answeredOn = lastPoll != PollOutcome.FAILED &&
         (lastPoll == PollOutcome.SUCCEEDED || power != null) && !reportsNotOn

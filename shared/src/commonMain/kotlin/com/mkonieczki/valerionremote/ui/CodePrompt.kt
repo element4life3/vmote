@@ -15,14 +15,15 @@ data class CodePrompt(val problem: CodeProblem, val checking: Boolean = false)
  *   otherwise left alone — e.g. opened from the Status tab to add a code.
  * - A code problem: opened on it when it's new or changed, or a check just failed; not reopened
  *   every poll round the user leaves it dismissed.
- * - Nothing answered: only a check is closed. A sheet the user may be typing into stays open —
+ * - Nothing answered, or busy with another device: only a check is closed. A sheet the user may be typing into stays open —
  *   a failed poll round says nothing about their code.
  */
 fun codePromptAfterSend(prompt: CodePrompt?, previous: CodeProblem?, outcome: SendOutcome): CodePrompt? {
     val checking = prompt?.checking == true
     return when (outcome) {
         SendOutcome.GOT_THROUGH -> if (previous != null || checking) null else prompt
-        SendOutcome.NOTHING_ANSWERED -> if (checking) null else prompt
+        // Busy: the code never reached the projector, so like nothing answering.
+        SendOutcome.NOTHING_ANSWERED, SendOutcome.BUSY -> if (checking) null else prompt
         SendOutcome.CODE_NEEDED, SendOutcome.CODE_WRONG -> {
             val problem = if (outcome == SendOutcome.CODE_NEEDED) CodeProblem.NEEDED else CodeProblem.WRONG
             if (previous != problem || checking) CodePrompt(problem) else prompt

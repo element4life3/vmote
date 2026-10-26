@@ -4,6 +4,7 @@ import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.AwolResponseParser
 import com.mkonieczki.valerionremote.net.Greeting
+import com.mkonieczki.valerionremote.net.ProjectorBusyException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
 import com.mkonieczki.valerionremote.net.ProjectorTransport
@@ -131,7 +132,12 @@ class IosProjectorConnection(
         val socket = TcpSocket.connect(address.substringBefore(':'), address.substringAfter(':').toInt(), CONNECT_TIMEOUT_MS)
         try {
             socket.setReceiveTimeout(GREETING_TIMEOUT_MS)
-            val greeting = readLine(socket) ?: throw IOException("Projector closed the connection")
+            val greeting = try {
+                readLine(socket)
+            } catch (e: ReadTimeoutException) {
+                // Let in but not greeted: another device holds the projector's one session.
+                throw ProjectorBusyException()
+            } ?: throw IOException("Projector closed the connection")
             when (val parsed = parseGreeting(greeting)) {
                 Greeting.Open -> Unit
                 is Greeting.Challenge -> signIn(socket, parsed.random)
@@ -199,7 +205,7 @@ class IosProjectorConnection(
         val line = StringBuilder()
         while (true) {
             val b = socket.read()
-            if (b == TcpSocket.TIMED_OUT) throw IOException("Projector didn't answer in time")
+            if (b == TcpSocket.TIMED_OUT) throw ReadTimeoutException()
             if (b == -1) return if (line.isEmpty()) null else line.toString()
             if (b == '\r'.code || b == '\n'.code) {
                 if (line.isNotEmpty()) return line.toString()
@@ -209,3 +215,6 @@ class IosProjectorConnection(
         }
     }
 }
+
+// readLine's timeout, told apart from other failures so a silent greeting can mean busy.
+private class ReadTimeoutException : IOException("Projector didn't answer in time")

@@ -3,6 +3,7 @@ package com.mkonieczki.valerionremote.net
 import com.mkonieczki.valerionremote.net.PollOutcome.FAILED
 import com.mkonieczki.valerionremote.net.PollOutcome.NONE
 import com.mkonieczki.valerionremote.net.PollOutcome.SUCCEEDED
+import com.mkonieczki.valerionremote.net.ProjectorAvailability.Busy
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.CodeNeeded
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.CodeWrong
 import com.mkonieczki.valerionremote.net.ProjectorAvailability.NoNetwork
@@ -29,7 +30,8 @@ class ProjectorAvailabilityTest {
         wake: Wake? = null,
         nowMs: Long = pressedAt,
         code: CodeProblem? = null,
-    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake, nowMs, code)
+        busy: Boolean = false,
+    ) = projectorAvailability(onLocalNetwork, lastPoll, power, wake, nowMs, code, busy)
 
     private fun availabilityWaking(elapsedMs: Long, lastPoll: PollOutcome = NONE, power: String? = null): ProjectorAvailability {
         val (wake, now) = waking(elapsedMs)
@@ -227,6 +229,7 @@ class ProjectorAvailabilityTest {
         assertTrue(WakeFailed.blocksPresses)
         assertTrue(CodeNeeded.blocksPresses)
         assertTrue(CodeWrong.blocksPresses)
+        assertTrue(Busy.blocksPresses)
     }
 
     @Test
@@ -237,6 +240,23 @@ class ProjectorAvailabilityTest {
         val (wake, now) = waking()
         assertEquals(CodeNeeded, availability(wake = wake, nowMs = now, code = CodeProblem.NEEDED))
         assertEquals(NoNetwork, availability(onLocalNetwork = false, code = CodeProblem.NEEDED))
+    }
+
+    @Test
+    fun `busy wins over off - waking - a failed wake and an old power reading`() {
+        // Another device holds the projector's one session: it's there, just not answering us.
+        assertEquals(Busy, availability(lastPoll = FAILED, busy = true))
+        assertEquals(Busy, availability(lastPoll = SUCCEEDED, power = "1", busy = true))
+        val (wake, now) = waking()
+        assertEquals(Busy, availability(wake = wake, nowMs = now, busy = true))
+        val (failedWake, later) = waking(WAKE_DISPLAY_WINDOW_MS + 1)
+        assertEquals(Busy, availability(lastPoll = FAILED, wake = failedWake, nowMs = later, busy = true))
+    }
+
+    @Test
+    fun `no network and a code problem win over busy`() {
+        assertEquals(NoNetwork, availability(onLocalNetwork = false, busy = true))
+        assertEquals(CodeNeeded, availability(code = CodeProblem.NEEDED, busy = true))
     }
 
     // --- Poll rounds are decided by replies, not by writes ---
@@ -321,6 +341,8 @@ class ProjectorAvailabilityTest {
             // Nothing answered, so nothing is asking for a code: a projector that left the
             // network mustn't stay CodeNeeded/CodeWrong (that locked Power On out).
             assertEquals(null, codeProblemAfterSend(previous, SendOutcome.NOTHING_ANSWERED), why)
+            // Busy: it never got as far as asking, so it isn't asking for a code either.
+            assertEquals(null, codeProblemAfterSend(previous, SendOutcome.BUSY), why)
         }
     }
 }

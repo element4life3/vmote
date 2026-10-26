@@ -17,6 +17,7 @@ fun blockedPressMessage(availability: ProjectorAvailability): UiMessage? = when 
     availability == ProjectorAvailability.NoNetwork -> UiMessage("Connect to the same Wi-Fi as the projector")
     availability == ProjectorAvailability.CodeNeeded || availability == ProjectorAvailability.CodeWrong ->
         UiMessage("Enter the projector's security code first", UiAction.EnterCode)
+    availability == ProjectorAvailability.Busy -> UiMessage("Another device is using the projector")
     else -> UiMessage("Turn the projector on first", UiAction.PowerOn)
 }
 /** Shown when the lit (on) power key is only tapped: turning off takes a hold. */

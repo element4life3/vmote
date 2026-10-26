@@ -97,6 +97,16 @@ class BannerContentTest {
     }
 
     @Test
+    fun `busy says so - with no button and no pulsing Power key`() {
+        assertEquals(
+            BannerContent("Projector is busy", "Another device is connected to it"),
+            bannerContent(ProjectorAvailability.Busy),
+        )
+        for (tab in AppTab.entries) assertEquals(null, bannerButton(ProjectorAvailability.Busy, tab))
+        assertFalse(powerKeyPulses(ProjectorAvailability.Busy))
+    }
+
+    @Test
     fun `code states offer Enter code on every tab`() {
         val expected = BannerButton("Enter code", BannerButtonAction.EnterCode)
         for (tab in AppTab.entries) {

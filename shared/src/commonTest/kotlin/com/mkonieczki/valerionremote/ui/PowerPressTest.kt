@@ -40,6 +40,14 @@ class PowerPressTest {
     }
 
     @Test
+    fun `busy - Power just tries - with or without a MAC`() {
+        // The projector is on and answering someone else: the MAC sheet's "it's in standby" would be wrong.
+        for (hasMac in listOf(true, false)) {
+            assertEquals(PowerPress.POWER_ON, powerPressAction(ProjectorAvailability.Busy, hasMac))
+        }
+    }
+
+    @Test
     fun `the MAC is asked for after connecting only if none is saved and it hasn't been asked before`() {
         assertTrue(shouldAskForMacAfterConnect(savedMac = null, promptShown = false))
         assertFalse(shouldAskForMacAfterConnect(savedMac = null, promptShown = true))

@@ -25,6 +25,7 @@ class CodePromptTest {
     fun `nothing answering closes a sheet that was checking`() {
         for (prompt in checking) for (previous in problems) {
             assertNull(codePromptAfterSend(prompt, previous, SendOutcome.NOTHING_ANSWERED))
+            assertNull(codePromptAfterSend(prompt, previous, SendOutcome.BUSY))
         }
     }
 
@@ -32,6 +33,7 @@ class CodePromptTest {
     fun `nothing answering leaves a sheet the user is typing into alone`() {
         for (prompt in typing) for (previous in problems) {
             assertEquals(prompt, codePromptAfterSend(prompt, previous, SendOutcome.NOTHING_ANSWERED))
+            assertEquals(prompt, codePromptAfterSend(prompt, previous, SendOutcome.BUSY))
         }
     }
 

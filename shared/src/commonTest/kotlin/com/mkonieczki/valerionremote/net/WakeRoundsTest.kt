@@ -146,6 +146,16 @@ class WakeRoundsTest {
     }
 
     @Test
+    fun `a projector busy with another device ends the rounds at once`() = runTest {
+        // It answered the connection, so it's awake at this address: searching can't help.
+        val net = Network().apply { onSend = { _, _ -> throw ProjectorBusyException() } }
+        val error = runCatching { wake(net) }.exceptionOrNull()
+        assertTrue(error is ProjectorBusyException, "was $error")
+        assertEquals(1, net.sends.size)
+        assertTrue(net.searches.isEmpty())
+    }
+
+    @Test
     fun `a wrong code at the new address ends the rounds too`() = runTest {
         val net = Network().apply {
             onSend = { _, address ->

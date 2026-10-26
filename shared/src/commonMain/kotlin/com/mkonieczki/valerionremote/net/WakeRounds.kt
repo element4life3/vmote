@@ -39,9 +39,9 @@ sealed class WakeRoundsResult {
  * No round starts past [windowMs] (measured on [now], like [retryOnIoError]) — except the send
  * right after a switch, once: the projector just answered there, so it's awake. A search whose
  * address changed meanwhile (another recovery moved the connection) is not acted on. Security code
- * exceptions from [trySend] propagate (retrying can't fix them). A failing [search] counts as
- * nothing found. [stillOurs] false, or no address, ends it as [WakeRoundsResult.Abandoned]
- * before anything else is sent or switched.
+ * exceptions from [trySend] propagate (retrying can't fix them), and so does ProjectorBusyException
+ * (it's awake right here). A failing [search] counts as nothing found. [stillOurs] false, or no
+ * address, ends it as [WakeRoundsResult.Abandoned] before anything else is sent or switched.
  */
 suspend fun wakeRounds(
     windowMs: Long,
@@ -65,6 +65,8 @@ suspend fun wakeRounds(
             return WakeRoundsResult.Sent
         } catch (e: IOException) {
             if (e is ProjectorSecurityCodeNeededException || e is ProjectorSecurityCodeWrongException) throw e
+            // It let us in, so it's awake here: searching can't help, and switching would be wrong.
+            if (e is ProjectorBusyException) throw e
         }
         val results = try {
             search(current)

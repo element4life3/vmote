@@ -74,6 +74,7 @@ import com.mkonieczki.valerionremote.net.query
 import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.withPictureModeName
 import com.mkonieczki.valerionremote.net.replyEffect
+import com.mkonieczki.valerionremote.net.ProjectorBusyException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
 import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
@@ -274,6 +275,11 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // noteSendOutcome). Wins over Off in projectorAvailability.
     private val _codeProblem = MutableStateFlow<CodeProblem?>(null)
 
+    // Set when the latest send found the projector busy with another device (let in, never
+    // greeted); cleared by the next send that gets through, nothing answers, or a code problem
+    // ends. Like a code problem it means the projector is there, so no address search.
+    private val _busy = MutableStateFlow(false)
+
     // The security code sheet, when open.
     private val _codePrompt = MutableStateFlow<CodePrompt?>(null)
     val codePrompt: StateFlow<CodePrompt?> = _codePrompt.asStateFlow()
@@ -335,9 +341,9 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         _pollOutcome,
         _readings.map { it[POWER_READING]?.value },
         combine(_wake, _wakeWindowTick) { wake, tick -> wake to tick },
-        _codeProblem,
-    ) { onLocalNetwork, lastPoll, power, (wake, _), code ->
-        projectorAvailability(onLocalNetwork, lastPoll, power, wake, platform.elapsedRealtimeMs(), code)
+        combine(_codeProblem, _busy) { code, busy -> code to busy },
+    ) { onLocalNetwork, lastPoll, power, (wake, _), (code, busy) ->
+        projectorAvailability(onLocalNetwork, lastPoll, power, wake, platform.elapsedRealtimeMs(), code, busy)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ProjectorAvailability.Unknown)
 
     private val replyRouter = ReplyRouter()
@@ -671,6 +677,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         lastBackgroundSearchAtMs = null
         _wake.value = null
         _codeProblem.value = null
+        _busy.value = false
         closeCodePrompt()
         // A Power-reason MAC sheet is about the previous connection; nor may it show over discovery.
         _macPrompt.value = null
@@ -769,12 +776,13 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         val previous = _codeProblem.value
         val prompt = _codePrompt.value
         val nextPrompt = codePromptAfterSend(prompt, previous, outcome)
-        // Accepted after a problem: the FAILED decideRound recorded while the code was wanted
-        // would read as Off until the first reply comes. Unknown (no banner) till then. Before
-        // the problem is cleared, so availability never passes through Off.
-        if (previous != null && outcome == SendOutcome.GOT_THROUGH) {
+        // Accepted after a problem (or after another device let go): the FAILED decideRound
+        // recorded meanwhile would read as Off until the first reply comes. Unknown (no banner)
+        // till then. Before the problem is cleared, so availability never passes through Off.
+        if ((previous != null || _busy.value) && outcome == SendOutcome.GOT_THROUGH) {
             _pollOutcome.compareAndSet(PollOutcome.FAILED, PollOutcome.NONE)
         }
+        _busy.value = outcome == SendOutcome.BUSY
         _codeProblem.value = codeProblemAfterSend(previous, outcome)
         when {
             nextPrompt == prompt -> Unit
@@ -852,9 +860,18 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         replyRouter.sent(name, SentKind.SETTING)
         if (sendOrRecover(command, SentKind.SETTING)) return true
         replyRouter.unsent(name, SentKind.SETTING)
-        // A code problem has its own banner and sheet; "check Wi-Fi" would be wrong.
-        if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
+        showSendFailedMessage()
         return false
+    }
+
+    // Why a press didn't go out. A code problem has its own banner and sheet, and "check Wi-Fi"
+    // would be wrong while another device has the projector.
+    private fun showSendFailedMessage() {
+        when {
+            _codeProblem.value != null -> Unit
+            _busy.value -> _messages.tryEmit(blockedPressMessage(ProjectorAvailability.Busy)!!)
+            else -> showMessage("Can't reach projector — check Wi-Fi")
+        }
     }
 
     // A projector's DHCP lease can change while it sits in standby, and nothing about the
@@ -864,8 +881,8 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // gets it out stamps it (see ReplyRouter.written).
     private suspend fun sendOrRecover(command: AwolCommand, kind: SentKind): Boolean {
         if (trySend(command, kind)) return true
-        // It answered and wants a code: it hasn't moved, so no address search.
-        if (_codeProblem.value != null) return false
+        // It answered and wants a code, or let us in while busy: it hasn't moved, so no address search.
+        if (_codeProblem.value != null || _busy.value) return false
         val current = (uiState.value as? ConnectionUiState.Connected)?.ipAddress ?: return false
 
         return recoveryMutex.withLock {
@@ -939,6 +956,9 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             null
         } catch (e: ProjectorSecurityCodeWrongException) {
             noteSendOutcome(generation, SendOutcome.CODE_WRONG)
+            null
+        } catch (e: ProjectorBusyException) {
+            noteSendOutcome(generation, SendOutcome.BUSY)
             null
         } catch (e: IOException) {
             // Nothing answered: it isn't asking for a code now (standby, or gone back to sleep
@@ -1302,6 +1322,11 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         } catch (e: ProjectorSecurityCodeWrongException) {
             noteSendOutcome(generation, SendOutcome.CODE_WRONG)
             return null
+        } catch (e: ProjectorBusyException) {
+            // It's on, just talking to another device: the Busy banner says so, and clears once
+            // that device lets go and a poll gets through.
+            noteSendOutcome(generation, SendOutcome.BUSY)
+            return null
         }
         return when (result) {
             // Abandoned: a later press or a connect/disconnect owns the wake status now.
@@ -1411,9 +1436,9 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         when (verdict) {
             RoundVerdict.SUCCEEDED -> Unit  // the collector already said so
             RoundVerdict.FAILED ->
-                // It answered and wants its code: availability already says so, and a search
-                // would only find it where it is.
-                if (_codeProblem.value != null) {
+                // It answered and wants its code, or is busy with another device: availability
+                // already says so, and a search would only find it where it is.
+                if (_codeProblem.value != null || _busy.value) {
                     _pollOutcome.value = PollOutcome.FAILED
                 } else when (
                     unansweredRoundAction(
@@ -1621,7 +1646,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             replyRouter.sent(name, SentKind.SETTING)
             if (!sendOrRecover(command, SentKind.SETTING)) {
                 replyRouter.unsent(name, SentKind.SETTING)
-                if (_codeProblem.value == null) showMessage("Can't reach projector — check Wi-Fi")
+                showSendFailedMessage()
                 return@launch
             }
             delay(readBackDelayMs(command))

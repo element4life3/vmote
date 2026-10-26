@@ -382,6 +382,8 @@ class ProjectorConnectionTest {
             assertTrue("was $error", error is IOException)
             assertTrue("was $error", error !is ProjectorSecurityCodeWrongException)
             assertTrue("was $error", error !is ProjectorSecurityCodeNeededException)
+            // It greeted us: the session was ours, so silence now isn't another device's doing.
+            assertTrue("was $error", error !is ProjectorBusyException)
             projectorSide.await().close()
             connection.disconnect()
         }
@@ -404,6 +406,40 @@ class ProjectorConnectionTest {
             assertTrue(secondReceipt.openedSession)
             assertTrue(secondReceipt.sessionId != firstReceipt.sessionId)
             firstSocket.close()
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a projector that lets us connect but never greets is busy`() = runTest {
+        // What the Visionmaster Max does while another app holds its one session (2026-10-26):
+        // the connection is let in, then nothing is said until the other session ends. A
+        // listening socket that never accepts does the same.
+        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { server ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", server.localPort)
+
+            val error = withContext(Dispatchers.IO) {
+                runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+            }
+
+            assertTrue("was $error", error is ProjectorBusyException)
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `a projector that hangs up instead of greeting is not busy`() = runTest {
+        FakeProjector(greeting = "").use { fake ->
+            val connection = ProjectorConnection(backgroundScope)
+            connection.connect("127.0.0.1", fake.port)
+            val projectorSide = async(Dispatchers.IO) { fake.accept().close() }
+
+            val error = runCatching { connection.send(AwolCommands.POWER_QUERY) }.exceptionOrNull()
+
+            assertTrue("was $error", error is IOException)
+            assertTrue("was $error", error !is ProjectorBusyException)
+            projectorSide.await()
             connection.disconnect()
         }
     }

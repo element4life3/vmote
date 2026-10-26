@@ -29,6 +29,15 @@ class UiMessageTest {
     }
 
     @Test
+    fun `busy says another device has the projector - with no action`() {
+        // Power On can't help: the projector is there, just talking to someone else.
+        assertEquals(
+            UiMessage("Another device is using the projector"),
+            blockedPressMessage(ProjectorAvailability.Busy),
+        )
+    }
+
+    @Test
     fun `no network points at the Wi-Fi - with no action`() {
         assertEquals(
             UiMessage("Connect to the same Wi-Fi as the projector"),

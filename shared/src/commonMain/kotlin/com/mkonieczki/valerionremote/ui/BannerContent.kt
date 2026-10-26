@@ -33,6 +33,8 @@ fun bannerContent(availability: ProjectorAvailability): BannerContent? = when (a
         BannerContent("Needs a security code", "Enter the code set in AWOL Link", warning = true)
     ProjectorAvailability.CodeWrong ->
         BannerContent("Security code didn't work", "Enter the code set in AWOL Link", warning = true)
+    // Clears by itself once the other device lets go (the next poll gets through).
+    ProjectorAvailability.Busy -> BannerContent("Projector is busy", "Another device is connected to it")
 }
 
 /** What a banner's button does when tapped. */
