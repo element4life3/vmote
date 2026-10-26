@@ -70,16 +70,6 @@ internal class MutableRef<T>(var value: T)
  */
 internal const val BannerHeight = 88f
 
-enum class AppTab(val label: String) {
-    Remote("Remote"),
-    Picture("Picture"),
-    Advanced("Advanced"),
-    // Short: the label has to fit the navigation rail's width on the unfolded screen, where
-    // "Lens & Status" was clipped at the left edge.
-    LensStatus("Status"),
-    Settings("Settings"),
-}
-
 // The tabs are pages of a pager, in tab-bar order: AppTab.entries is the one source of that order.
 internal val TabPageCount = AppTab.entries.size
 

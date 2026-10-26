@@ -1,8 +1,8 @@
 package com.mkonieczki.valerionremote.ui.components
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class HeldKeysTest {
     @Test
@@ -34,7 +34,7 @@ class HeldKeysTest {
     }
 
     @Test
-    fun `letting go twice (release, then dispose) or of a key never held is harmless`() {
+    fun `letting go twice - release - then dispose or of a key never held is harmless`() {
         val keys = HeldKeys()
         val up = Any()
         keys.hold(up)

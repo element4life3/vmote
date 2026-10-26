@@ -1,16 +1,16 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class NowPlayingTest {
 
     private val movie = mapOf("SINF" to "3840*2160p@24Hz 4 2 0 1 2", "INPT" to "31", "PICT" to "HDR Theater")
 
     @Test
-    fun `a movie shows its format, refresh rate and picture mode`() {
+    fun `a movie shows its format - refresh rate and picture mode`() {
         assertEquals(
             NowPlaying.Playing(
                 headline = "4K HDR10",
@@ -43,7 +43,7 @@ class NowPlayingTest {
     @Test
     fun `hidden whenever a banner is up or nothing is known yet`() {
         ProjectorAvailability.entries.filter { it != ProjectorAvailability.On }.forEach {
-            assertNull(it.name, nowPlaying(movie, it))
+            assertNull(nowPlaying(movie, it), it.name)
         }
         assertNull(nowPlaying(movie - "SINF", ProjectorAvailability.On))
         // A reply that isn't the documented shape: the Signal row shows it as it came.

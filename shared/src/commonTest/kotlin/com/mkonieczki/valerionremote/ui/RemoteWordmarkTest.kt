@@ -1,7 +1,7 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class RemoteWordmarkTest {
 
@@ -12,14 +12,14 @@ class RemoteWordmarkTest {
     }
 
     @Test
-    fun `until then it shows the app's own name, never the projector brand`() {
+    fun `until then it shows the app's own name - never the projector brand`() {
         // Not "VALERION": VMote isn't an official Valerion app and mustn't look like one.
         assertEquals("VMOTE", remoteWordmark(null))
         assertEquals("VMOTE", remoteWordmark(" "))
     }
 
     @Test
-    fun `the short app name is centred on the screen, a model in the space beside the power key`() {
+    fun `the short app name is centred on the screen - a model in the space beside the power key`() {
         // "VMOTE" centred only in the space right of the power key looked off-centre (user,
         // 2026-09-28). A model can be too long to centre on the screen without reaching the key.
         assertEquals(true, wordmarkCentredOnScreen(null))

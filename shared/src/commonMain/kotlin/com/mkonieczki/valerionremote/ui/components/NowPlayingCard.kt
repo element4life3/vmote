@@ -27,7 +27,7 @@ private val BadgeShape = RoundedCornerShape(8.dp)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifier) {
+fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifier) {
     val colors = VMote.colors
     val playing = nowPlaying as? NowPlaying.Playing
     val headline = when (nowPlaying) {

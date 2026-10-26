@@ -1,11 +1,11 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BannerContentTest {
 
@@ -32,7 +32,7 @@ class BannerContentTest {
     }
 
     @Test
-    fun `waking shows a spinner, not the warning tone`() {
+    fun `waking shows a spinner - not the warning tone`() {
         val content = bannerContent(ProjectorAvailability.Waking)
         assertEquals(BannerContent("Waking the projector…", "This takes a few seconds", spinner = true), content)
         assertFalse(content!!.warning)
@@ -58,14 +58,14 @@ class BannerContentTest {
     }
 
     @Test
-    fun `off offers Power On, wake failed offers Try again, both call Power On, off the Remote tab`() {
+    fun `off offers Power On - wake failed offers Try again - both call Power On - off the Remote tab`() {
         assertEquals(BannerButton("Power On", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.Off, AppTab.Picture))
         assertEquals(BannerButton("Try again", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.WakeFailed, AppTab.Advanced))
         assertEquals(BannerButton("Power On", BannerButtonAction.PowerOn), bannerButton(ProjectorAvailability.Off, AppTab.LensStatus))
     }
 
     @Test
-    fun `no button while Unknown, On, No network or Waking, on any tab`() {
+    fun `no button while Unknown - On - No network or Waking - on any tab`() {
         for (tab in AppTab.entries) {
             assertNull(bannerButton(ProjectorAvailability.Unknown, tab))
             assertNull(bannerButton(ProjectorAvailability.On, tab))

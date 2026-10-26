@@ -1,8 +1,8 @@
 package com.mkonieczki.valerionremote.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class AppThemeTest {
 
@@ -25,7 +25,7 @@ class AppThemeTest {
     }
 
     @Test
-    fun `nothing stored, or a name this version doesn't know, gives cinema`() {
+    fun `nothing stored - or a name this version doesn't know - gives cinema`() {
         assertEquals(AppTheme.Cinema, AppTheme.fromStored(null))
         assertEquals(AppTheme.Cinema, AppTheme.fromStored(""))
         assertEquals(AppTheme.Cinema, AppTheme.fromStored("Aurora"))

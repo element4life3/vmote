@@ -1,7 +1,7 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class StatusTextRowTest {
 
@@ -14,7 +14,7 @@ class StatusTextRowTest {
     }
 
     @Test
-    fun `no Signal reply, or nothing playing, shows a dash`() {
+    fun `no Signal reply - or nothing playing - shows a dash`() {
         assertEquals("—", emptyMap<String, String>().shown(FORMAT_ROW))
         assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(FORMAT_ROW))
         assertEquals("—", emptyMap<String, String>().shown(AUDIO_ROW))

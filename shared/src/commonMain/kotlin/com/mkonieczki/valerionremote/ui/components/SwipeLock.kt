@@ -10,7 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * [SwipeLock] wraps it in Compose state. Holding twice or letting go of a key that isn't held is
  * harmless, so a press and a dispose that both let go can't unbalance it.
  */
-internal class HeldKeys {
+class HeldKeys {
     private val owners = mutableSetOf<Any>()
 
     val any: Boolean get() = owners.isNotEmpty()

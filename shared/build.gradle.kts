@@ -1,9 +1,15 @@
 // The code VMote shares between its Android app and the iPhone app: the projector protocol,
-// status decoding, scenes and the other logic that isn't about sockets or screens.
-// Each phone has its own socket code (Android: app/.../net/ProjectorConnection.kt).
+// status decoding, scenes and the rest of the logic, plus VMote's look: theme, keys, D-pad, rocker,
+// panels and banner (ui/components, ui/theme). Each phone has its own socket code (Android:
+// app/.../net/ProjectorConnection.kt) and its own screens for now.
+//
+// Compose Multiplatform 1.11.1 and its Material3 1.9.0 are on Android exactly the androidx
+// Compose 1.11 and Material3 1.4.0 the app already uses, so sharing changes nothing on Android.
+// Check that mapping before upgrading: a newer Material3 needs compileSdk 37.
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 kotlin {
@@ -18,6 +24,10 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api("org.jetbrains.compose.runtime:runtime:1.11.1")
+            api("org.jetbrains.compose.foundation:foundation:1.11.1")
+            api("org.jetbrains.compose.ui:ui:1.11.1")
+            api("org.jetbrains.compose.material3:material3:1.9.0")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             // IOException in common code (on Android it is java.io.IOException).
             api("org.jetbrains.kotlinx:kotlinx-io-core:0.9.1")

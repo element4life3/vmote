@@ -69,24 +69,24 @@ enum class KeyTone { Rubber, Ok, Power }
 val LocalKeysDimmed = compositionLocalOf { false }
 
 /** How transparent a dimmed key renders: about 40%, per the approved design. */
-internal const val DimmedKeyAlpha = 0.4f
+const val DimmedKeyAlpha = 0.4f
 
 /** How much a locked setting's keys fade (Gamma, Aspect ratio): still readable, clearly not in use. */
-internal const val LockedKeyAlpha = 0.32f
+const val LockedKeyAlpha = 0.32f
 
 /** Press state for a key-like surface: the interaction source backing it, and whether it's pressed. */
-internal class KeyPress(val interaction: MutableInteractionSource, val pressed: Boolean)
+class KeyPress(val interaction: MutableInteractionSource, val pressed: Boolean)
 
 /** Remembers a [MutableInteractionSource] and tracks whether it is currently pressed. */
 @Composable
-internal fun rememberKeyPress(): KeyPress {
+fun rememberKeyPress(): KeyPress {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     return KeyPress(interaction, pressed)
 }
 
 /** A clickable that ticks the haptics on click; the interaction/haptic/clickable wiring shared by every key-like surface. */
-internal fun Modifier.keyClickable(
+fun Modifier.keyClickable(
     press: KeyPress,
     haptics: HapticFeedback,
     enabled: Boolean = true,
@@ -114,7 +114,7 @@ internal fun Modifier.keyClickable(
  * another finger) — a key left repeating would keep moving the projector.
  */
 @Composable
-internal fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelease: () -> Unit): Modifier {
+fun Modifier.holdToRepeat(press: KeyPress, onPress: () -> Unit, onRelease: () -> Unit): Modifier {
     val haptics = LocalHapticFeedback.current
     val currentPress by rememberUpdatedState(onPress)
     val currentRelease by rememberUpdatedState(onRelease)

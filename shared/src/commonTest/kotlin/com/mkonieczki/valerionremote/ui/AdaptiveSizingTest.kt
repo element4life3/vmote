@@ -1,8 +1,8 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 // Pure sizing math for the compact tab layouts; see .superpowers/sdd/bigger-keys/design.md.
 class AdaptiveSizingTest {
@@ -14,31 +14,31 @@ class AdaptiveSizingTest {
 
     @Test
     fun `scaled height follows the scale down to its floor`() {
-        assertEquals(60f, ScaledHeight(full = 60f, min = 48f).at(1f), 0.001f)
-        assertEquals(54f, ScaledHeight(full = 60f, min = 48f).at(0.9f), 0.001f)
-        assertEquals(48f, ScaledHeight(full = 60f, min = 48f).at(0.75f), 0.001f)
+        assertEquals(ScaledHeight(full = 60f, min = 48f).at(1f), 0.001f, 60f)
+        assertEquals(ScaledHeight(full = 60f, min = 48f).at(0.9f), 0.001f, 54f)
+        assertEquals(ScaledHeight(full = 60f, min = 48f).at(0.75f), 0.001f, 48f)
     }
 
     @Test
     fun `stack height adds the fixed height to every part at that scale`() {
         // 100 + 400*0.75 + max(45, 48)
-        assertEquals(448f, stackHeight(scale = 0.75f, fixedHeight = 100f, parts = parts), 0.001f)
+        assertEquals(stackHeight(scale = 0.75f, fixedHeight = 100f, parts = parts), 0.001f, 448f)
     }
 
     @Test
     fun `remote scale is 1x when the full layout exactly fits`() {
-        assertEquals(1f, remoteScale(availableHeight = 560f, fixedHeight = 100f, parts = parts), 0.001f)
+        assertEquals(remoteScale(availableHeight = 560f, fixedHeight = 100f, parts = parts), 0.001f, 1f)
     }
 
     @Test
     fun `remote scale never grows past 1x when there is room to spare`() {
-        assertEquals(1f, remoteScale(availableHeight = 915f, fixedHeight = 100f, parts = parts), 0.001f)
+        assertEquals(remoteScale(availableHeight = 915f, fixedHeight = 100f, parts = parts), 0.001f, 1f)
     }
 
     @Test
     fun `remote scale shrinks only the scalable height between the clamps`() {
         // 0.9x: 100 + 360 + 54 = 514 — the fixed 100dp doesn't shrink.
-        assertEquals(0.9f, remoteScale(availableHeight = 514f, fixedHeight = 100f, parts = parts), 0.001f)
+        assertEquals(remoteScale(availableHeight = 514f, fixedHeight = 100f, parts = parts), 0.001f, 0.9f)
     }
 
     @Test
@@ -46,61 +46,61 @@ class AdaptiveSizingTest {
         // At 0.78x the 60dp part is already floored (46.8 -> 48), so only the 400dp part shrinks:
         // 100 + 400*0.78 + 48 = 460. Ignoring the floor would pick a scale that overflows.
         val scale = remoteScale(availableHeight = 460f, fixedHeight = 100f, parts = parts)
-        assertEquals(0.78f, scale, 0.001f)
+        assertEquals(scale, 0.001f, 0.78f)
         assertTrue(stackHeight(scale, 100f, parts) <= 460f + 0.01f)
     }
 
     @Test
     fun `remote scale floors at 075x however little height is available`() {
-        assertEquals(0.75f, remoteScale(availableHeight = 100f, fixedHeight = 100f, parts = parts), 0.001f)
+        assertEquals(remoteScale(availableHeight = 100f, fixedHeight = 100f, parts = parts), 0.001f, 0.75f)
     }
 
     // --- optionKeyHeight -------------------------------------------------------------------
 
     @Test
     fun `option key height ceils at 52dp when there is plenty of room`() {
-        assertEquals(52f, optionKeyHeight(availableHeight = 2000f, fixedHeight = 236f, keyRows = 8), 0.001f)
+        assertEquals(optionKeyHeight(availableHeight = 2000f, fixedHeight = 236f, keyRows = 8), 0.001f, 52f)
     }
 
     @Test
     fun `option key height floors at the 48dp touch target`() {
         // RubberKey pads every key to 48dp of layout, so a smaller key would save no space.
-        assertEquals(48f, optionKeyHeight(availableHeight = 300f, fixedHeight = 236f, keyRows = 8), 0.001f)
-        assertEquals(48f, MinTouchTarget, 0f)
+        assertEquals(optionKeyHeight(availableHeight = 300f, fixedHeight = 236f, keyRows = 8), 0.001f, 48f)
+        assertEquals(MinTouchTarget, 0f, 48f)
     }
 
     @Test
     fun `option key height in between the clamps follows the fit`() {
         // (636 - 236) / 8 = 50
-        assertEquals(50f, optionKeyHeight(availableHeight = 636f, fixedHeight = 236f, keyRows = 8), 0.001f)
+        assertEquals(optionKeyHeight(availableHeight = 636f, fixedHeight = 236f, keyRows = 8), 0.001f, 50f)
     }
 
     @Test
     fun `option content height is the fixed height plus every key row`() {
-        assertEquals(636f, optionContentHeight(fixedHeight = 236f, keyRows = 8, keyHeight = 50f), 0.001f)
+        assertEquals(optionContentHeight(fixedHeight = 236f, keyRows = 8, keyHeight = 50f), 0.001f, 636f)
     }
 
     // --- optionKeyLabelSize ------------------------------------------------------------------
 
     @Test
     fun `option key label size is 13sp at the 48dp floor`() {
-        assertEquals(13f, optionKeyLabelSize(48f), 0.001f)
+        assertEquals(optionKeyLabelSize(48f), 0.001f, 13f)
     }
 
     @Test
     fun `option key label size is 16sp at the 52dp ceiling`() {
-        assertEquals(16f, optionKeyLabelSize(52f), 0.001f)
+        assertEquals(optionKeyLabelSize(52f), 0.001f, 16f)
     }
 
     @Test
     fun `option key label size grows linearly between the clamps`() {
-        assertEquals(14.5f, optionKeyLabelSize(50f), 0.001f)
+        assertEquals(optionKeyLabelSize(50f), 0.001f, 14.5f)
     }
 
     @Test
     fun `option key label size clamps outside the key-height range`() {
-        assertEquals(13f, optionKeyLabelSize(40f), 0.001f)
-        assertEquals(16f, optionKeyLabelSize(60f), 0.001f)
+        assertEquals(optionKeyLabelSize(40f), 0.001f, 13f)
+        assertEquals(optionKeyLabelSize(60f), 0.001f, 16f)
     }
 
     // --- packRows (shared by KeyGrid and the key-row count feeding optionKeyHeight) --------
