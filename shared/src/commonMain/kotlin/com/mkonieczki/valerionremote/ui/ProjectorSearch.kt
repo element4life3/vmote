@@ -4,7 +4,7 @@ import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.io.IOException
+import kotlinx.io.IOException
 
 // Owns the one running discovery search, so it can be stopped, restarted, or abandoned.
 // Split out of ConnectionViewModel so the state transitions can be tested on the JVM with a

@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkonieczki.valerionremote.net.VolumeKeysAction
 import com.mkonieczki.valerionremote.net.volumeKeysAction
 import com.mkonieczki.valerionremote.ui.ConnectionUiState
@@ -29,7 +31,9 @@ import com.mkonieczki.valerionremote.ui.theme.LauncherIcons
 import com.mkonieczki.valerionremote.ui.theme.ValerionRemoteTheme
 
 class RemoteActivity : ComponentActivity() {
-    private val connectionViewModel: ConnectionViewModel by viewModels()
+    private val connectionViewModel: ConnectionViewModel by viewModels {
+        viewModelFactory { initializer { ConnectionViewModel(AndroidProjectorPlatform(application)) } }
+    }
 
     // The phone volume button VMote took over (see onKeyDown), so its release goes to the
     // projector too, and a button it didn't take is left alone.

@@ -1,8 +1,5 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.annotation.DrawableRes
-import com.mkonieczki.valerionremote.R
-
 // What's new: a sheet shown once, the first time VMote opens after an update that adds a feature
 // worth knowing about. Releases without an entry show nothing; a fresh install shows nothing (all
 // of it is new). Its Show me key goes to the feature's place in Settings, where its notes are,
@@ -11,10 +8,13 @@ import com.mkonieczki.valerionremote.R
 /** A box in Settings that Show me scrolls to and highlights. */
 enum class SettingsSpot { VolumeKeys }
 
+/** A feature's icon; each phone draws its own (Android: WhatsNewSheet). */
+enum class WhatsNewIcon { VolumeKeys }
+
 data class WhatsNewFeature(
     val title: String,
     val body: String,
-    @DrawableRes val icon: Int,
+    val icon: WhatsNewIcon,
     val spot: SettingsSpot,
 )
 
@@ -29,7 +29,7 @@ val WhatsNewReleases = listOf(
             WhatsNewFeature(
                 title = "Volume buttons in the background",
                 body = "Your phone's volume buttons can now change the projector's volume while you use other apps or the screen is locked. It's off until you turn it on.",
-                icon = R.drawable.ic_volume_keys,
+                icon = WhatsNewIcon.VolumeKeys,
                 spot = SettingsSpot.VolumeKeys,
             ),
         ),

@@ -2,6 +2,8 @@ package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
@@ -9,8 +11,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KeyRepeaterTest {
@@ -28,7 +28,7 @@ class KeyRepeaterTest {
     }
 
     @Test
-    fun `holding sends once, waits, then repeats until released`() = runTest {
+    fun `holding sends once - waits - then repeats until released`() = runTest {
         val at = mutableListOf<Long>()
         val repeater = KeyRepeater(backgroundScope, { at += currentTime; true }, startDelayMs = 400, everyMs = 150)
         repeater.press(AwolCommands.NAV_RIGHT)

@@ -29,6 +29,9 @@ kotlin {
             api("org.jetbrains.compose.ui:ui:1.11.1")
             api("org.jetbrains.compose.material3:material3:1.9.0")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+            // ConnectionViewModel and the saved settings; the versions the app already uses.
+            api("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
+            api("androidx.datastore:datastore-preferences-core:1.2.1")
             // IOException in common code (on Android it is java.io.IOException).
             api("org.jetbrains.kotlinx:kotlinx-io-core:0.9.1")
             // A lock for ReplyRouter, which socket threads and the UI both call.

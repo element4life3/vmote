@@ -1,9 +1,9 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class UiMessageTest {
 
@@ -14,7 +14,7 @@ class UiMessageTest {
     }
 
     @Test
-    fun `off, waking or wake failed asks for Power On`() {
+    fun `off - waking or wake failed asks for Power On`() {
         val expected = UiMessage("Turn the projector on first", UiAction.PowerOn)
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Off))
         assertEquals(expected, blockedPressMessage(ProjectorAvailability.Waking))
@@ -29,7 +29,7 @@ class UiMessageTest {
     }
 
     @Test
-    fun `no network points at the Wi-Fi, with no action`() {
+    fun `no network points at the Wi-Fi - with no action`() {
         assertEquals(
             UiMessage("Connect to the same Wi-Fi as the projector"),
             blockedPressMessage(ProjectorAvailability.NoNetwork)
@@ -39,12 +39,12 @@ class UiMessageTest {
     @Test
     fun `a message exactly when presses are blocked`() {
         for (availability in ProjectorAvailability.entries) {
-            assertEquals(availability.name, availability.blocksPresses, blockedPressMessage(availability) != null)
+            assertEquals(availability.blocksPresses, blockedPressMessage(availability) != null, availability.name)
         }
     }
 
     @Test
-    fun `a background reconnect says where it's connected now, with no action`() {
+    fun `a background reconnect says where it's connected now - with no action`() {
         assertEquals(
             UiMessage("Now connected to the projector at 192.168.68.69"),
             backgroundReconnectMessage("192.168.68.69")

@@ -1,11 +1,12 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.PictureGroup
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import com.mkonieczki.valerionremote.net.urlDecode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AboutInfoTest {
 
@@ -39,14 +40,14 @@ class AboutInfoTest {
     }
 
     @Test
-    fun `copy text is the firmware shown, or null when there is none`() {
+    fun `copy text is the firmware shown - or null when there is none`() {
         assertEquals("V0000.01.00E.Q0718", firmwareCopyText("V0000.01.00E.Q0718 23 OEM01.0.0.0"))
         assertNull(firmwareCopyText(null))
         assertNull(firmwareCopyText("ERR1"))
     }
 
     @Test
-    fun `version is the name, marked dev on a debug build`() {
+    fun `version is the name - marked dev on a debug build`() {
         assertEquals("1.5", versionText("1.5", debug = false))
         assertEquals("1.5 (dev)", versionText("1.5", debug = true))
         assertEquals(NO_VALUE, versionText(null, debug = false))
@@ -63,7 +64,7 @@ class AboutInfoTest {
     }
 
     @Test
-    fun `feedback body starts with room to write, then lists the details`() {
+    fun `feedback body starts with room to write - then lists the details`() {
         val body = email().body
         assertTrue(body.startsWith("\n\n"))
         listOf(
@@ -72,7 +73,7 @@ class AboutInfoTest {
             "Android: 15",
             "Projector: VisionMaster Max",
             "Projector firmware: V0000.01.00E.Q0718",
-        ).forEach { assertTrue("missing $it in $body", body.lines().contains(it)) }
+        ).forEach { assertTrue(body.lines().contains(it), "missing $it in $body") }
     }
 
     @Test
@@ -93,18 +94,18 @@ class AboutInfoTest {
         feedbackEmail("1.9", "samsung SM-F956B", "16", "VisionMaster Max", "V0000.01.00E.Q0718", readings, lists).body.lines()
 
     @Test
-    fun `connected, the details give input, the raw signal codes and the picture mode`() {
+    fun `connected - the details give input - the raw signal codes and the picture mode`() {
         val body = detailed(mapOf("INPT" to "32", "SINF" to "3840*2160p@24Hz 4 2 0 1 2", "PICT" to "HDR Theater"))
         listOf(
             "Projector details (to help support other models):",
             "Input: HDMI 2",
             "Signal: 3840*2160p@24Hz 4 2 0 1 2",
             "Picture mode: HDR Theater",
-        ).forEach { assertTrue("missing $it in $body", body.contains(it)) }
+        ).forEach { assertTrue(body.contains(it), "missing $it in $body") }
     }
 
     @Test
-    fun `every format's learned picture modes are listed, unseen ones say so`() {
+    fun `every format's learned picture modes are listed - unseen ones say so`() {
         val body = detailed(null)
         assertTrue(body.contains("SDR picture modes: Vivid, Standard, Theater, FILMMAKER MODE"))
         assertTrue(body.contains("HDR picture modes: (not seen yet)"))
@@ -113,7 +114,7 @@ class AboutInfoTest {
     }
 
     @Test
-    fun `not connected, the live readings say so but the learned lists are still sent`() {
+    fun `not connected - the live readings say so but the learned lists are still sent`() {
         val body = detailed(null)
         assertTrue(body.contains("Input: not connected"))
         assertTrue(body.contains("Signal: not connected"))
@@ -130,7 +131,7 @@ class AboutInfoTest {
     }
 
     @Test
-    fun `only the named readings go out, never the rest of what the projector reported`() {
+    fun `only the named readings go out - never the rest of what the projector reported`() {
         val body = detailed(mapOf("INPT" to "32", "SVER" to "secret-ish", "MAC" to "00:1A:2B:3C:4D:5E")).joinToString("\n")
         assertFalse(body.contains("00:1A:2B:3C:4D:5E"))
         assertFalse(body.contains("secret-ish"))
@@ -139,7 +140,7 @@ class AboutInfoTest {
     // Gmail ignores EXTRA_SUBJECT/EXTRA_TEXT on ACTION_SENDTO (tested on the Fold, 2026-10-16: subject and body
     // blank), but reads them from the mailto: URI itself (RFC 6068).
     @Test
-    fun `the mailto link carries the subject and body, percent-encoded`() {
+    fun `the mailto link carries the subject and body - percent-encoded`() {
         val uri = feedbackMailto(FeedbackEmail("VMote feedback", "\n\nLine 1 & more\nModes: Vivid, Theater (100%)?#"))
         assertEquals(
             "mailto:vmote.remote@gmail.com?subject=VMote%20feedback&body=%0A%0ALine%201%20%26%20more%0AModes%3A%20Vivid%2C%20Theater%20%28100%25%29%3F%23",
@@ -151,7 +152,7 @@ class AboutInfoTest {
     fun `the mailto link decodes back to the exact email`() {
         val email = detailedEmail()
         val uri = feedbackMailto(email)
-        val query = uri.substringAfter('?').split('&').associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('=').replace("+", "%2B"), "UTF-8") }
+        val query = uri.substringAfter('?').split('&').associate { it.substringBefore('=') to urlDecode(it.substringAfter('=').replace("+", "%2B")) }
         assertEquals(email.subject, query["subject"])
         assertEquals(email.body, query["body"])
         assertFalse(uri.contains('+'))

@@ -1,14 +1,14 @@
 package com.mkonieczki.valerionremote.ui
 
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import java.io.IOException
+import kotlinx.io.IOException
 
 // runCurrent() is still marked experimental in kotlinx-coroutines-test.
 @OptIn(ExperimentalCoroutinesApi::class)

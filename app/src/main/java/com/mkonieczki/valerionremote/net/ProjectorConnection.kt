@@ -39,7 +39,7 @@ class ProjectorConnection(
     // Reopen a session before the projector's 30s idle hang-up rather than race it: a write
     // into a connection the projector is closing can "succeed" and never be answered.
     private val sessionIdleLimitMs: Long = 25_000
-) {
+) : ProjectorTransport {
     private class Session(val socket: Socket, val id: Long) {
         @Volatile var alive = true
         @Volatile var lastWriteAt = System.currentTimeMillis()
@@ -58,7 +58,7 @@ class ProjectorConnection(
     @Volatile private var securityCode: String? = null
 
     /** The code to answer a "PJLINK 1" greeting with from the next new session on; null or empty for none. */
-    fun setSecurityCode(code: String?) {
+    override fun setSecurityCode(code: String?) {
         securityCode = code?.takeIf { it.isNotEmpty() }
     }
 
@@ -68,9 +68,9 @@ class ProjectorConnection(
     private val sessionMutex = Mutex()
 
     private val _responses = MutableSharedFlow<AwolResponse>(extraBufferCapacity = 32)
-    val responses: SharedFlow<AwolResponse> = _responses
+    override val responses: SharedFlow<AwolResponse> = _responses
 
-    suspend fun connect(ipAddress: String, port: Int = AwolCommands.PORT) = withContext(Dispatchers.IO) {
+    override suspend fun connect(ipAddress: String, port: Int): Unit = withContext(Dispatchers.IO) {
         // Resolve before touching state, so a bad address leaves any previous target intact.
         val resolved = InetSocketAddress(InetAddress.getByName(ipAddress), port)
         sessionMutex.withLock {
@@ -84,9 +84,9 @@ class ProjectorConnection(
      * background reconnect that waited behind other sends must not retarget the connection
      * after the user disconnected or picked another projector. True if it retargeted.
      */
-    suspend fun connectIf(
+    override suspend fun connectIf(
         ipAddress: String,
-        port: Int = AwolCommands.PORT,
+        port: Int,
         condition: () -> Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
         val resolved = InetSocketAddress(InetAddress.getByName(ipAddress), port)
@@ -103,7 +103,7 @@ class ProjectorConnection(
      * which session it went out on, and whether that session was opened (and, with a security
      * code, signed in) for this send — a sign of life that a write into a reused session isn't.
      */
-    suspend fun send(command: AwolCommand): SendReceipt = withContext(Dispatchers.IO) {
+    override suspend fun send(command: AwolCommand): SendReceipt = withContext(Dispatchers.IO) {
         // IOException, not IllegalStateException: callers guard sends with catch(IOException)
         // and a background-thread crash is far worse than a "can't reach projector" message.
         val bytes = (command.code + "\r").toByteArray(Charsets.US_ASCII)
@@ -134,7 +134,7 @@ class ProjectorConnection(
      * leaves writes "succeeding" into the kernel buffer for minutes, where a fresh connect
      * fails within the connect timeout.
      */
-    suspend fun dropSession(sessionId: Long) = sessionMutex.withLock {
+    override suspend fun dropSession(sessionId: Long): Unit = sessionMutex.withLock {
         // Only the session that went quiet: a newer one may already be carrying other sends.
         if (session?.id == sessionId) closeSession()
     }
@@ -144,11 +144,11 @@ class ProjectorConnection(
      * signs in to) a new one. Used after the code changes: a session opened with the old code
      * would otherwise take the next send without asking.
      */
-    suspend fun closeCurrentSession() = withContext(Dispatchers.IO) {
+    override suspend fun closeCurrentSession(): Unit = withContext(Dispatchers.IO) {
         sessionMutex.withLock { closeSession() }
     }
 
-    fun disconnect() {
+    override fun disconnect() {
         target = null
         closeSession()
     }
@@ -262,6 +262,3 @@ class ProjectorConnection(
         }
     }
 }
-
-/** Which session a send went out on, and whether it was opened for that send (see send). */
-data class SendReceipt(val sessionId: Long, val openedSession: Boolean)

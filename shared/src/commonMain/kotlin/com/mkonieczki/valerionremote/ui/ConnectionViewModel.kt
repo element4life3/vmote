@@ -1,10 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
-import android.app.Application
-import android.os.SystemClock
-import android.content.pm.PackageManager
-import androidx.core.content.pm.PackageInfoCompat
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.LevelCheck
@@ -47,7 +43,6 @@ import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.CINEMA
 import com.mkonieczki.valerionremote.net.CodeProblem
 import com.mkonieczki.valerionremote.net.DiscoveredProjector
-import com.mkonieczki.valerionremote.net.LocalNetworkMonitor
 import com.mkonieczki.valerionremote.net.PollOutcome
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.net.REPLY_TIMEOUT_MS
@@ -60,8 +55,6 @@ import com.mkonieczki.valerionremote.net.backgroundReconnectAddress
 import com.mkonieczki.valerionremote.net.unansweredRoundAction
 import com.mkonieczki.valerionremote.net.pollRoundVerdict
 import com.mkonieczki.valerionremote.net.productModelOf
-import com.mkonieczki.valerionremote.net.ProjectorConnection
-import com.mkonieczki.valerionremote.net.ProjectorDiscovery
 import com.mkonieczki.valerionremote.net.Reading
 import com.mkonieczki.valerionremote.net.Recovery
 import com.mkonieczki.valerionremote.net.ReplyEffect
@@ -85,7 +78,6 @@ import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
 import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
 import com.mkonieczki.valerionremote.net.WakeOnLan
-import com.mkonieczki.valerionremote.net.send
 import com.mkonieczki.valerionremote.net.POWER_ON_RETRY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.wakeInProgress
@@ -122,7 +114,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
-import java.io.IOException
+import kotlin.concurrent.Volatile
+import kotlinx.io.IOException
 
 private const val POLL_INTERVAL_MS = 3_000L
 
@@ -153,9 +146,9 @@ sealed class ConnectionUiState {
 /** Why the MAC sheet is open; each has its own wording (see macSheetCopy). */
 enum class MacPromptReason { FIRST_CONNECTION, POWER, SETTINGS }
 
-class ConnectionViewModel(application: Application) : AndroidViewModel(application) {
-    private val prefs = ProjectorPrefs(application)
-    private val connection = ProjectorConnection(viewModelScope)
+class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel() {
+    private val prefs = platform.prefs
+    private val connection = platform.openTransport(viewModelScope)
 
     private val _uiState = MutableStateFlow<ConnectionUiState>(ConnectionUiState.Starting)
     val uiState: StateFlow<ConnectionUiState> = _uiState.asStateFlow()
@@ -177,7 +170,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     private val projectorSearch = ProjectorSearch(
         scope = viewModelScope,
-        discover = ProjectorDiscovery::search,
+        discover = { platform.search() },
         onState = { _uiState.value = it },
         onError = { showMessage(it) }
     )
@@ -193,7 +186,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // Scenes are on by default (user 2026-10-13), so start true: the card doesn't pop in after loading.
     private val _scenesEnabled = MutableStateFlow(true)
     val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
-    // Phone volume buttons → Also in the background (VolumeKeysService).
+    // Phone volume buttons → Also in the background (Android: VolumeKeysService).
     // What's new: the release to tell about (null once closed), and the Settings box Show me
     // points at, until MainTabsScaffold has gone there and the highlight has had its moment.
     private val _whatsNew = MutableStateFlow<WhatsNewRelease?>(null)
@@ -335,7 +328,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Whether the projector can take commands; see projectorAvailability. */
     val availability: StateFlow<ProjectorAvailability> = combine(
-        LocalNetworkMonitor(application).onLocalNetwork
+        platform.onLocalNetwork
             // A missing permission or the system's callback limit must not crash the app;
             // assuming a network just means presses are tried and fail the old way.
             .catch { emit(true) },
@@ -344,7 +337,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         combine(_wake, _wakeWindowTick) { wake, tick -> wake to tick },
         _codeProblem,
     ) { onLocalNetwork, lastPoll, power, (wake, _), code ->
-        projectorAvailability(onLocalNetwork, lastPoll, power, wake, SystemClock.elapsedRealtime(), code)
+        projectorAvailability(onLocalNetwork, lastPoll, power, wake, platform.elapsedRealtimeMs(), code)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ProjectorAvailability.Unknown)
 
     private val replyRouter = ReplyRouter()
@@ -412,7 +405,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 // Any line at all, even an error, means the projector is there. Not the end of
                 // Waking, though: that takes it reporting power on (see projectorAvailability).
-                lastReplyAtMs = SystemClock.elapsedRealtime()
+                lastReplyAtMs = platform.elapsedRealtimeMs()
                 _pollOutcome.value = PollOutcome.SUCCEEDED
                 // Next time it goes quiet, look for it straight away.
                 lastBackgroundSearchAtMs = null
@@ -449,7 +442,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 val effect = replyEffect(response, answered)
                 if (settlesPendingLevel(command, effect)) _pendingVolumeLevel.value = null
                 if (command == VOLUME_READING_NAME) {
-                    val result = checkReadBack(levelCheck, effect, SystemClock.elapsedRealtime())
+                    val result = checkReadBack(levelCheck, effect, platform.elapsedRealtimeMs())
                     levelCheck = result.check
                     if (result.receiver && effect is ReplyEffect.Store) {
                         _receiverLockReading.value = effect.value
@@ -466,7 +459,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 when (effect) {
                     is ReplyEffect.Store -> {
-                        val reading = Reading(effect.value, SystemClock.elapsedRealtime())
+                        val reading = Reading(effect.value, platform.elapsedRealtimeMs())
                         _readings.update { it + (effect.command to reading) }
                         if (effect.command == PICTURE_LIST_READING) rememberGameSighting()
                         if (effect.command == PICTURE_LIST_READING) rememberPictureList()
@@ -480,7 +473,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                         _readings.update { it - effect.command }
                     }
                     is ReplyEffect.ShowError ->
-                        if (!sceneReports && !abandonedSceneReply && replyErrorShown(command, wakeInProgress(_wake.value, SystemClock.elapsedRealtime()))) {
+                        if (!sceneReports && !abandonedSceneReply && replyErrorShown(command, wakeInProgress(_wake.value, platform.elapsedRealtimeMs()))) {
                             showMessage(effect.message)
                         }
                     is ReplyEffect.Recheck -> if (!sceneReports && !abandonedSceneReply) {
@@ -621,7 +614,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 showMessage("Couldn't save the security code")
             }
             if (uiState.value is ConnectionUiState.Connected) {
-                if (wakeInProgress(_wake.value, SystemClock.elapsedRealtime())) {
+                if (wakeInProgress(_wake.value, platform.elapsedRealtimeMs())) {
                     // Its sending ends in a send that got through, was rejected or reached
                     // nothing, each of which settles the check (noteSendOutcome); waited for so
                     // the line below only has the leftovers, e.g. no network for Wake-on-LAN.
@@ -884,7 +877,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             if (addressNow != current) return@withLock addressNow != null && trySend(command, kind)
 
             val results = try {
-                ProjectorDiscovery.search()
+                platform.search()
             } catch (e: IOException) {
                 emptyList()
             }
@@ -995,15 +988,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private suspend fun whatsNewForThisLaunch(): WhatsNewRelease? {
-        val app = getApplication<Application>()
-        val info = try {
-            app.packageManager.getPackageInfo(app.packageName, 0)
-        } catch (e: PackageManager.NameNotFoundException) {
-            return null
-        }
-        val version = PackageInfoCompat.getLongVersionCode(info)
+        val install = platform.appInstall() ?: return null
+        val version = install.versionCode
         // Installed and never updated: everything is new, so there's nothing to point out.
-        val fresh = info.firstInstallTime == info.lastUpdateTime
+        val fresh = install.freshInstall
         val lastSeen = prefs.savedWhatsNewSeen.catch { emit(null) }.first()
         val release = whatsNewToShow(WhatsNewReleases, version, lastSeen, fresh)
         // A fresh install starts as seen, so its first update with an entry is the one that shows.
@@ -1100,10 +1088,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             return null
         }
         // Quick taps wait for the last level's answer: only it can reveal a receiver.
-        if (levelPressBlocked(levelCheck, SystemClock.elapsedRealtime())) return null
+        if (levelPressBlocked(levelCheck, platform.elapsedRealtimeMs())) return null
         return when (val step = stepLevel(_volumePresetLevels.value, current, up)) {
             is LevelStep.Send -> step.level.takeIf { sendSetting(AwolCommands.volumeSet(it)) }?.also { level ->
-                levelCheck = LevelCheck(level, sentAtMs = SystemClock.elapsedRealtime())
+                levelCheck = LevelCheck(level, sentAtMs = platform.elapsedRealtimeMs())
                 _pendingVolumeLevel.value = level
                 pendingLevelTimeout?.cancel()
                 pendingLevelTimeout = viewModelScope.launch {
@@ -1225,7 +1213,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Power On's own flow searches if it must; don't hold the recovery lock against it.
         backgroundSearchJob?.cancel()
         val attempt = ++wakeAttempt
-        val pressedAt = SystemClock.elapsedRealtime()
+        val pressedAt = platform.elapsedRealtimeMs()
         // Only a reading that arrives after the press can say it woke.
         _readings.update { it - POWER_READING }
         _wake.value = Wake(WakeStatus.WAKING, pressedAt, inFlight = true)
@@ -1257,7 +1245,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             return if (sendOrRecoverSetting(AwolCommands.POWER_ON)) null else WakeStatus.NO_ANSWER
         }
         try {
-            WakeOnLan.send(mac)
+            platform.sendWakeOnLan(mac)
         } catch (e: IOException) {
             // No network to send it on; the NoNetwork banner or the wake window says so.
             return WakeStatus.NO_ANSWER
@@ -1293,7 +1281,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // Stops as soon as the saved address answers: it's awake, so send straight away.
                 search = { saved ->
                     recoveryMutex.withLock {
-                        ProjectorDiscovery.search(stopWhen = { found -> found.any { it.ipAddress == saved } })
+                        platform.search(stopWhen = { found -> found.any { it.ipAddress == saved } })
                     }
                 },
                 switchTo = { ip ->
@@ -1377,7 +1365,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         // Drop anything already too old to trust before this round adds to it, not just after.
         // Except the power reading: until this round is decided it's what availability rests on,
         // and dropping it first (e.g. on resume) would read as On for as long as the send took.
-        _readings.update { pruneStale(it, SystemClock.elapsedRealtime(), keep = KEEP_POWER) }
+        _readings.update { pruneStale(it, platform.elapsedRealtimeMs(), keep = KEEP_POWER) }
         // Stop at the first failure: an unreachable projector would otherwise cost a connect
         // timeout per query, every round.
         // Stamped before the send, not after: on the LAN the reply can be collected before
@@ -1385,14 +1373,14 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         var firstWroteAt: Long? = null
         var firstReceipt: SendReceipt? = null
         for ((index, query) in queries.withIndex()) {
-            val startedAt = SystemClock.elapsedRealtime()
+            val startedAt = platform.elapsedRealtimeMs()
             val receipt = quietQuery(query) ?: break
             if (index == 0) {
                 firstWroteAt = startedAt
                 firstReceipt = receipt
             }
         }
-        _readings.update { pruneStale(it, SystemClock.elapsedRealtime(), keep = KEEP_POWER) }
+        _readings.update { pruneStale(it, platform.elapsedRealtimeMs(), keep = KEEP_POWER) }
         if (queries.isEmpty()) return
         val wroteAt = firstWroteAt
         if (wroteAt == null || firstReceipt == null) {
@@ -1413,7 +1401,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     // (both null: it didn't go out). See pollRoundVerdict.
     private suspend fun decideRound(generation: Int, wroteAtMs: Long?, receipt: SendReceipt?) {
         if (generation != pollGeneration) return
-        val now = SystemClock.elapsedRealtime()
+        val now = platform.elapsedRealtimeMs()
         val verdict = pollRoundVerdict(
             wroteAtMs = wroteAtMs,
             freshSession = receipt?.openedSession == true,
@@ -1474,11 +1462,11 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             if (!recoveryMutex.tryLock()) return@launch
             try {
                 val results = try {
-                    ProjectorDiscovery.search()
+                    platform.search()
                 } catch (e: IOException) {
                     emptyList()
                 }
-                val now = SystemClock.elapsedRealtime()
+                val now = platform.elapsedRealtimeMs()
                 lastBackgroundSearchAtMs = now
                 if (generation != pollGeneration) return@launch
                 val moved = backgroundReconnectAddress(current, results)

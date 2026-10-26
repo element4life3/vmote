@@ -1,7 +1,7 @@
 package com.mkonieczki.valerionremote.ui
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class WhatsNewTest {
     private val r14 = WhatsNewRelease(14, "1.12", emptyList())
