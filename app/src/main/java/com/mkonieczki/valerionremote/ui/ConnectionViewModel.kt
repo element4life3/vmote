@@ -85,6 +85,7 @@ import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
 import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
 import com.mkonieczki.valerionremote.net.WakeOnLan
+import com.mkonieczki.valerionremote.net.send
 import com.mkonieczki.valerionremote.net.POWER_ON_RETRY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.WAKE_DISPLAY_WINDOW_MS
 import com.mkonieczki.valerionremote.net.wakeInProgress

@@ -4,6 +4,8 @@
 # Android / Gradle
 /build
 /app/build
+/shared/build
+.kotlin/
 .gradle/
 local.properties
 *.iml

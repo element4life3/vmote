@@ -9,18 +9,6 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 
-data class DiscoveredProjector(val ipAddress: String, val rawResponse: String) {
-    // The search reply is "%2ACKN=<device name>"; the whole value is the name (the user's
-    // Visionmaster Max reports "VisionMaster Max x Valerion Visionmaster"). Null when the
-    // reply carries no usable name, so callers can fall back to a generic label.
-    val name: String?
-        get() = (AwolResponseParser.parse(rawResponse) as? AwolResponse.Success)
-            ?.takeIf { it.command == "ACKN" }
-            ?.value
-            ?.trim()
-            ?.ifBlank { null }
-}
-
 object ProjectorDiscovery {
     private const val BROADCAST_ADDRESS = "255.255.255.255"
     private const val SEARCH_TIMEOUT_MS = 3000L

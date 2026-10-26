@@ -57,6 +57,9 @@ android {
 }
 
 dependencies {
+    // The projector code shared with the iPhone app (shared/).
+    implementation(project(":shared"))
+
     // NOTE: androidx.core:core-ktx 1.19.0+ and androidx.lifecycle 2.11.0+ set
     // minCompileSdk=37, which conflicts with this project's mandated compileSdk 36
     // (confirmed via AAR metadata build failures). Pinning to the last versions

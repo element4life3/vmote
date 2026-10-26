@@ -23,12 +23,6 @@ private const val CONNECT_TIMEOUT_MS = 1500
 private const val GREETING_TIMEOUT_MS = 3000
 private const val LISTEN_POLL_TIMEOUT_MS = 500
 
-/** The projector wants an AWOL Link security code and none is set (see SecurityCode.kt). */
-class ProjectorSecurityCodeNeededException : IOException("Projector needs its security code")
-
-/** The projector rejected the security code ("PJLINK ERRA"). */
-class ProjectorSecurityCodeWrongException : IOException("Projector rejected the security code")
-
 // Commands travel over a TCP session on port 4352, PJLink-style — observed on the user's
 // Visionmaster Max: on connect the projector sends "PJLINK 0 \r" (0 = no password), then
 // answers each CR-terminated command with a CR-terminated reply, and hangs up after 30s idle.

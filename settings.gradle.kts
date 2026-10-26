@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Valerion Remote"
 include(":app")
+include(":shared")
