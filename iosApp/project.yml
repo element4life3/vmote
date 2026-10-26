@@ -17,8 +17,9 @@ targets:
         CFBundleDisplayName: VMote
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The app's window color (Android: window_background), so launch leads straight into VMote.
         UILaunchScreen:
-          UIColorName: ""
+          UIColorName: LaunchBackground
         # Compose draws at the screen's full rate (it checks for this at launch).
         CADisableMinimumFrameDurationOnPhone: true
         NSLocalNetworkUsageDescription: VMote finds and controls your projector on your Wi-Fi network.
@@ -30,6 +31,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mkonieczki.vmote
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../shared/build/bin/iosSimulatorArm64/debugFramework
