@@ -2,7 +2,6 @@
 
 package com.mkonieczki.valerionremote.ios
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -73,22 +72,13 @@ class IosPlatformUi : PlatformUi {
         return rememberVectorPainter(vector)
     }
 
-    // MAC scanning isn't on iPhone yet: no Scan key, so the address is typed.
     @Composable
     override fun rememberCameraAccess(onRequestResult: (granted: Boolean, canAskAgain: Boolean) -> Unit): CameraAccess =
-        remember {
-            object : CameraAccess {
-                override val available = false
-                override fun granted() = false
-                override fun request() = onRequestResult(false, false)
-                override fun openSettings() = Unit
-            }
-        }
+        rememberIosCameraAccess(onRequestResult)
 
     @Composable
-    override fun MacScanCamera(onLines: (List<ScannedLine>) -> Unit, onReaderUnavailable: () -> Unit, modifier: Modifier) {
-        Box(modifier)
-    }
+    override fun MacScanCamera(onLines: (List<ScannedLine>) -> Unit, onReaderUnavailable: () -> Unit, modifier: Modifier) =
+        IosMacScanCamera(onLines, onReaderUnavailable, modifier)
 
     // iOS doesn't let an app take the volume buttons, in the background or otherwise.
     @Composable
