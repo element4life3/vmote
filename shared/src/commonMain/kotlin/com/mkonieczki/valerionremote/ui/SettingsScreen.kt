@@ -143,6 +143,7 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                             version = version,
                             phone = about.phone,
                             androidRelease = about.systemRelease,
+                            systemName = about.systemName,
                             projectorModel = model,
                             firmware = firmware?.let(::firmwareText)?.takeIf { it != NO_VALUE },
                             liveReadings = readings.takeIf { on },

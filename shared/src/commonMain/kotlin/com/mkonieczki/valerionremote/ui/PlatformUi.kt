@@ -68,11 +68,12 @@ interface PlatformUi {
     fun openWebPage(url: String): Boolean
 }
 
-/** [versionName] null if unreadable; [debug] for a development build. */
+/** [versionName] null if unreadable; [debug] for a development build; [systemName] "Android" or "iOS". */
 data class AboutThisPhone(
     val versionName: String?,
     val debug: Boolean,
     val phone: String,
+    val systemName: String,
     val systemRelease: String,
 )
 

@@ -1,0 +1,39 @@
+# The iPhone app: a SwiftUI shell around VMote's shared Compose UI (shared/, MainViewController).
+# Generate the Xcode project with `xcodegen generate` here; build the framework first with
+# ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 (or IosArm64 for a phone).
+name: VMote
+options:
+  bundleIdPrefix: com.mkonieczki
+  deploymentTarget:
+    iOS: "18.5"
+targets:
+  VMote:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: VMote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        # Compose draws at the screen's full rate (it checks for this at launch).
+        CADisableMinimumFrameDurationOnPhone: true
+        NSLocalNetworkUsageDescription: VMote finds and controls your projector on your Wi-Fi network.
+        # Send feedback and Privacy policy check that a mail app and a browser are there.
+        LSApplicationQueriesSchemes: [mailto, https]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIUserInterfaceStyle: Dark
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mkonieczki.vmote
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../shared/build/bin/iosSimulatorArm64/debugFramework
+        FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/../shared/build/bin/iosArm64/debugFramework
+        OTHER_LDFLAGS: [-framework, Shared]
+        CODE_SIGNING_ALLOWED: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO

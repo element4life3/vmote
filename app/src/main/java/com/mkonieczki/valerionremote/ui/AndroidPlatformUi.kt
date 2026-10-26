@@ -105,6 +105,7 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
                 versionName = appVersionName(context),
                 debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
                 phone = "${Build.MANUFACTURER} ${Build.MODEL}",
+                systemName = "Android",
                 systemRelease = Build.VERSION.RELEASE,
             )
         }

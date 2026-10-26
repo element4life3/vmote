@@ -1,0 +1,130 @@
+@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalNativeApi::class, ExperimentalForeignApi::class, ExperimentalResourceApi::class)
+
+package com.mkonieczki.valerionremote.ios
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.ClipEntry
+import com.mkonieczki.valerionremote.net.ScannedLine
+import com.mkonieczki.valerionremote.ui.AboutThisPhone
+import com.mkonieczki.valerionremote.ui.CameraAccess
+import com.mkonieczki.valerionremote.ui.ConnectionViewModel
+import com.mkonieczki.valerionremote.ui.PlatformUi
+import com.mkonieczki.valerionremote.ui.WhatsNewIcon
+import com.mkonieczki.valerionremote.ui.theme.AppTheme
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.toKString
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.decodeToImageVector
+import platform.Foundation.NSBundle
+import platform.Foundation.NSURL
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import platform.UIKit.UIApplication
+import platform.UIKit.UIDevice
+import platform.posix.uname
+import platform.posix.utsname
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlin.experimental.ExperimentalNativeApi
+
+/** The shared screens' iPhone parts (see PlatformUi). */
+class IosPlatformUi : PlatformUi {
+    @Composable
+    override fun animationsEnabled(): Boolean = remember { !UIAccessibilityIsReduceMotionEnabled() }
+
+    // What Android's ViewConfiguration gives; UIKit has no such setting.
+    override val tapTimeoutMs = 100L
+
+    // iPhones have no Back button; each sheet has its own keys to leave it.
+    @Composable
+    override fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
+
+    @Composable
+    override fun appIcon(theme: AppTheme): Painter = vectorPainter(
+        when (theme) {
+            AppTheme.Cinema -> icLauncherForegroundXml
+            AppTheme.Midnight -> icLauncherForegroundMidnightXml
+            AppTheme.Forest -> icLauncherForegroundForestXml
+            AppTheme.Crimson -> icLauncherForegroundCrimsonXml
+            AppTheme.Violet -> icLauncherForegroundVioletXml
+            AppTheme.Slate -> icLauncherForegroundSlateXml
+        },
+    )
+
+    @Composable
+    override fun whatsNewIcon(icon: WhatsNewIcon): Painter = vectorPainter(
+        when (icon) {
+            WhatsNewIcon.VolumeKeys -> icVolumeKeysXml
+        },
+    )
+
+    // An Android vector drawable file (IosIcons.kt), drawn like painterResource draws it there.
+    @Composable
+    private fun vectorPainter(xml: String): Painter {
+        val density = LocalDensity.current
+        val vector = remember(xml, density) { xml.encodeToByteArray().decodeToImageVector(density) }
+        return rememberVectorPainter(vector)
+    }
+
+    // MAC scanning isn't on iPhone yet: no Scan key, so the address is typed.
+    @Composable
+    override fun rememberCameraAccess(onRequestResult: (granted: Boolean, canAskAgain: Boolean) -> Unit): CameraAccess =
+        remember {
+            object : CameraAccess {
+                override val available = false
+                override fun granted() = false
+                override fun request() = onRequestResult(false, false)
+                override fun openSettings() = Unit
+            }
+        }
+
+    @Composable
+    override fun MacScanCamera(onLines: (List<ScannedLine>) -> Unit, onReaderUnavailable: () -> Unit, modifier: Modifier) {
+        Box(modifier)
+    }
+
+    // iOS doesn't let an app take the volume buttons, in the background or otherwise.
+    @Composable
+    override fun PhoneVolumeButtonsPanel(viewModel: ConnectionViewModel, spotlight: Boolean) = Unit
+
+    @Composable
+    override fun aboutThisPhone(): AboutThisPhone = remember {
+        AboutThisPhone(
+            versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String,
+            debug = Platform.isDebugBinary,
+            phone = "Apple ${machineName()}",
+            systemName = "iOS",
+            systemRelease = UIDevice.currentDevice.systemVersion,
+        )
+    }
+
+    override fun clipEntry(label: String, text: String): ClipEntry = ClipEntry.withPlainText(text)
+
+    override val confirmsCopies = false
+
+    override fun sendEmail(mailto: String): Boolean = open(mailto)
+
+    override fun openWebPage(url: String): Boolean = open(url)
+
+    private fun open(link: String): Boolean {
+        val url = NSURL.URLWithString(link) ?: return false
+        val app = UIApplication.sharedApplication
+        if (!app.canOpenURL(url)) return false
+        app.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
+        return true
+    }
+}
+
+// "iPhone15,2": the model identifier, which says which iPhone it is ("iPhone" alone wouldn't).
+private fun machineName(): String = memScoped {
+    val info = alloc<utsname>()
+    uname(info.ptr)
+    info.machine.toKString()
+}

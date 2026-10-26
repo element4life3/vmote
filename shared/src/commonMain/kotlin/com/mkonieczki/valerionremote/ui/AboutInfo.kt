@@ -53,6 +53,8 @@ fun feedbackEmail(
     firmware: String?,
     liveReadings: Map<String, String>? = null,
     learnedLists: Map<PictureGroup, List<String>> = emptyMap(),
+    // "Android" or "iOS", the label for [androidRelease].
+    systemName: String = "Android",
 ): FeedbackEmail {
     fun live(code: String, shown: (String) -> String = { it }): String =
         if (liveReadings == null) "not connected" else liveReadings[code]?.let(shown) ?: "unknown"
@@ -69,7 +71,7 @@ fun feedbackEmail(
         body = "\n\n" + listOf(
             "VMote version: $version",
             "Phone: $phone",
-            "Android: $androidRelease",
+            "$systemName: $androidRelease",
             "Projector: ${projectorModel ?: "unknown"}",
             "Projector firmware: ${firmware ?: "unknown"}",
         ).joinToString("\n") + "\n\n" + details.joinToString("\n"),

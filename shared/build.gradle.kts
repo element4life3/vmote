@@ -20,8 +20,12 @@ kotlin {
         minSdk = 26
         withHostTest {}
     }
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -42,6 +46,10 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-io-core:0.9.1")
             // A lock for ReplyRouter, which socket threads and the UI both call.
             implementation("org.jetbrains.kotlinx:atomicfu:0.33.0")
+        }
+        iosMain.dependencies {
+            // Decodes the app and What's new icons (IosIcons.kt), Android's own vector files.
+            implementation("org.jetbrains.compose.components:components-resources:1.11.1")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
