@@ -179,6 +179,7 @@ fun MacAddressSheet(
                 macs = m.macs,
                 onPick = { mac -> input = mac; invalid = false; mode = MacSheetMode.Form(scannedMac = mac) },
                 onScanAgain = { mode = MacSheetMode.Scanning },
+                onTypeInstead = backToForm,
             )
             is MacSheetMode.CameraBlocked -> {
                 // Granted in the system settings meanwhile: straight on to scanning.
@@ -267,7 +268,7 @@ private fun ColumnScope.ScanView(
 }
 
 @Composable
-private fun ColumnScope.ChooseView(macs: List<String>, onPick: (String) -> Unit, onScanAgain: () -> Unit) {
+private fun ColumnScope.ChooseView(macs: List<String>, onPick: (String) -> Unit, onScanAgain: () -> Unit, onTypeInstead: () -> Unit) {
     val (title, body) = chooseMacCopy()
     SheetHeading(title, body)
     for (mac in macs) {
@@ -285,6 +286,7 @@ private fun ColumnScope.ChooseView(macs: List<String>, onPick: (String) -> Unit,
     }
     Spacer(Modifier.weight(1f))
     WideKey("Scan again", onClick = onScanAgain)
+    WideKey("Type it instead", onClick = onTypeInstead)
 }
 
 // Camera refused or text reader missing: why, one key to fix it, and the way back to typing.
