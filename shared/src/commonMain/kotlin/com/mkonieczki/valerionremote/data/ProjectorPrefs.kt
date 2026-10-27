@@ -20,6 +20,7 @@ private val APP_THEME_KEY = stringPreferencesKey("app_theme")
 private val VOLUME_PRESETS_ENABLED_KEY = booleanPreferencesKey("volume_presets_enabled")
 private val VOLUME_PRESET_LEVELS_KEY = stringPreferencesKey("volume_preset_levels")
 private val SCENES_ENABLED_KEY = booleanPreferencesKey("scenes_enabled")
+private val TABLET_MODE_KEY = booleanPreferencesKey("tablet_mode")
 private val SCENES_KEY = stringPreferencesKey("scenes")
 private val PICTURE_LISTS_KEY = stringPreferencesKey("picture_lists")
 private val VOLUME_KEYS_IN_BACKGROUND_KEY = booleanPreferencesKey("volume_keys_in_background")
@@ -129,6 +130,14 @@ class ProjectorPrefs(private val store: DataStore<Preferences>) {
 
     suspend fun saveScenesEnabled(enabled: Boolean) {
         store.edit { it[SCENES_ENABLED_KEY] = enabled }
+    }
+
+    // Tablet mode (app-wide; only offered on big tablets, see TabletMode.kt): on by default
+    // (user 2026-10-27); turning it off is remembered.
+    val savedTabletMode: Flow<Boolean> = store.data.map { it[TABLET_MODE_KEY] ?: true }
+
+    suspend fun saveTabletMode(enabled: Boolean) {
+        store.edit { it[TABLET_MODE_KEY] = enabled }
     }
 
     // Phone volume buttons → Also in the background (VolumeKeysService): off unless switched on.

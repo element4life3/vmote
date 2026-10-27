@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -66,6 +67,14 @@ interface PlatformUi {
      * the tabs stand in that column, as Apple's own tab bars do there, instead of along the bottom.
      */
     val tabsInSideColumn: Boolean get() = false
+
+    /**
+     * The whole screen's shortest side when this device is a tablet, else null: an iPad, or an
+     * Android device with no hinge and a tablet-sized screen. Phones and foldables are null,
+     * whatever their screen size. See TabletMode.kt.
+     */
+    @Composable
+    fun tabletScreenShortestSide(): Dp?
 
     /** Opens the mail app on [mailto]; false if there's none. */
     fun sendEmail(mailto: String): Boolean

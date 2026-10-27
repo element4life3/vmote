@@ -45,6 +45,12 @@ import com.mkonieczki.valerionremote.ui.theme.VMotePalette
 /** [RecessedPanel]'s inner padding, on every edge. */
 val PanelPadding = 8.dp
 
+/**
+ * Extra space under a Settings box's closing description, on top of [PanelPadding]: without it the
+ * small grey text sat right on the box's bottom edge (user, 2026-10-27).
+ */
+val PanelNoteBottomPadding = 6.dp
+
 /** [RecessedPanel]'s gap between its children: between the label and the content, and between content items. */
 val PanelContentGap = 8.dp
 

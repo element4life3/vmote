@@ -12,6 +12,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.DisplayMetrics
+import android.view.WindowManager
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import android.view.ViewConfiguration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,6 +96,27 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
     @Composable
     override fun MacScanCamera(onLines: (List<ScannedLine>) -> Unit, onReaderUnavailable: () -> Unit, modifier: Modifier) =
         com.mkonieczki.valerionremote.ui.MacScanCamera(onLines, onReaderUnavailable, modifier)
+
+    // A device with no hinge (foldables report one: the Fold, the Pixel Fold) whose whole screen is
+    // at least 600dp across its shortest side, Android's own line for a tablet. The screen, not
+    // VMote's window, which split screen can shrink.
+    @Composable
+    override fun tabletScreenShortestSide(): Dp? {
+        val context = LocalContext.current
+        return remember(context) {
+            val hinge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+            val windowManager = context.getSystemService(WindowManager::class.java)
+            val (width, height) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
+            } else {
+                @Suppress("DEPRECATION")
+                DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
+            }
+            val shortest = (minOf(width, height) / context.resources.displayMetrics.density).dp
+            if (hinge || shortest < 600.dp) null else shortest
+        }
+    }
 
     @Composable
     override fun PhoneVolumeButtonsPanel(viewModel: ConnectionViewModel, spotlight: Boolean) =

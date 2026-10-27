@@ -24,6 +24,7 @@ import com.mkonieczki.valerionremote.net.MAX_VOLUME_PRESETS
 import com.mkonieczki.valerionremote.net.PresetInput
 import com.mkonieczki.valerionremote.net.parsePresetBoxes
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
+import com.mkonieczki.valerionremote.ui.components.PanelNoteBottomPadding
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RecessedTextField
 import com.mkonieczki.valerionremote.ui.components.RubberKey
@@ -51,7 +52,7 @@ fun VolumePresetsPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modi
         )
     }
     RecessedPanel(modifier = modifier, label = "Volume presets") {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(bottom = PanelNoteBottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Preset levels", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(

@@ -110,8 +110,16 @@ val AdvancedCompactFixedHeight: Float = (
         KeyGridSpacing * (AdvancedCompactKeyRows - AdvancedGroupCount)
     ).value
 
+/**
+ * The Advanced tab, or with [pane] its section of Tablet mode's combined screen
+ * (TabletRemoteScreen), centered top to bottom with [below] (Scenes) at the end. Upright it is
+ * full width: Laser luminance joins the left column and Lens the right. Sideways it is a narrow
+ * column, and Laser luminance moves to the Picture column ([TabletLaser]). Enhanced black level
+ * was to go with it, but three rows of HDR picture modes left no room for it there on an 11-inch
+ * tablet, so it heads this column instead.
+ */
 @Composable
-fun AdvancedScreen(viewModel: ConnectionViewModel) {
+fun AdvancedScreen(viewModel: ConnectionViewModel, pane: TabletPane? = null, below: @Composable () -> Unit = {}) {
     PollWhileVisible(viewModel, AdvancedQueries)
     val readings by viewModel.statusValues.collectAsState()
 
@@ -140,6 +148,8 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
         val wide = maxWidth >= WideLayoutMinWidth
         val keyHeight = if (wide) {
             46.dp
+        } else if (pane != null) {
+            TabletKeyHeight
         } else {
             optionKeyHeight(maxHeight.value, AdvancedCompactFixedHeight, AdvancedCompactKeyRows).dp
         }
@@ -149,6 +159,8 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
         val setting: @Composable (String, List<AwolCommand>, Int, String?) -> Unit = { title, options, columns, lock ->
             LockablePanel(viewModel, title, options, columns, readings, keyHeight, labelSize, lock)
         }
+        // Between the groups: a little tighter in Tablet mode, where Advanced shares the screen.
+        val gap = if (pane != null) 10.dp else 14.dp
         val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
@@ -158,25 +170,36 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                 // Fold's cover screen (still scrolls normally when taller than that); unfolded,
                 // the two-column block stays top-aligned instead of floating in the middle of
                 // the inner screen.
-                .then(if (wide) Modifier else Modifier.heightIn(min = maxHeight))
-                .padding(if (wide) WidePadding else AdvancedCompactOuterPadding),
-            verticalArrangement = if (wide) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                .then(if (wide && pane == null) Modifier else Modifier.heightIn(min = maxHeight))
+                .padding(
+                    // Tablet mode upright: less above and below, for Scenes' row on the 11-inch iPad.
+                    if (wide && pane != null) PaddingValues(horizontal = WidePadding, vertical = 10.dp)
+                    else PaddingValues(if (wide) WidePadding else AdvancedCompactOuterPadding)
+                ),
+            verticalArrangement = when {
+                pane != null -> Arrangement.spacedBy(gap, Alignment.CenterVertically)
+                wide -> Arrangement.spacedBy(14.dp)
+                else -> Arrangement.SpaceEvenly
+            },
         ) {
-            LuminancePanel(viewModel, readings["LASL"])
+            if (pane == null) LuminancePanel(viewModel, readings["LASL"])
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        if (pane != null) LuminancePanel(viewModel, readings["LASL"])
                         setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns, null)
                         setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns, null)
                     }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
                         setting("Gamma", AwolCommands.GAMMA_OPTIONS, AdvancedGammaColumns, gammaLock)
                         setting("Dynamic tone mapping", AwolCommands.DYNAMIC_TONE_MAPPING_OPTIONS, AdvancedToneMappingColumns, toneMappingLock)
+                        // Tablet mode: under Tone mapping, at a normal key height (user 2026-10-27).
+                        if (pane != null) LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 64.dp, compact = false)
                     }
                 }
                 // Full-width row under the two columns, same treatment Lens had on Status
                 // (icon + full-name keys), now that Lens lives here instead.
-                LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
+                if (pane == null) LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = 104.dp, compact = false)
             } else {
                 setting("Enhanced black level", AwolCommands.ENHANCED_BLACK_LEVELS, AdvancedEblColumns, null)
                 setting("Motion enhancement", AwolCommands.MOTION_ENHANCEMENTS, AdvancedMotionColumns, null)
@@ -188,11 +211,19 @@ fun AdvancedScreen(viewModel: ConnectionViewModel) {
                     LensPanel(lensModes, onOpen = { applyLensStep(openLensPanel(it)) }, keyHeight = keyHeight, compact = true, modifier = Modifier.weight(1f))
                 }
             }
+            below()
         }
         // Compact only: a hint that there's more below when the shrunk keys still don't all fit.
         // Wide never scrolls, so it never shows one.
         if (!wide) BottomScrollFade(scrollState)
     }
+}
+
+/** Laser luminance, for Tablet mode's Picture column sideways (see [AdvancedScreen]). */
+@Composable
+fun TabletLaser(viewModel: ConnectionViewModel) {
+    val readings by viewModel.statusValues.collectAsState()
+    LuminancePanel(viewModel, readings["LASL"])
 }
 
 // How long a sent luminance level is stepped from before falling back to the reading.

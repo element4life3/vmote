@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.mkonieczki.valerionremote.ui.components.PanelNoteBottomPadding
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
@@ -69,7 +70,7 @@ fun VolumeKeysPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifie
         else viewModel.setVolumeKeysInBackground(true)
     }
     RecessedPanel(modifier = modifier.bringIntoViewRequester(bringIntoView).onSizeChanged { size = it }, label = "Phone volume buttons", highlighted = spotlight) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(bottom = PanelNoteBottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Also in the background", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(

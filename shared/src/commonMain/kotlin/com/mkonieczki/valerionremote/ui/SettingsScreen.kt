@@ -55,6 +55,9 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
     val theme by viewModel.appTheme.collectAsState()
     val selected = theme ?: AppTheme.Default
     val settingsSpot by viewModel.settingsSpot.collectAsState()
+    // Tablet mode's switch only where it's offered (TabletMode.kt), and Scenes named where it is.
+    val tabletModeOffered = tabletModeAvailable(LocalPlatformUi.current.tabletScreenShortestSide())
+    val scenesTab = if (isTabletModeShown(viewModel)) "Remote" else "Picture"
     // Neither the theme nor the connection are projector commands: they work while it's off, so
     // nothing here dims (see ConnectionCard's own note).
     CompositionLocalProvider(LocalKeysDimmed provides false) {
@@ -75,7 +78,8 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                         ThemePanel(selected, viewModel::selectTheme)
                         VolumePresetsPanel(viewModel)
                         LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
-                        ScenesSettingsPanel(viewModel)
+                        ScenesSettingsPanel(viewModel, tab = scenesTab)
+                        if (tabletModeOffered) TabletModePanel(viewModel)
                     }
                 }
             } else {
@@ -88,7 +92,9 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     ThemePanel(selected, viewModel::selectTheme, compact = true)
                     VolumePresetsPanel(viewModel)
                     LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
-                    ScenesSettingsPanel(viewModel)
+                    ScenesSettingsPanel(viewModel, tab = scenesTab)
+                    // A big tablet's narrow split-view window: the switch is still its to change.
+                    if (tabletModeOffered) TabletModePanel(viewModel)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
             }
@@ -178,6 +184,7 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
             "VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = PanelNoteBottomPadding),
         )
     }
 }

@@ -187,6 +187,10 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // Scenes are on by default (user 2026-10-13), so start true: the card doesn't pop in after loading.
     private val _scenesEnabled = MutableStateFlow(true)
     val scenesEnabled: StateFlow<Boolean> = _scenesEnabled.asStateFlow()
+
+    // Tablet mode: Remote, Picture and Advanced on one screen, on tablets that offer it (TabletMode.kt).
+    private val _tabletMode = MutableStateFlow(true)
+    val tabletMode: StateFlow<Boolean> = _tabletMode.asStateFlow()
     // Phone volume buttons → Also in the background (Android: VolumeKeysService).
     // What's new: the release to tell about (null once closed), and the Settings box Show me
     // points at, until MainTabsScaffold has gone there and the highlight has had its moment.
@@ -374,6 +378,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             // Same corrupt-prefs fallback as the theme: unreadable means off, with the default levels.
             _volumePresetsEnabled.value = prefs.savedVolumePresetsEnabled.catch { emit(false) }.first()
             _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(true) }.first()
+            _tabletMode.value = prefs.savedTabletMode.catch { emit(true) }.first()
             _volumeKeysInBackground.value = prefs.savedVolumeKeysInBackground.catch { emit(false) }.first()
             _whatsNew.value = whatsNewForThisLaunch()
             _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
@@ -1003,6 +1008,17 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
                 prefs.saveScenesEnabled(enabled)
             } catch (e: IOException) {
                 showMessage("Couldn't save the scenes setting")
+            }
+        }
+    }
+
+    fun setTabletMode(enabled: Boolean) {
+        _tabletMode.value = enabled
+        viewModelScope.launch {
+            try {
+                prefs.saveTabletMode(enabled)
+            } catch (e: IOException) {
+                showMessage("Couldn't save the tablet mode setting")
             }
         }
     }

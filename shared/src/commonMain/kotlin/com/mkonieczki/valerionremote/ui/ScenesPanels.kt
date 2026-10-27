@@ -35,12 +35,14 @@ import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.Scene
 import com.mkonieczki.valerionremote.ui.components.KeyGrid
 import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
+import com.mkonieczki.valerionremote.ui.components.PanelNoteBottomPadding
 import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.components.RubberKey
 import com.mkonieczki.valerionremote.ui.components.TextKey
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
-private const val SCENES_NOTE = "Buttons on the Picture tab that change several settings in one tap, like a Sports or Movie night setup."
+// [tab]: where the Scenes card is, Picture, or Remote in Tablet mode.
+private fun scenesNote(tab: String) = "Buttons on the $tab tab that change several settings in one tap, like a Sports or Movie night setup."
 
 /** The Scenes card's title line with scenes: "SCENES" and a small "Edit" key at the right. */
 val ScenesHeaderHeight = 32.dp
@@ -125,20 +127,20 @@ private fun ScenesHeader(action: String, onClick: () -> Unit) {
 
 /** The Settings tab's Scenes box, next to Volume presets. */
 @Composable
-fun ScenesSettingsPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
+fun ScenesSettingsPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifier, tab: String = "Picture") {
     val colors = VMote.colors
     val enabled by viewModel.scenesEnabled.collectAsState()
     RecessedPanel(modifier = modifier, label = "Scenes") {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(bottom = PanelNoteBottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Scenes on the Picture tab", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text("Scenes on the $tab tab", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(
                     checked = enabled,
                     onCheckedChange = viewModel::setScenesEnabled,
                     colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                 )
             }
-            Text(SCENES_NOTE, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(scenesNote(tab), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

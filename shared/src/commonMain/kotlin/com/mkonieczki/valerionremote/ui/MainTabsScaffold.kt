@@ -60,6 +60,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.window.core.layout.WindowWidthSizeClass
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -105,8 +108,8 @@ val TabPageCount = AppTab.entries.size
 /** The pager page [this] tab sits on. */
 val AppTab.page: Int get() = ordinal
 
-/** The tab on [page]; a page past either end is the end tab (the pager doesn't wrap around). */
-fun tabAt(page: Int): AppTab = AppTab.entries[page.coerceIn(0, TabPageCount - 1)]
+/** The tab on [page] of [tabs]; a page past either end is the end tab (the pager doesn't wrap around). */
+fun tabAt(page: Int, tabs: List<AppTab> = AppTab.entries): AppTab = tabs[page.coerceIn(0, tabs.size - 1)]
 
 /**
  * Whether [page] polls the projector: only the page the pager has settled on. While a swipe is
@@ -126,18 +129,36 @@ fun MainTabsScaffold(
     // just remembered: folding or unfolding the device is a configuration change that recreates
     // the activity, and the user would otherwise land back on the Remote tab on every fold — during
     // the exact interaction this app is built for.
-    val pagerState = rememberPagerState { TabPageCount }
+    //
+    // Tablet mode (TabletMode.kt) folds Picture and Advanced into the Remote tab, so the tabs, and
+    // the pages, are the visible ones rather than every AppTab.
+    val tabletSide = LocalPlatformUi.current.tabletScreenShortestSide()
+    val (windowWidth, windowHeight) = windowSize()
+    val tabletMode = isTabletModeShown(viewModel)
+    val tabs = visibleTabs(tabletMode)
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState { tabs.size }
+    // When the tabs change (Tablet mode switched in Settings, split view), stay on the same tab, or
+    // on Remote when it was Picture or Advanced, now part of it.
+    val lastTabs = remember { mutableStateOf(tabs) }
+    LaunchedEffect(tabs) {
+        val before = lastTabs.value
+        if (before != tabs) {
+            pagerState.scrollToPage(pageAfterTabsChange(tabAt(pagerState.currentPage, before), tabs))
+            lastTabs.value = tabs
+        }
+    }
     // The page the pager is heading for, so the bar/rail highlight (and the banner's button) follows
     // a swipe as it goes, and jumps straight to a tapped tab rather than through the ones between.
-    val selectedTab = tabAt(pagerState.targetPage)
-    val scope = rememberCoroutineScope()
+    val selectedTab = tabAt(pagerState.targetPage, tabs)
+    val goTo: (AppTab) -> Unit = { tab -> scope.launch { pagerState.animateScrollToPage(tabs.indexOf(tab).coerceAtLeast(0)) } }
     // Off while a hold-to-repeat key is held (see SwipeLock): a drifting finger mustn't swipe.
     val swipeLock = remember { SwipeLock() }
     val availability by viewModel.availability.collectAsState()
     // What's new → Show me: to the Settings tab, where the box scrolls into view (SettingsScreen).
     val settingsSpot by viewModel.settingsSpot.collectAsState()
     LaunchedEffect(settingsSpot) {
-        if (settingsSpot != null) pagerState.animateScrollToPage(AppTab.Settings.page)
+        if (settingsSpot != null) pagerState.animateScrollToPage(tabs.indexOf(AppTab.Settings))
     }
     // NavigationSuiteScope.() -> Unit (navigationSuiteItems) is a plain, non-@Composable
     // lambda — item() just registers metadata for later composition, so composable reads
@@ -157,7 +178,9 @@ fun MainTabsScaffold(
         val wide = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
         if (type == NavigationSuiteType.NavigationBar && wide) NavigationSuiteType.NavigationRail else type
     }
-    val rail = layoutType == NavigationSuiteType.NavigationRail
+    // A tablet held upright has its tabs along the bottom instead (TabletBottomBar).
+    val alongBottom = tabsAlongBottom(tabletSide, windowWidth, windowHeight)
+    val rail = layoutType == NavigationSuiteType.NavigationRail && !alongBottom
     // The iPhone Duo's outer screen keeps its clock and camera in a column down one side (the
     // right, 84pt). Apple's own tab bars stand upright in that column there, so VMote's do too
     // (SideTabColumn), in place of the bottom bar; the scaffold then shows no navigation itself.
@@ -168,14 +191,14 @@ fun MainTabsScaffold(
     // navigation itself.
 
     NavigationSuiteScaffold(
-        layoutType = if (sideColumn != null || rail) NavigationSuiteType.None else layoutType,
+        layoutType = if (sideColumn != null || rail || alongBottom) NavigationSuiteType.None else layoutType,
         navigationSuiteItems = {
-            AppTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val selected = tab == selectedTab
                 val tint = if (selected) selectedTint else unselectedTint
                 item(
                     selected = selected,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(tab.page) } },
+                    onClick = { goTo(tab) },
                     icon = { TabIcon(tab, tint) },
                     label = { Text(tab.label) },
                 )
@@ -252,13 +275,13 @@ fun MainTabsScaffold(
                                 modifier = Modifier.weight(1f).fillMaxSize(),
                                 beyondViewportPageCount = 0,
                                 userScrollEnabled = !swipeLock.locked,
-                                key = { tabAt(it) },
+                                key = { tabAt(it, tabs) },
                             ) { page ->
                                 CompositionLocalProvider(
                                     LocalPollingActive provides pagePolls(page, pagerState.settledPage),
                                 ) {
-                                    when (tabAt(page)) {
-                                        AppTab.Remote -> RemoteScreen(viewModel)
+                                    when (tabAt(page, tabs)) {
+                                        AppTab.Remote -> if (tabletMode) TabletRemoteScreen(viewModel) else RemoteScreen(viewModel)
                                         AppTab.Picture -> PictureScreen(viewModel)
                                         AppTab.Advanced -> AdvancedScreen(viewModel)
                                         AppTab.LensStatus -> LensStatusScreen(viewModel)
@@ -267,6 +290,9 @@ fun MainTabsScaffold(
                                 }
                             }
                         }
+                        if (alongBottom) {
+                            TabletBottomBar(tabs, selectedTab, onSelect = goTo, selectedTint = selectedTint, unselectedTint = unselectedTint)
+                        }
                     }
                     // Inside the scaffold's content, so errors sit above the navigation bar/rail
                     // instead of covering it.
@@ -274,8 +300,9 @@ fun MainTabsScaffold(
                 }
                 if (rail) {
                     RightRail(
+                        tabs = tabs,
                         selectedTab = selectedTab,
-                        onSelect = { tab -> scope.launch { pagerState.animateScrollToPage(tab.page) } },
+                        onSelect = goTo,
                         selectedTint = selectedTint,
                         unselectedTint = unselectedTint,
                     )
@@ -311,7 +338,7 @@ private fun TabIcon(tab: AppTab, tint: Color) {
 // The rail on wide screens, on the right and centered top to bottom. Where the screen keeps its clock in a column down the right (the iPhone
 // Duo unfolded on its side), the rail stands in that column, below the clock, rather than beside it.
 @Composable
-private fun RightRail(selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
+private fun RightRail(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
     val density = LocalDensity.current
     val endInset = with(density) { WindowInsets.safeDrawing.getRight(density, LocalLayoutDirection.current).toDp() }
     NavigationRail(
@@ -319,7 +346,7 @@ private fun RightRail(selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedT
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
     ) {
         Spacer(Modifier.weight(1f))
-        AppTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val selected = tab == selectedTab
             NavigationRailItem(
                 selected = selected,
@@ -437,5 +464,29 @@ private fun Modifier.readingDown(): Modifier = layout { measurable, constraints 
             x = (placeable.height - placeable.width) / 2,
             y = (placeable.width - placeable.height) / 2,
         ) { rotationZ = 90f }
+    }
+}
+
+// A tablet held upright (tabsAlongBottom): the tabs along the bottom, grouped in the middle and
+// with no bar behind them, so they sit on the page like the tablet's own content (user 2026-10-27).
+@Composable
+private fun TabletBottomBar(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        NavigationBar(
+            modifier = Modifier.widthIn(max = 120.dp * tabs.size),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            windowInsets = WindowInsets(0),
+        ) {
+            tabs.forEach { tab ->
+                val selected = tab == selectedTab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(tab) },
+                    icon = { TabIcon(tab, if (selected) selectedTint else unselectedTint) },
+                    label = { Text(tab.label) },
+                )
+            }
+        }
     }
 }

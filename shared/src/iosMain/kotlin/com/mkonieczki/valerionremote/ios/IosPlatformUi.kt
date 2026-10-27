@@ -26,6 +26,11 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
+import platform.UIKit.UIScreen
+import platform.UIKit.UIUserInterfaceIdiomPad
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.cinterop.useContents
 import platform.posix.uname
 import platform.posix.utsname
 import kotlinx.cinterop.alloc
@@ -101,6 +106,14 @@ class IosPlatformUi : PlatformUi {
 
     // iOS 27.1 puts tab bars upright below the clock on the iPhone Duo's outer screen (2026-10-27).
     override val tabsInSideColumn = true
+
+    // Every iPad, by its screen (not VMote's window, which split view can shrink): the mini is
+    // 744 points across, the 11-inch iPads 834. The iPhone Duo is an iPhone, so never.
+    @Composable
+    override fun tabletScreenShortestSide(): Dp? = remember {
+        if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPad) null
+        else UIScreen.mainScreen.bounds.useContents { minOf(size.width, size.height) }.dp
+    }
 
     override fun sendEmail(mailto: String): Boolean = open(mailto)
 

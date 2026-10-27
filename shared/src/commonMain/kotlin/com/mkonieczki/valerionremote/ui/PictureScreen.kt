@@ -121,8 +121,13 @@ fun pictureCompactKeyRows(sceneCount: Int?): Int =
 /** What the editor sheet is open on: an existing scene, or null for a new one. */
 data class SceneEdit(val scene: Scene?)
 
+/**
+ * The Picture tab, or with [pane] its section of Tablet mode's combined screen
+ * (TabletRemoteScreen): there Scenes moves elsewhere on that screen, the keys keep one height,
+ * the section is centered top to bottom, and [below] follows Aspect ratio.
+ */
 @Composable
-fun PictureScreen(viewModel: ConnectionViewModel) {
+fun PictureScreen(viewModel: ConnectionViewModel, pane: TabletPane? = null, below: @Composable () -> Unit = {}) {
     PollWhileVisible(viewModel, PictureQueries)
     val readings by viewModel.statusValues.collectAsState()
     val sightings by viewModel.gameSightings.collectAsState()
@@ -142,6 +147,8 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
         val wide = maxWidth >= WideLayoutMinWidth
         val keyHeight = if (wide) {
             56.dp
+        } else if (pane != null) {
+            TabletKeyHeight
         } else {
             optionKeyHeight(maxHeight.value, pictureCompactFixedHeight(sceneCount), pictureCompactKeyRows(sceneCount)).dp
         }
@@ -151,8 +158,12 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .then(if (pane != null) Modifier.heightIn(min = maxHeight) else Modifier)
                 .padding(if (wide) WidePadding else PicturePadding),
-            verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else PictureGap),
+            verticalArrangement = Arrangement.spacedBy(
+                if (wide) 14.dp else PictureGap,
+                if (pane != null) Alignment.CenterVertically else Alignment.Top,
+            ),
         ) {
             PictureHint()
             if (panel == null) {
@@ -166,9 +177,10 @@ fun PictureScreen(viewModel: ConnectionViewModel) {
                 onSend = { viewModel.sendSetting(it) },
                 onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
             )
-            if (scenesOn) {
+            if (scenesOn && pane == null) {
                 ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = { editingScene = SceneEdit(it) })
             }
+            below()
         }
         if (!wide) BottomScrollFade(scrollState)
     }
