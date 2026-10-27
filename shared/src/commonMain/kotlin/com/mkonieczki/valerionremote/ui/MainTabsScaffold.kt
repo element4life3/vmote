@@ -10,16 +10,20 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -54,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.window.core.layout.WindowWidthSizeClass
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.layout
@@ -140,28 +145,35 @@ fun MainTabsScaffold(
     // captured rather than read inside the lambda below.
     val selectedTint = MaterialTheme.colorScheme.primary
     val unselectedTint = MaterialTheme.colorScheme.onSurfaceVariant
-    // The scaffold's own default, worked out here so the rail/bar choice is known below.
-    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
+    // The scaffold's own default, worked out here so the rail/bar choice is known below. A short,
+    // wide window (a phone on its side) gets the bottom bar by Material's rule, but at 600dp the
+    // tabs switch to their wide layouts (WideLayoutMinWidth), which have no room for one: the bar
+    // covered most of the Remote on an iPhone held sideways. So the rail from 600dp, as the tabs.
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).let { type ->
+        // Medium starts at 600dp, WideLayoutMinWidth. (Android's window-core 1.3 has no
+        // isWidthAtLeastBreakpoint yet; iOS's newer one marks this deprecated.)
+        @Suppress("DEPRECATION")
+        val wide = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
+        if (type == NavigationSuiteType.NavigationBar && wide) NavigationSuiteType.NavigationRail else type
+    }
     val rail = layoutType == NavigationSuiteType.NavigationRail
-    // Unfolded, the rail's first tab starts on the same line as the tabs' first panels and the
-    // banner (WidePadding below the status bar). The rail already leaves 5dp above its first item's
-    // highlight (its 4dp top padding plus the item's own; measured on the emulator), so the first
-    // item gets the rest. The bottom bar (folded) is left exactly as it was.
-    val firstRailItemPadding = Modifier.padding(top = WidePadding - 5.dp)
     // The iPhone Duo's outer screen keeps its clock and camera in a column down one side (the
     // right, 84pt). Apple's own tab bars stand upright in that column there, so VMote's do too
     // (SideTabColumn), in place of the bottom bar; the scaffold then shows no navigation itself.
     val sideColumn =
         if (LocalPlatformUi.current.tabsInSideColumn && layoutType == NavigationSuiteType.NavigationBar) sideStatusColumn() else null
+    // Wide, the rail stands on the right, centered top to bottom (RightRail), as in the iPhone Duo's
+    // own apps unfolded, and the same on every foldable and tablet; the scaffold then shows no
+    // navigation itself.
 
     NavigationSuiteScaffold(
-        layoutType = if (sideColumn != null) NavigationSuiteType.None else layoutType,
+        layoutType = if (sideColumn != null || rail) NavigationSuiteType.None else layoutType,
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
                 val tint = if (selected) selectedTint else unselectedTint
                 item(
-                    modifier = if (rail && tab == AppTab.entries.first()) firstRailItemPadding else Modifier,
                     selected = selected,
                     onClick = { scope.launch { pagerState.animateScrollToPage(tab.page) } },
                     icon = { TabIcon(tab, tint) },
@@ -171,87 +183,103 @@ fun MainTabsScaffold(
         }
     ) {
         // The app draws edge to edge. NavigationSuiteScaffold consumes the insets only on the
-        // side its bar/rail occupies (bottom folded, start unfolded), so padding by what's left
-        // of safeDrawing adds the status bar and cutout space the tabs were drawing under,
-        // without doubling the space the navigation already takes.
+        // side its bar occupies (the bottom, folded), so padding by what's left of safeDrawing adds
+        // the status bar and cutout space the tabs were drawing under, without doubling the space
+        // the navigation already takes.
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    val content = bannerContent(availability)
-                    // AnimatedVisibility keeps composing its content while it plays the exit
-                    // animation, by which point `availability`/`content` have already moved on (e.g.
-                    // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
-                    // state that had a banner and keep showing its content/button until the exit
-                    // animation (played against `visible`, which does track the live state) finishes.
-                    // A plain MutableRef, not a Compose State: writing it right here, in the composable
-                    // body, would otherwise be a "state written during composition" (its value isn't
-                    // read by anything else that could re-trigger recomposition from the write itself —
-                    // MainTabsScaffold already recomposes on every `availability` change via
-                    // `collectAsState`, so nothing is lost by not going through the snapshot system).
-                    val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
-                    if (content != null) lastBannerState.value = availability
-                    val displayState = lastBannerState.value
-                    val displayContent = displayState?.let(::bannerContent)
-                    // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
-                    // expands/shrinks its height in step with the slide/fade (rather than snapping to
-                    // the banner's full height on the very first frame) so the tabs below — which size
-                    // their keys from BoxWithConstraints's maxHeight — shrink smoothly instead of
-                    // jumping, folded or unfolded, with no separate wiring needed beyond this Column.
-                    AnimatedVisibility(
-                        visible = content != null,
-                        enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it } + expandVertically(tween(200)),
-                        exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
-                    ) {
-                        if (displayState != null && displayContent != null) {
-                            ProjectorOffBanner(
-                                content = displayContent,
-                                button = bannerButton(displayState, selectedTab),
-                                onButtonClick = { action ->
-                                    when (action) {
-                                        BannerButtonAction.PowerOn -> viewModel.onPowerPressed()
-                                        BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
-                                    }
-                                },
-                                // Unfolded, the banner starts on the same line as the tabs' panels.
-                                modifier = Modifier.fillMaxWidth()
-                                    .padding(start = 12.dp, end = 12.dp, top = if (rail) WidePadding else 6.dp, bottom = 6.dp),
-                            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight().windowInsetsPadding(
+                        // The rail on the right takes that side's inset itself.
+                        if (rail) WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+                        else WindowInsets.safeDrawing
+                    )
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        val content = bannerContent(availability)
+                        // AnimatedVisibility keeps composing its content while it plays the exit
+                        // animation, by which point `availability`/`content` have already moved on (e.g.
+                        // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
+                        // state that had a banner and keep showing its content/button until the exit
+                        // animation (played against `visible`, which does track the live state) finishes.
+                        // A plain MutableRef, not a Compose State: writing it right here, in the composable
+                        // body, would otherwise be a "state written during composition" (its value isn't
+                        // read by anything else that could re-trigger recomposition from the write itself —
+                        // MainTabsScaffold already recomposes on every `availability` change via
+                        // `collectAsState`, so nothing is lost by not going through the snapshot system).
+                        val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
+                        if (content != null) lastBannerState.value = availability
+                        val displayState = lastBannerState.value
+                        val displayContent = displayState?.let(::bannerContent)
+                        // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
+                        // expands/shrinks its height in step with the slide/fade (rather than snapping to
+                        // the banner's full height on the very first frame) so the tabs below — which size
+                        // their keys from BoxWithConstraints's maxHeight — shrink smoothly instead of
+                        // jumping, folded or unfolded, with no separate wiring needed beyond this Column.
+                        AnimatedVisibility(
+                            visible = content != null,
+                            enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it } + expandVertically(tween(200)),
+                            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
+                        ) {
+                            if (displayState != null && displayContent != null) {
+                                ProjectorOffBanner(
+                                    content = displayContent,
+                                    button = bannerButton(displayState, selectedTab),
+                                    onButtonClick = { action ->
+                                        when (action) {
+                                            BannerButtonAction.PowerOn -> viewModel.onPowerPressed()
+                                            BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
+                                        }
+                                    },
+                                    // Unfolded, the banner starts on the same line as the tabs' panels.
+                                    modifier = Modifier.fillMaxWidth()
+                                        .padding(start = 12.dp, end = 12.dp, top = if (rail) WidePadding else 6.dp, bottom = 6.dp),
+                                )
+                            }
                         }
-                    }
-                    // Every key but Power dims (stays pressable) while the projector can't take
-                    // commands; see LocalKeysDimmed's doc for which composables read it.
-                    CompositionLocalProvider(
-                        LocalKeysDimmed provides availability.blocksPresses,
-                        LocalSwipeLock provides swipeLock,
-                    ) {
-                        // Only the pages swiped across are composed (beyondViewportPageCount 0): a tab
-                        // off screen does nothing. Each page fills the pager, so the tabs' fit logic
-                        // (BoxWithConstraints) sees the same size it did before the pager. Keyed by tab,
-                        // so a page keeps its saved state while it's off screen.
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.weight(1f).fillMaxSize(),
-                            beyondViewportPageCount = 0,
-                            userScrollEnabled = !swipeLock.locked,
-                            key = { tabAt(it) },
-                        ) { page ->
-                            CompositionLocalProvider(
-                                LocalPollingActive provides pagePolls(page, pagerState.settledPage),
-                            ) {
-                                when (tabAt(page)) {
-                                    AppTab.Remote -> RemoteScreen(viewModel)
-                                    AppTab.Picture -> PictureScreen(viewModel)
-                                    AppTab.Advanced -> AdvancedScreen(viewModel)
-                                    AppTab.LensStatus -> LensStatusScreen(viewModel)
-                                    AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                        // Every key but Power dims (stays pressable) while the projector can't take
+                        // commands; see LocalKeysDimmed's doc for which composables read it.
+                        CompositionLocalProvider(
+                            LocalKeysDimmed provides availability.blocksPresses,
+                            LocalSwipeLock provides swipeLock,
+                        ) {
+                            // Only the pages swiped across are composed (beyondViewportPageCount 0): a tab
+                            // off screen does nothing. Each page fills the pager, so the tabs' fit logic
+                            // (BoxWithConstraints) sees the same size it did before the pager. Keyed by tab,
+                            // so a page keeps its saved state while it's off screen.
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.weight(1f).fillMaxSize(),
+                                beyondViewportPageCount = 0,
+                                userScrollEnabled = !swipeLock.locked,
+                                key = { tabAt(it) },
+                            ) { page ->
+                                CompositionLocalProvider(
+                                    LocalPollingActive provides pagePolls(page, pagerState.settledPage),
+                                ) {
+                                    when (tabAt(page)) {
+                                        AppTab.Remote -> RemoteScreen(viewModel)
+                                        AppTab.Picture -> PictureScreen(viewModel)
+                                        AppTab.Advanced -> AdvancedScreen(viewModel)
+                                        AppTab.LensStatus -> LensStatusScreen(viewModel)
+                                        AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                                    }
                                 }
                             }
                         }
                     }
+                    // Inside the scaffold's content, so errors sit above the navigation bar/rail
+                    // instead of covering it.
+                    SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
                 }
-                // Inside the scaffold's content, so errors sit above the navigation bar/rail
-                // instead of covering it.
-                SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+                if (rail) {
+                    RightRail(
+                        selectedTab = selectedTab,
+                        onSelect = { tab -> scope.launch { pagerState.animateScrollToPage(tab.page) } },
+                        selectedTint = selectedTint,
+                        unselectedTint = unselectedTint,
+                    )
+                }
             }
             if (sideColumn != null) {
                 SideTabColumn(
@@ -277,6 +305,30 @@ private fun TabIcon(tab: AppTab, tint: Color) {
         AppTab.Advanced -> AdvancedIcon(tint)
         AppTab.LensStatus -> LensStatusIcon(tint)
         AppTab.Settings -> Icon(KeyIcons.Gear, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+// The rail on wide screens, on the right and centered top to bottom. Where the screen keeps its clock in a column down the right (the iPhone
+// Duo unfolded on its side), the rail stands in that column, below the clock, rather than beside it.
+@Composable
+private fun RightRail(selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
+    val density = LocalDensity.current
+    val endInset = with(density) { WindowInsets.safeDrawing.getRight(density, LocalLayoutDirection.current).toDp() }
+    NavigationRail(
+        modifier = Modifier.widthIn(min = endInset),
+        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
+    ) {
+        Spacer(Modifier.weight(1f))
+        AppTab.entries.forEach { tab ->
+            val selected = tab == selectedTab
+            NavigationRailItem(
+                selected = selected,
+                onClick = { onSelect(tab) },
+                icon = { TabIcon(tab, if (selected) selectedTint else unselectedTint) },
+                label = { Text(tab.label) },
+            )
+        }
+        Spacer(Modifier.weight(1f))
     }
 }
 

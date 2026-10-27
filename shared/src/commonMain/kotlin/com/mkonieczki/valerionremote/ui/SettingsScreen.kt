@@ -64,14 +64,18 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(WidePadding),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    ConnectionCard(viewModel, connectedIpAddress, modifier = Modifier.weight(1f))
-                    // Connection stays alone on the left; About sits under Theme.
+                    // The projector and the app on the left, the choices about how VMote looks and
+                    // behaves on the right: about the same height each, where Connection alone on the
+                    // left left half the page empty.
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        ConnectionCard(viewModel, connectedIpAddress)
+                        AboutPanel(viewModel)
+                    }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
                         VolumePresetsPanel(viewModel)
                         LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                         ScenesSettingsPanel(viewModel)
-                        AboutPanel(viewModel)
                     }
                 }
             } else {
