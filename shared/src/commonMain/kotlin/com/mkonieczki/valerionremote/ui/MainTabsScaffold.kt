@@ -9,20 +9,22 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +54,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.net.ProjectorAvailability
 import com.mkonieczki.valerionremote.ui.components.KeyIcons
@@ -139,12 +148,14 @@ fun MainTabsScaffold(
     // highlight (its 4dp top padding plus the item's own; measured on the emulator), so the first
     // item gets the rest. The bottom bar (folded) is left exactly as it was.
     val firstRailItemPadding = Modifier.padding(top = WidePadding - 5.dp)
-    // On iPhone the bottom bar is VMote's own, Apple-sized (see SlimTabBar); the scaffold then
-    // shows no navigation of its own, and the content leaves the bottom inset to that bar.
-    val slimBar = LocalPlatformUi.current.slimTabBar && layoutType == NavigationSuiteType.NavigationBar
+    // The iPhone Duo's outer screen keeps its clock and camera in a column down one side (the
+    // right, 84pt). Apple's own tab bars stand upright in that column there, so VMote's do too
+    // (SideTabColumn), in place of the bottom bar; the scaffold then shows no navigation itself.
+    val sideColumn =
+        if (LocalPlatformUi.current.tabsInSideColumn && layoutType == NavigationSuiteType.NavigationBar) sideStatusColumn() else null
 
     NavigationSuiteScaffold(
-        layoutType = if (slimBar) NavigationSuiteType.None else layoutType,
+        layoutType = if (sideColumn != null) NavigationSuiteType.None else layoutType,
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
@@ -163,13 +174,8 @@ fun MainTabsScaffold(
         // side its bar/rail occupies (bottom folded, start unfolded), so padding by what's left
         // of safeDrawing adds the status bar and cutout space the tabs were drawing under,
         // without doubling the space the navigation already takes.
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(
-                    if (slimBar) WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    else WindowInsets.safeDrawing
-                )
-            ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     val content = bannerContent(availability)
                     // AnimatedVisibility keeps composing its content while it plays the exit
@@ -247,12 +253,16 @@ fun MainTabsScaffold(
                 // instead of covering it.
                 SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
             }
-            if (slimBar) {
-                SlimTabBar(
+            if (sideColumn != null) {
+                SideTabColumn(
                     selectedTab = selectedTab,
                     onSelect = { tab -> scope.launch { pagerState.animateScrollToPage(tab.page) } },
                     selectedTint = selectedTint,
                     unselectedTint = unselectedTint,
+                    modifier = Modifier
+                        .align(if (sideColumn.onRight) Alignment.BottomEnd else Alignment.BottomStart)
+                        .width(sideColumn.width)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                 )
             }
         }
@@ -270,44 +280,110 @@ private fun TabIcon(tab: AppTab, tint: Color) {
     }
 }
 
-// Apple's tab bar height, without the home indicator's inset below it.
-private val SlimTabBarHeight = 49.dp
+/** A status column down one side of the screen: which side, and how wide. */
+private class SideColumn(val onRight: Boolean, val width: Dp)
 
-// The iPhone's bottom bar, laid out like the one in Apple's own apps: 49pt, each tab a tinted icon
-// over a small label, no highlight pill. Its background runs on under the home indicator.
+// Wider than any rounded corner or landscape notch inset, which come in pairs anyway.
+private val SideColumnMinWidth = 56.dp
+
+/**
+ * The side status column, if the screen has one: a wide safe-area inset on one side only (the
+ * iPhone Duo's outer screen: 84pt on the right). A phone on its side has an inset on both sides.
+ */
 @Composable
-private fun SlimTabBar(selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(NavigationBarDefaults.containerColor)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .height(SlimTabBarHeight)
-            .selectableGroup(),
-    ) {
-        AppTab.entries.forEach { tab ->
-            val selected = tab == selectedTab
-            val tint = if (selected) selectedTint else unselectedTint
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .selectable(
-                        selected = selected,
-                        interactionSource = null,
-                        indication = null,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                TabIcon(tab, tint)
-                Spacer(Modifier.height(3.dp))
-                // Its own line height: the inherited 24sp one filled the bar and pushed the icons
-                // against its top edge.
-                Text(tab.label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+private fun sideStatusColumn(): SideColumn? {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val insets = WindowInsets.safeDrawing
+    val left = with(density) { insets.getLeft(density, direction).toDp() }
+    val right = with(density) { insets.getRight(density, direction).toDp() }
+    return when {
+        right >= SideColumnMinWidth && left < SideColumnMinWidth / 2 -> SideColumn(onRight = true, width = right)
+        left >= SideColumnMinWidth && right < SideColumnMinWidth / 2 -> SideColumn(onRight = false, width = left)
+        else -> null
+    }
+}
+
+// The side tabs' pill: icons only, 48pt each (the touch target), with a little room at either end.
+private val SideTabPillWidth = 50.dp
+private val SideTabSize = 48.dp
+private val SideTabPillPadding = 8.dp
+
+// The tabs standing upright in the side status column, at its foot (below the clock and camera,
+// and in thumb reach): a pill of icons, the current one in the accent color. Behind it, a second,
+// darker pill rises above it holding the current page's name, read top to bottom, since the icons
+// have no labels. Only the name's pill changes size from tab to tab (upward, animated); the tabs'
+// pill never moves under a finger.
+@Composable
+private fun SideTabColumn(
+    selectedTab: AppTab,
+    onSelect: (AppTab) -> Unit,
+    selectedTint: Color,
+    unselectedTint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val pillColor = NavigationBarDefaults.containerColor
+    // A shade between the tabs' pill and the screen, so the name's pill sits behind the tabs'.
+    val namePillColor = lerp(pillColor, MaterialTheme.colorScheme.background, 0.45f)
+    Box(modifier = modifier.fillMaxHeight().padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
+        // The name's pill runs down behind the tabs' pill to the same foot.
+        Column(
+            modifier = Modifier
+                .width(SideTabPillWidth)
+                .background(namePillColor, RoundedCornerShape(percent = 50))
+                .animateContentSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                selectedTab.label.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 3.5.sp),
+                color = unselectedTint.copy(alpha = 0.7f),
+                maxLines = 1,
+                // The tabs say the same to screen readers.
+                modifier = Modifier.padding(top = 20.dp, bottom = 14.dp).readingDown().clearAndSetSemantics { },
+            )
+            Spacer(Modifier.height(SideTabPillPadding * 2 + SideTabSize * AppTab.entries.size))
+        }
+        Column(
+            modifier = Modifier
+                .width(SideTabPillWidth)
+                .background(pillColor, RoundedCornerShape(percent = 50))
+                .padding(vertical = SideTabPillPadding)
+                .selectableGroup(),
+        ) {
+            AppTab.entries.forEach { tab ->
+                val selected = tab == selectedTab
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(SideTabSize)
+                        .selectable(
+                            selected = selected,
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab) },
+                        )
+                        .semantics { contentDescription = tab.label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TabIcon(tab, if (selected) selectedTint else unselectedTint)
+                }
             }
         }
+    }
+}
+
+// Turns its content a quarter turn clockwise, so a line of text reads top to bottom, and takes
+// up the turned size in the layout.
+private fun Modifier.readingDown(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(
+        Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxWidth)
+    )
+    layout(placeable.height, placeable.width) {
+        placeable.placeWithLayer(
+            x = (placeable.height - placeable.width) / 2,
+            y = (placeable.width - placeable.height) / 2,
+        ) { rotationZ = 90f }
     }
 }

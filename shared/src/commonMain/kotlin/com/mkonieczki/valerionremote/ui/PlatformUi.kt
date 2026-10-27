@@ -62,10 +62,10 @@ interface PlatformUi {
     val confirmsCopies: Boolean
 
     /**
-     * True where the bottom tab bar should be the system's own slim one (iPhone: 49pt, as in
-     * Apple's apps) rather than Material's 80dp bar. The side rail is the same everywhere.
+     * True where, on a screen with a status column down one side (the iPhone Duo's outer screen),
+     * the tabs stand in that column, as Apple's own tab bars do there, instead of along the bottom.
      */
-    val slimTabBar: Boolean get() = false
+    val tabsInSideColumn: Boolean get() = false
 
     /** Opens the mail app on [mailto]; false if there's none. */
     fun sendEmail(mailto: String): Boolean

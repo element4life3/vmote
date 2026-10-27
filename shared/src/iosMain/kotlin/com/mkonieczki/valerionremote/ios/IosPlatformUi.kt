@@ -99,8 +99,8 @@ class IosPlatformUi : PlatformUi {
 
     override val confirmsCopies = false
 
-    // Material's 80dp bar looked oversized beside Apple's apps (2026-10-27).
-    override val slimTabBar = true
+    // iOS 27.1 puts tab bars upright below the clock on the iPhone Duo's outer screen (2026-10-27).
+    override val tabsInSideColumn = true
 
     override fun sendEmail(mailto: String): Boolean = open(mailto)
 
