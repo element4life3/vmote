@@ -51,8 +51,8 @@ class AdaptiveSizingTest {
     }
 
     @Test
-    fun `remote scale floors at 075x however little height is available`() {
-        assertEquals(remoteScale(availableHeight = 100f, fixedHeight = 100f, parts = parts), 0.001f, 0.75f)
+    fun `remote scale floors at 06x however little height is available`() {
+        assertEquals(remoteScale(availableHeight = 100f, fixedHeight = 100f, parts = parts), 0.001f, 0.6f)
     }
 
     // --- optionKeyHeight -------------------------------------------------------------------

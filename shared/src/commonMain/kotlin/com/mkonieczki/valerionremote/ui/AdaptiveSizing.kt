@@ -15,7 +15,9 @@ import kotlin.math.roundToInt
  */
 const val MinTouchTarget = 48f
 
-private const val RemoteMinScale = 0.75f
+// Low enough that the Remote fits without scrolling on a short screen with the projector-off banner
+// up, like the iPhone Duo's outer screen or its inner one held sideways (2026-10-27).
+private const val RemoteMinScale = 0.6f
 private const val OptionKeyMinHeight = MinTouchTarget
 private const val OptionKeyMaxHeight = 52f
 private const val OptionKeyMinLabelSize = 13f
@@ -37,10 +39,10 @@ fun stackHeight(scale: Float, fixedHeight: Float, parts: List<ScaledHeight>): Fl
     fixedHeight + parts.sumOf { it.at(scale).toDouble() }.toFloat()
 
 /**
- * Scale factor for the compact Remote layout: the largest scale in 0.75..1 at which
+ * Scale factor for the compact Remote layout: the largest scale in 0.6..1 at which
  * [stackHeight] fits [availableHeight], so a tall screen gets full-size keys and a short one
  * shrinks them. Parts held at their floor (keys that can't go below the 48dp touch target) stop
- * shrinking, and the others shrink further to make up for it. Never below 0.75x: if even that
+ * shrinking, and the others shrink further to make up for it. Never below 0.6x: if even that
  * doesn't fit, the tab scrolls.
  */
 fun remoteScale(availableHeight: Float, fixedHeight: Float, parts: List<ScaledHeight>): Float {

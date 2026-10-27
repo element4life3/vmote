@@ -99,6 +99,9 @@ class IosPlatformUi : PlatformUi {
 
     override val confirmsCopies = false
 
+    // Material's 80dp bar looked oversized beside Apple's apps (2026-10-27).
+    override val slimTabBar = true
+
     override fun sendEmail(mailto: String): Boolean = open(mailto)
 
     override fun openWebPage(url: String): Boolean = open(url)

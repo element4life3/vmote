@@ -133,8 +133,14 @@ class CompactLayoutFitTest {
 
     @Test
     fun `remote input and nav keys never shrink below the touch target`() {
-        assertTrue(RemoteInputHeight.at(0.75f) >= MinTouchTarget)
-        assertTrue(RemoteNavKeySize.at(0.75f) >= MinTouchTarget)
+        assertTrue(RemoteInputHeight.at(0.6f) >= MinTouchTarget)
+        assertTrue(RemoteNavKeySize.at(0.6f) >= MinTouchTarget)
+    }
+
+    @Test
+    fun `remote rockers stay wide enough for SOUND's label`() {
+        assertEquals(remoteRockerWidth(1f), 0.001f, 76f)
+        assertEquals(remoteRockerWidth(0.6f), 0.001f, 56f)
     }
 
     @Test
@@ -143,8 +149,9 @@ class CompactLayoutFitTest {
     }
 
     @Test
-    fun `remote reaches its 075x floor on a small phone`() {
-        assertEquals(remoteCompactScale(small.available, small.width), 0.001f, 0.75f)
+    fun `remote shrinks on a small phone`() {
+        val scale = remoteCompactScale(small.available, small.width)
+        assertTrue(scale < 1f && scale >= 0.6f, "scale $scale")
     }
 
     @Test
@@ -192,14 +199,14 @@ class CompactLayoutFitTest {
     fun `a short wide window shrinks the pad and round keys to fit - gaps included`() {
         // A wide window about 660dp tall: 620 inside the padding.
         val scale = wideRemoteScale(availableHeight = 620f, fixedHeight = wideFixed)
-        assertTrue(scale < 1f && scale >= 0.75f, "scale $scale")
+        assertTrue(scale < 1f && scale >= 0.6f, "scale $scale")
         val needed = wideFixed + WideRemoteMinGap * 4 + maxOf(220f * scale, 0f) + maxOf(52f * scale, 48f)
         assertTrue(needed <= 620.5f, "needs $needed dp")
     }
 
     @Test
     fun `a phone on its side gets the smallest keys and scrolls`() {
-        assertEquals(wideRemoteScale(availableHeight = 320f, fixedHeight = wideFixed), 0.001f, 0.75f)
+        assertEquals(wideRemoteScale(availableHeight = 320f, fixedHeight = wideFixed), 0.001f, 0.6f)
     }
 
     @Test

@@ -94,19 +94,22 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
 
 // "Full" (1x) sizes for the compact Remote, per design.md: Power 68dp, input keys 52dp,
 // D-pad 250dp (capped to 72% of the content width), round nav keys 62dp, rockers 76x160dp. The
-// whole layout then scales down together (never below 0.75x) to whatever fits the available
+// whole layout then scales down together (never below 0.6x) to whatever fits the available
 // height, via remoteScale — so a tall screen (the Fold's cover, most phones) gets full-size keys,
 // and only a short one (360x640) shrinks them, without ever needing to scroll. The input and
-// round nav keys stop at the 48dp touch target (0.75x would take them to 39/46.5dp); remoteScale
+// round nav keys and Power stop at the 48dp touch target (0.6x would take them to 31-41dp); remoteScale
 // knows that, so it shrinks the D-pad and rockers a little more instead of overflowing.
 private val RemoteHorizontalPadding = 18.dp
 private val RemoteVerticalPadding = 12.dp
-private val RemotePowerSize = ScaledHeight(full = 68f)
+private val RemotePowerSize = ScaledHeight(full = 68f, min = MinTouchTarget)
 val RemoteInputHeight = ScaledHeight(full = 52f, min = MinTouchTarget)
 private const val RemoteFullDPadDiameter = 250f
 private const val RemoteFullDPadWidthFraction = 0.72f
 val RemoteNavKeySize = ScaledHeight(full = 62f, min = MinTouchTarget)
 private const val RemoteFullRockerWidth = 76f
+// The narrowest a compact rocker gets: SOUND's label is cut off below this (seen at 0.6x on the
+// iPhone Duo's outer screen, 2026-10-27). The same width the wide Remote's rockers always are.
+private const val RemoteMinRockerWidth = 56f
 private val RemoteRockerHeight = ScaledHeight(full = 160f, min = RockerMinHeight.value)
 private val RemoteRockerHeightWithLevel = ScaledHeight(full = 160f, min = LevelRockerMinHeight.value)
 private val RemoteRockerSpacing = 18.dp
@@ -143,6 +146,9 @@ const val SoundToggleHeightFraction = 135f / 160f
 
 /** SOUND's height beside rockers [rockerHeight] tall. */
 fun soundToggleHeight(rockerHeight: Dp): Dp = rockerHeight * SoundToggleHeightFraction
+
+/** The bottom row's rocker width at [scale], never narrower than SOUND's label needs. */
+fun remoteRockerWidth(scale: Float): Float = maxOf(RemoteFullRockerWidth * scale, RemoteMinRockerWidth)
 
 /** The bottom row's rocker height at [scale]; with LEVEL showing, never below its minimum. */
 fun remoteRockerHeight(scale: Float, withLevel: Boolean): Float =
@@ -187,7 +193,7 @@ private fun CompactRemoteLayout(viewModel: ConnectionViewModel, readings: Map<St
             NavigationPad(viewModel, diameter = remoteDPadDiameter(maxWidth.value).at(scale).dp)
             NavKeys(viewModel, size = RemoteNavKeySize.at(scale).dp)
             Row(horizontalArrangement = Arrangement.spacedBy(RemoteRockerSpacing), verticalAlignment = Alignment.CenterVertically) {
-                val rockerWidth = (RemoteFullRockerWidth * scale).dp
+                val rockerWidth = remoteRockerWidth(scale).dp
                 val rockerHeight = remoteRockerHeight(scale, withLevel = presets).dp
                 VolumeRocker(viewModel, width = rockerWidth, height = rockerHeight)
                 if (presets) VolumeLevelRocker(viewModel, readings, width = rockerWidth, height = rockerHeight)
@@ -212,7 +218,7 @@ private const val WideRemoteGapCount = 4
 /**
  * The wide Remote's scale for [availableHeight] dp inside the padding, of which the display
  * window, inputs and panels take [fixedHeight]: 1x whenever it fits (the Fold's inner screen,
- * tablets), smaller on a short window, never below remoteScale's 0.75x (then the tab scrolls).
+ * tablets), smaller on a short window, never below remoteScale's 0.6x (then the tab scrolls).
  */
 fun wideRemoteScale(availableHeight: Float, fixedHeight: Float): Float = remoteScale(
     availableHeight = availableHeight,

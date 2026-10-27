@@ -61,6 +61,12 @@ interface PlatformUi {
     /** True where the system confirms a copy itself (Android 13+), so VMote shouldn't too. */
     val confirmsCopies: Boolean
 
+    /**
+     * True where the bottom tab bar should be the system's own slim one (iPhone: 49pt, as in
+     * Apple's apps) rather than Material's 80dp bar. The side rail is the same everywhere.
+     */
+    val slimTabBar: Boolean get() = false
+
     /** Opens the mail app on [mailto]; false if there's none. */
     fun sendEmail(mailto: String): Boolean
 

@@ -457,7 +457,7 @@ fun SetupSheet(
     ) {
         // The message floats over the bottom of the content rather than adding to it, so the keys
         // never move under a finger when one appears.
-        Box {
+        Box(modifier = Modifier.sheetSidePadding()) {
             Column(
                 modifier = Modifier
                     .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
@@ -469,6 +469,12 @@ fun SetupSheet(
         }
     }
 }
+
+// Keeps a sheet's content clear of what sits along the screen's sides: the iPhone Duo's outer
+// screen has its clock and camera in a column down the right edge (2026-10-27).
+@Composable
+fun Modifier.sheetSidePadding(): Modifier =
+    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
 @Composable
 fun SheetHeading(title: String, body: String) {

@@ -8,7 +8,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -124,9 +139,12 @@ fun MainTabsScaffold(
     // highlight (its 4dp top padding plus the item's own; measured on the emulator), so the first
     // item gets the rest. The bottom bar (folded) is left exactly as it was.
     val firstRailItemPadding = Modifier.padding(top = WidePadding - 5.dp)
+    // On iPhone the bottom bar is VMote's own, Apple-sized (see SlimTabBar); the scaffold then
+    // shows no navigation of its own, and the content leaves the bottom inset to that bar.
+    val slimBar = LocalPlatformUi.current.slimTabBar && layoutType == NavigationSuiteType.NavigationBar
 
     NavigationSuiteScaffold(
-        layoutType = layoutType,
+        layoutType = if (slimBar) NavigationSuiteType.None else layoutType,
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
@@ -135,15 +153,7 @@ fun MainTabsScaffold(
                     modifier = if (rail && tab == AppTab.entries.first()) firstRailItemPadding else Modifier,
                     selected = selected,
                     onClick = { scope.launch { pagerState.animateScrollToPage(tab.page) } },
-                    icon = {
-                        when (tab) {
-                            AppTab.Remote -> RemoteIcon(tint)
-                            AppTab.Picture -> PictureIcon(tint)
-                            AppTab.Advanced -> AdvancedIcon(tint)
-                            AppTab.LensStatus -> LensStatusIcon(tint)
-                            AppTab.Settings -> Icon(KeyIcons.Gear, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-                        }
-                    },
+                    icon = { TabIcon(tab, tint) },
                     label = { Text(tab.label) },
                 )
             }
@@ -153,83 +163,151 @@ fun MainTabsScaffold(
         // side its bar/rail occupies (bottom folded, start unfolded), so padding by what's left
         // of safeDrawing adds the status bar and cutout space the tabs were drawing under,
         // without doubling the space the navigation already takes.
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                val content = bannerContent(availability)
-                // AnimatedVisibility keeps composing its content while it plays the exit
-                // animation, by which point `availability`/`content` have already moved on (e.g.
-                // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
-                // state that had a banner and keep showing its content/button until the exit
-                // animation (played against `visible`, which does track the live state) finishes.
-                // A plain MutableRef, not a Compose State: writing it right here, in the composable
-                // body, would otherwise be a "state written during composition" (its value isn't
-                // read by anything else that could re-trigger recomposition from the write itself —
-                // MainTabsScaffold already recomposes on every `availability` change via
-                // `collectAsState`, so nothing is lost by not going through the snapshot system).
-                val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
-                if (content != null) lastBannerState.value = availability
-                val displayState = lastBannerState.value
-                val displayContent = displayState?.let(::bannerContent)
-                // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
-                // expands/shrinks its height in step with the slide/fade (rather than snapping to
-                // the banner's full height on the very first frame) so the tabs below — which size
-                // their keys from BoxWithConstraints's maxHeight — shrink smoothly instead of
-                // jumping, folded or unfolded, with no separate wiring needed beyond this Column.
-                AnimatedVisibility(
-                    visible = content != null,
-                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it } + expandVertically(tween(200)),
-                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
-                ) {
-                    if (displayState != null && displayContent != null) {
-                        ProjectorOffBanner(
-                            content = displayContent,
-                            button = bannerButton(displayState, selectedTab),
-                            onButtonClick = { action ->
-                                when (action) {
-                                    BannerButtonAction.PowerOn -> viewModel.onPowerPressed()
-                                    BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
-                                }
-                            },
-                            // Unfolded, the banner starts on the same line as the tabs' panels.
-                            modifier = Modifier.fillMaxWidth()
-                                .padding(start = 12.dp, end = 12.dp, top = if (rail) WidePadding else 6.dp, bottom = 6.dp),
-                        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(
+                    if (slimBar) WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    else WindowInsets.safeDrawing
+                )
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val content = bannerContent(availability)
+                    // AnimatedVisibility keeps composing its content while it plays the exit
+                    // animation, by which point `availability`/`content` have already moved on (e.g.
+                    // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
+                    // state that had a banner and keep showing its content/button until the exit
+                    // animation (played against `visible`, which does track the live state) finishes.
+                    // A plain MutableRef, not a Compose State: writing it right here, in the composable
+                    // body, would otherwise be a "state written during composition" (its value isn't
+                    // read by anything else that could re-trigger recomposition from the write itself —
+                    // MainTabsScaffold already recomposes on every `availability` change via
+                    // `collectAsState`, so nothing is lost by not going through the snapshot system).
+                    val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
+                    if (content != null) lastBannerState.value = availability
+                    val displayState = lastBannerState.value
+                    val displayContent = displayState?.let(::bannerContent)
+                    // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
+                    // expands/shrinks its height in step with the slide/fade (rather than snapping to
+                    // the banner's full height on the very first frame) so the tabs below — which size
+                    // their keys from BoxWithConstraints's maxHeight — shrink smoothly instead of
+                    // jumping, folded or unfolded, with no separate wiring needed beyond this Column.
+                    AnimatedVisibility(
+                        visible = content != null,
+                        enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { -it } + expandVertically(tween(200)),
+                        exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
+                    ) {
+                        if (displayState != null && displayContent != null) {
+                            ProjectorOffBanner(
+                                content = displayContent,
+                                button = bannerButton(displayState, selectedTab),
+                                onButtonClick = { action ->
+                                    when (action) {
+                                        BannerButtonAction.PowerOn -> viewModel.onPowerPressed()
+                                        BannerButtonAction.EnterCode -> viewModel.openCodePrompt()
+                                    }
+                                },
+                                // Unfolded, the banner starts on the same line as the tabs' panels.
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, top = if (rail) WidePadding else 6.dp, bottom = 6.dp),
+                            )
+                        }
                     }
-                }
-                // Every key but Power dims (stays pressable) while the projector can't take
-                // commands; see LocalKeysDimmed's doc for which composables read it.
-                CompositionLocalProvider(
-                    LocalKeysDimmed provides availability.blocksPresses,
-                    LocalSwipeLock provides swipeLock,
-                ) {
-                    // Only the pages swiped across are composed (beyondViewportPageCount 0): a tab
-                    // off screen does nothing. Each page fills the pager, so the tabs' fit logic
-                    // (BoxWithConstraints) sees the same size it did before the pager. Keyed by tab,
-                    // so a page keeps its saved state while it's off screen.
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.weight(1f).fillMaxSize(),
-                        beyondViewportPageCount = 0,
-                        userScrollEnabled = !swipeLock.locked,
-                        key = { tabAt(it) },
-                    ) { page ->
-                        CompositionLocalProvider(
-                            LocalPollingActive provides pagePolls(page, pagerState.settledPage),
-                        ) {
-                            when (tabAt(page)) {
-                                AppTab.Remote -> RemoteScreen(viewModel)
-                                AppTab.Picture -> PictureScreen(viewModel)
-                                AppTab.Advanced -> AdvancedScreen(viewModel)
-                                AppTab.LensStatus -> LensStatusScreen(viewModel)
-                                AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                    // Every key but Power dims (stays pressable) while the projector can't take
+                    // commands; see LocalKeysDimmed's doc for which composables read it.
+                    CompositionLocalProvider(
+                        LocalKeysDimmed provides availability.blocksPresses,
+                        LocalSwipeLock provides swipeLock,
+                    ) {
+                        // Only the pages swiped across are composed (beyondViewportPageCount 0): a tab
+                        // off screen does nothing. Each page fills the pager, so the tabs' fit logic
+                        // (BoxWithConstraints) sees the same size it did before the pager. Keyed by tab,
+                        // so a page keeps its saved state while it's off screen.
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.weight(1f).fillMaxSize(),
+                            beyondViewportPageCount = 0,
+                            userScrollEnabled = !swipeLock.locked,
+                            key = { tabAt(it) },
+                        ) { page ->
+                            CompositionLocalProvider(
+                                LocalPollingActive provides pagePolls(page, pagerState.settledPage),
+                            ) {
+                                when (tabAt(page)) {
+                                    AppTab.Remote -> RemoteScreen(viewModel)
+                                    AppTab.Picture -> PictureScreen(viewModel)
+                                    AppTab.Advanced -> AdvancedScreen(viewModel)
+                                    AppTab.LensStatus -> LensStatusScreen(viewModel)
+                                    AppTab.Settings -> SettingsScreen(viewModel, connectedIpAddress)
+                                }
                             }
                         }
                     }
                 }
+                // Inside the scaffold's content, so errors sit above the navigation bar/rail
+                // instead of covering it.
+                SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
             }
-            // Inside the scaffold's content, so errors sit above the navigation bar/rail
-            // instead of covering it.
-            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+            if (slimBar) {
+                SlimTabBar(
+                    selectedTab = selectedTab,
+                    onSelect = { tab -> scope.launch { pagerState.animateScrollToPage(tab.page) } },
+                    selectedTint = selectedTint,
+                    unselectedTint = unselectedTint,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabIcon(tab: AppTab, tint: Color) {
+    when (tab) {
+        AppTab.Remote -> RemoteIcon(tint)
+        AppTab.Picture -> PictureIcon(tint)
+        AppTab.Advanced -> AdvancedIcon(tint)
+        AppTab.LensStatus -> LensStatusIcon(tint)
+        AppTab.Settings -> Icon(KeyIcons.Gear, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+// Apple's tab bar height, without the home indicator's inset below it.
+private val SlimTabBarHeight = 49.dp
+
+// The iPhone's bottom bar, laid out like the one in Apple's own apps: 49pt, each tab a tinted icon
+// over a small label, no highlight pill. Its background runs on under the home indicator.
+@Composable
+private fun SlimTabBar(selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(NavigationBarDefaults.containerColor)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .height(SlimTabBarHeight)
+            .selectableGroup(),
+    ) {
+        AppTab.entries.forEach { tab ->
+            val selected = tab == selectedTab
+            val tint = if (selected) selectedTint else unselectedTint
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(
+                        selected = selected,
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Tab,
+                        onClick = { onSelect(tab) },
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                TabIcon(tab, tint)
+                Spacer(Modifier.height(3.dp))
+                // Its own line height: the inherited 24sp one filled the bar and pushed the icons
+                // against its top edge.
+                Text(tab.label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
         }
     }
 }

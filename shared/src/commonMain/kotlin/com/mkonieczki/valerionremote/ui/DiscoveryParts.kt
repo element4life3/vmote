@@ -287,7 +287,7 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+        Column(modifier = Modifier.sheetSidePadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             Text(
                 "Know the IP address?",
                 style = MaterialTheme.typography.titleLarge,
