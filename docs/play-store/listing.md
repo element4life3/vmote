@@ -90,3 +90,7 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
   captions (Play requires 16:9 or 9:16 screenshots). 7-inch slot = 3 picture (with Scenes), 4 status; 10-inch slot =
   1 remote, 2 advanced, 5 settings (Violet). Keep the two slots DIFFERENT: on a large screen Play shows both sets in one row,
   so the same images in both slots appear twice.
+- 1.13 (2026-10-28): all five tablet shots recaptured for the new layouts (split Remote, tabs along the bottom when an
+  unfolded foldable is upright, new readings, version 1.13) on the Pixel Fold emulator (2076 × 2152, the frames' screen
+  size: 897 × 930 at (903, 75), corner radius 41) in demo mode (12:00), from a release build against a fake projector
+  reached as 192.168.68.71, and pasted into the existing frames. Uploaded to Play as v113-tablet_*.png.
