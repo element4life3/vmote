@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // Width threshold, shared by all four tab screens, above which a screen switches from its
@@ -16,3 +17,13 @@ val WideLayoutMinWidth = 600.dp
 // each tab's first panel, the projector-off banner and the rail's first tab all start this far
 // below the status bar (see MainTabsScaffold).
 val WidePadding = 20.dp
+
+/**
+ * Whether the Remote tab splits in two, the Remote on the left and the readings, Picture mode,
+ * Black level and Scenes on the right: a foldable unfolded and held sideways (user 2026-10-27).
+ * Not a tablet ([tabletShortestSide] null, see TabletMode.kt), wider than tall, and at least
+ * [WideLayoutMinWidth] tall. A phone, or a foldable folded shut, held sideways is far shorter
+ * (about 400dp), and both halves would need scrolling there.
+ */
+fun splitRemoteShown(tabletShortestSide: Dp?, windowWidth: Dp, windowHeight: Dp): Boolean =
+    tabletShortestSide == null && windowWidth > windowHeight && windowHeight >= WideLayoutMinWidth

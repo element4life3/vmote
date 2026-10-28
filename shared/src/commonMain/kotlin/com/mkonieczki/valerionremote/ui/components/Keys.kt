@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -274,16 +276,30 @@ fun TextKey(
     height: Dp = 36.dp,
     fontSize: TextUnit = 13.sp,
     onLongClick: (() -> Unit)? = null,
+    shrinkToFit: Boolean = false,
 ) {
     RubberKey(onClick = onClick, onLongClick = onLongClick, modifier = modifier.height(height), active = active) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (shrinkToFit) {
+            // Steps down from [fontSize] until the whole label fits, rather than cutting it off.
+            BasicText(
+                label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize, color = LocalContentColor.current),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = ShrinkToFitMinSize, maxFontSize = fontSize, stepSize = 0.5.sp),
+            )
+        } else {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
+
+// The smallest a [TextKey] label shrinks to fit; below this it reads worse than cut off.
+private val ShrinkToFitMinSize = 9.sp
 
 @Composable
 fun RoundIconKey(

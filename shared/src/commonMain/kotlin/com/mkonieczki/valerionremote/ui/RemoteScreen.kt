@@ -60,7 +60,6 @@ val UnfoldedRemoteQueries = listOf(
     AwolCommands.PICTURE_MODE_LIST_QUERY,
     AwolCommands.LASER_LUMINANCE_QUERY,
     AwolCommands.ENHANCED_BLACK_LEVEL_QUERY,
-    AwolCommands.MOTION_ENHANCEMENT_QUERY,
     AwolCommands.MUTE_QUERY,
 )
 // With volume presets on, the volume is read too, for the LEVEL rocker's number (last: least urgent).
@@ -76,13 +75,29 @@ private val InputKeys = listOf(
     "HDMI 3" to AwolCommands.INPUT_HDMI3,
 )
 
+// The readings along the top of the wide and split Remotes (user 2026-10-27). Format and Audio
+// come from the same %3SINF reply as Signal; the input is already lit on the input keys, and the
+// picture mode on its panel.
+private fun remoteReadings(readings: Map<String, String>) = listOf(
+    DisplayItem("Signal", readings.shown("SINF"), weight = 1.3f),
+    DisplayItem("Format", readings.shown(FORMAT_ROW), weight = 2f),
+    DisplayItem("Laser", readings.shown("LASL"), weight = 0.6f),
+    DisplayItem("Audio", readings.shown(AUDIO_ROW), weight = 1f),
+)
+
 @Composable
 fun RemoteScreen(viewModel: ConnectionViewModel) {
     val readings by viewModel.statusValues.collectAsState()
     val presets by viewModel.volumePresetsEnabled.collectAsState()
+    val (windowWidth, windowHeight) = windowSize()
+    val split = splitRemoteShown(LocalPlatformUi.current.tabletScreenShortestSide(), windowWidth, windowHeight)
     // See AdaptiveLayout.kt for why 600dp and why this must sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= WideLayoutMinWidth) {
+        // Tablet mode's panes are narrower than 600dp, so they never split.
+        if (split && maxWidth >= WideLayoutMinWidth) {
+            PollWhileVisible(viewModel, if (presets) UnfoldedRemoteQueriesWithVolume else UnfoldedRemoteQueries)
+            SplitRemoteLayout(viewModel, readings, presets)
+        } else if (maxWidth >= WideLayoutMinWidth) {
             PollWhileVisible(viewModel, if (presets) UnfoldedRemoteQueriesWithVolume else UnfoldedRemoteQueries)
             WideRemoteLayout(viewModel, readings, minHeight = maxHeight, presets = presets)
         } else {
@@ -257,15 +272,7 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
             subcompose(slot, content).single().measure(loose)
 
         val display = measure(WideRemoteSlot.Display) {
-            DisplayCells(
-                listOf(
-                    DisplayItem("Input", readings.shown("INPT"), weight = 0.8f),
-                    DisplayItem("Signal", readings.shown("SINF"), weight = 1.5f),
-                    // Picture is already on the picture-mode panel below.
-                    DisplayItem("Motion", readings.shown("MOTN"), weight = 1.2f),
-                    DisplayItem("Laser", readings.shown("LASL"), weight = 0.7f),
-                )
-            )
+            DisplayCells(remoteReadings(readings))
         }
         val inputs = measure(WideRemoteSlot.Inputs) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -348,6 +355,8 @@ private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<Strin
                     if (lock != null && !dimmed) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
                     active = lock == null && isActive(key.command, readings),
                     fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
+                    // The split Remote's narrower boxes cut it off on the Fold 6 (user 2026-10-27).
+                    shrinkToFit = key.command.label == "Energy Saving",
                 )
             }
         }
@@ -595,4 +604,33 @@ private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, St
         width = width,
         height = height,
     )
+}
+
+// A foldable unfolded and held sideways (splitRemoteShown): the compact Remote on the left; the
+// readings, Picture mode, Black level and Scenes on the right. The right half scrolls on its own
+// when Scenes runs past the bottom, and the Remote stays put (user 2026-10-27).
+@Composable
+private fun SplitRemoteLayout(viewModel: ConnectionViewModel, readings: Map<String, String>, presets: Boolean) {
+    Row(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            CompactRemoteLayout(viewModel, readings, minHeight = maxHeight, maxWidth = maxWidth, presets = presets)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(WidePadding),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+        ) {
+            // Format is too long to share a box at this width (the Fold 6's "HDR10 · 10-bit · 4:2:0 ·
+            // BT.2020"), so it gets the second box to itself; Laser sits at the right (user 2026-10-27).
+            val (signal, format, laser, audio) = remoteReadings(readings)
+            DisplayCells(listOf(signal.copy(weight = 1.4f), audio, laser.copy(weight = 0.6f)))
+            DisplayCells(listOf(format))
+            PictureModePanel(viewModel, readings, modifier = Modifier.fillMaxWidth())
+            RecessedPanel(modifier = Modifier.fillMaxWidth(), label = "Black level") {
+                KeyGrid(AwolCommands.ENHANCED_BLACK_LEVELS, columns = 4) { command, keyModifier ->
+                    TextKey(command.label, { viewModel.sendSetting(command) }, keyModifier, active = isActive(command, readings))
+                }
+            }
+            TabletScenes(viewModel, wide = false, keyHeight = TabletKeyHeight)
+        }
+    }
 }

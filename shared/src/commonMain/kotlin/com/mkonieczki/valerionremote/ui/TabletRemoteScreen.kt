@@ -96,8 +96,9 @@ private fun SectionDivider(vertical: Boolean) {
 }
 
 // Scenes, here rather than in the Picture section (user 2026-10-27), with its own editor sheet.
+// The split Remote (RemoteScreen) shows it too.
 @Composable
-private fun TabletScenes(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp) {
+internal fun TabletScenes(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp) {
     val scenesOn by viewModel.scenesEnabled.collectAsState()
     if (!scenesOn) return
     var editing by remember { mutableStateOf<SceneEdit?>(null) }

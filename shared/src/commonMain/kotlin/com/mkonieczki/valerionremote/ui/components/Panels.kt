@@ -46,8 +46,9 @@ import com.mkonieczki.valerionremote.ui.theme.VMotePalette
 val PanelPadding = 8.dp
 
 /**
- * Extra space under a Settings box's closing description, on top of [PanelPadding]: without it the
- * small grey text sat right on the box's bottom edge (user, 2026-10-27).
+ * Extra space under a box's last line of text, on top of [PanelPadding]: a Settings box's closing
+ * description, the Remote's readings. Without it the text sat right on the box's bottom edge
+ * (user, 2026-10-27).
  */
 val PanelNoteBottomPadding = 6.dp
 
@@ -197,7 +198,8 @@ private fun displayValueStyle(colors: VMotePalette) = TextStyle(
 fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
     val colors = VMote.colors
     RecessedPanel(modifier = modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The glowing values sat right on the box's bottom edge (user, 2026-10-27).
+        Row(Modifier.padding(bottom = PanelNoteBottomPadding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items.forEach { item ->
                 Column(modifier = Modifier.weight(item.weight)) {
                     Text(
