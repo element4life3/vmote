@@ -1,0 +1,5 @@
+• Unfolded and turned sideways, the Remote tab now shows Picture mode, Black level and Scenes next to the remote
+• Unfolded, the Remote tab now shows the picture's format and the audio, like HDR10 and Dolby Atmos
+• On tablets, Tablet mode puts Remote, Picture and Advanced on one screen. Turn it off in Settings → Tablet mode
+• On wide screens the tabs sit on the right, and Settings uses both sides of the screen
+• VMote now tells you when another device is already connected to the projector
