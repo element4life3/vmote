@@ -76,6 +76,10 @@ interface PlatformUi {
     @Composable
     fun tabletScreenShortestSide(): Dp?
 
+    /** True on a foldable (a device with a hinge), folded or not. For What's new (DeviceKind). */
+    @Composable
+    fun isFoldable(): Boolean
+
     /** Opens the mail app on [mailto]; false if there's none. */
     fun sendEmail(mailto: String): Boolean
 

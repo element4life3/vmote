@@ -106,6 +106,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
@@ -196,6 +197,13 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // points at, until MainTabsScaffold has gone there and the highlight has had its moment.
     private val _whatsNew = MutableStateFlow<WhatsNewRelease?>(null)
     val whatsNew: StateFlow<WhatsNewRelease?> = _whatsNew.asStateFlow()
+
+    // Which device this is (AppRoot reports it): What's new waits for it, to pick the features for it.
+    private val deviceKind = MutableStateFlow<DeviceKind?>(null)
+
+    fun setDeviceKind(kind: DeviceKind) {
+        deviceKind.value = kind
+    }
     private val _settingsSpot = MutableStateFlow<SettingsSpot?>(null)
     val settingsSpot: StateFlow<SettingsSpot?> = _settingsSpot.asStateFlow()
 
@@ -380,10 +388,12 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             _scenesEnabled.value = prefs.savedScenesEnabled.catch { emit(true) }.first()
             _tabletMode.value = prefs.savedTabletMode.catch { emit(true) }.first()
             _volumeKeysInBackground.value = prefs.savedVolumeKeysInBackground.catch { emit(false) }.first()
-            _whatsNew.value = whatsNewForThisLaunch()
             _scenes.value = decodeScenes(prefs.savedScenes.catch { emit(null) }.first())
             _learnedPictureLists.value = decodeLearnedLists(prefs.savedPictureLists.catch { emit(null) }.first())
             _volumePresetLevels.value = decodePresets(prefs.savedVolumePresetLevels.catch { emit(null) }.first())
+        }
+        viewModelScope.launch {
+            _whatsNew.value = whatsNewForThisLaunch(deviceKind.filterNotNull().first())
         }
         viewModelScope.launch {
             connection.responses.collect { response ->
@@ -1023,13 +1033,13 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         }
     }
 
-    private suspend fun whatsNewForThisLaunch(): WhatsNewRelease? {
+    private suspend fun whatsNewForThisLaunch(device: DeviceKind): WhatsNewRelease? {
         val install = platform.appInstall() ?: return null
         val version = install.versionCode
         // Installed and never updated: everything is new, so there's nothing to point out.
         val fresh = install.freshInstall
         val lastSeen = prefs.savedWhatsNewSeen.catch { emit(null) }.first()
-        val release = whatsNewToShow(WhatsNewReleases, version, lastSeen, fresh)
+        val release = whatsNewToShow(WhatsNewReleases, version, lastSeen, fresh, device)
         // A fresh install starts as seen, so its first update with an entry is the one that shows.
         if (release == null && lastSeen == null) saveWhatsNewSeen(version)
         return release
@@ -1039,7 +1049,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     fun closeWhatsNew(showMe: Boolean) {
         val release = _whatsNew.value ?: return
         _whatsNew.value = null
-        if (showMe) _settingsSpot.value = release.features.first().spot
+        if (showMe) _settingsSpot.value = release.showMeSpot
         viewModelScope.launch { saveWhatsNewSeen(release.versionCode) }
     }
 

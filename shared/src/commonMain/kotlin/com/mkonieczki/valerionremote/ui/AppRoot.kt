@@ -72,6 +72,10 @@ fun AppRoot(viewModel: ConnectionViewModel) {
     val wakeMacAddress by viewModel.wakeMacAddress.collectAsState()
     val code = codePrompt
     val mac = macPrompt
+    // What's new tells each device only about what it shows (WhatsNew.kt), so it needs to know which this is.
+    val platformUi = LocalPlatformUi.current
+    val device = deviceKind(platformUi.isFoldable(), platformUi.tabletScreenShortestSide())
+    LaunchedEffect(device) { viewModel.setDeviceKind(device) }
     // What's new waits for the tabs (Show me goes to Settings) and for the setup sheets above.
     val whatsNew by viewModel.whatsNew.collectAsState()
     val release = whatsNew

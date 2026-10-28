@@ -2,6 +2,7 @@
 
 package com.mkonieczki.valerionremote.ios
 
+import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -63,11 +64,12 @@ class IosPlatformUi : PlatformUi {
     )
 
     @Composable
-    override fun whatsNewIcon(icon: WhatsNewIcon): Painter = vectorPainter(
-        when (icon) {
-            WhatsNewIcon.VolumeKeys -> icVolumeKeysXml
-        },
-    )
+    override fun whatsNewIcon(icon: WhatsNewIcon): Painter = when (icon) {
+        WhatsNewIcon.VolumeKeys -> vectorPainter(icVolumeKeysXml)
+        // Line drawings, like the keys' icons (KeyIcons).
+        WhatsNewIcon.Foldable -> rememberVectorPainter(KeyIcons.Foldable)
+        WhatsNewIcon.Tablet -> rememberVectorPainter(KeyIcons.Tablet)
+    }
 
     // An Android vector drawable file (IosIcons.kt), drawn like painterResource draws it there.
     @Composable
@@ -106,6 +108,11 @@ class IosPlatformUi : PlatformUi {
 
     // iOS 27.1 puts tab bars upright below the clock on the iPhone Duo's outer screen (2026-10-27).
     override val tabsInSideColumn = true
+
+    // No foldable iPhone shows What's new yet: VMote for iPhone isn't out, and a fresh install
+    // shows nothing. The iPhone Duo would need its own check here before an update that tells it.
+    @Composable
+    override fun isFoldable(): Boolean = false
 
     // Every iPad, by its screen (not VMote's window, which split view can shrink): the mini is
     // 744 points across, the 11-inch iPads 834. The iPhone Duo is an iPhone, so never.

@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import com.mkonieczki.valerionremote.ui.components.KeyIcons
 import androidx.compose.ui.res.painterResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -61,11 +63,12 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
     override fun appIcon(theme: AppTheme): Painter = painterResource(LauncherIcons.foreground(theme))
 
     @Composable
-    override fun whatsNewIcon(icon: WhatsNewIcon): Painter = painterResource(
-        when (icon) {
-            WhatsNewIcon.VolumeKeys -> R.drawable.ic_volume_keys
-        },
-    )
+    override fun whatsNewIcon(icon: WhatsNewIcon): Painter = when (icon) {
+        WhatsNewIcon.VolumeKeys -> painterResource(R.drawable.ic_volume_keys)
+        // Line drawings, like the keys' icons (KeyIcons).
+        WhatsNewIcon.Foldable -> rememberVectorPainter(KeyIcons.Foldable)
+        WhatsNewIcon.Tablet -> rememberVectorPainter(KeyIcons.Tablet)
+    }
 
     @Composable
     override fun rememberCameraAccess(onRequestResult: (granted: Boolean, canAskAgain: Boolean) -> Unit): CameraAccess {
@@ -104,8 +107,7 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
     override fun tabletScreenShortestSide(): Dp? {
         val context = LocalContext.current
         return remember(context) {
-            val hinge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+            val hinge = hasHinge(context)
             val windowManager = context.getSystemService(WindowManager::class.java)
             val (width, height) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
@@ -116,6 +118,12 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
             val shortest = (minOf(width, height) / context.resources.displayMetrics.density).dp
             if (hinge || shortest < 600.dp) null else shortest
         }
+    }
+
+    @Composable
+    override fun isFoldable(): Boolean {
+        val context = LocalContext.current
+        return remember(context) { hasHinge(context) }
     }
 
     @Composable
@@ -168,3 +176,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+// A hinge sensor is what makes a foldable (the Fold, the Pixel Fold); Android 11 added the feature.
+private fun hasHinge(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)

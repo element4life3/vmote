@@ -79,7 +79,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                         VolumePresetsPanel(viewModel)
                         LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                         ScenesSettingsPanel(viewModel, tab = scenesTab)
-                        if (tabletModeOffered) TabletModePanel(viewModel)
+                        if (tabletModeOffered) TabletModePanel(viewModel, spotlight = settingsSpot == SettingsSpot.TabletMode)
                     }
                 }
             } else {
@@ -94,7 +94,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     LocalPlatformUi.current.PhoneVolumeButtonsPanel(viewModel, spotlight = settingsSpot == SettingsSpot.VolumeKeys)
                     ScenesSettingsPanel(viewModel, tab = scenesTab)
                     // A big tablet's narrow split-view window: the switch is still its to change.
-                    if (tabletModeOffered) TabletModePanel(viewModel)
+                    if (tabletModeOffered) TabletModePanel(viewModel, spotlight = settingsSpot == SettingsSpot.TabletMode)
                     AboutPanel(viewModel, rowPadding = CompactRowPadding)
                 }
             }

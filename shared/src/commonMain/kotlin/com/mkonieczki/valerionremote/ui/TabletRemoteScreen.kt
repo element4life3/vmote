@@ -107,12 +107,15 @@ internal fun TabletScenes(viewModel: ConnectionViewModel, wide: Boolean, keyHeig
     ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = { editing = SceneEdit(it) })
 }
 
-/** Settings' Tablet mode switch: only on tablets that offer it (see SettingsScreen). On by default. */
+/**
+ * Settings' Tablet mode switch: only on tablets that offer it (see SettingsScreen). On by default.
+ * [spotlight]: What's new's Show me sent the user here (see Spotlight.kt).
+ */
 @Composable
-fun TabletModePanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
+fun TabletModePanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifier, spotlight: Boolean = false) {
     val colors = VMote.colors
     val enabled by viewModel.tabletMode.collectAsState()
-    RecessedPanel(modifier = modifier, label = "Tablet mode") {
+    RecessedPanel(modifier = modifier.spotlight(spotlight, viewModel::settingsSpotShown), label = "Tablet mode", highlighted = spotlight) {
         Column(Modifier.padding(bottom = PanelNoteBottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("One screen for Remote, Picture and Advanced", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

@@ -1,24 +1,42 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.ui.unit.Dp
+
 // What's new: a sheet shown once, the first time VMote opens after an update that adds a feature
 // worth knowing about. Releases without an entry show nothing; a fresh install shows nothing (all
 // of it is new). Its Show me key goes to the feature's place in Settings, where its notes are,
-// rather than switching anything on.
+// rather than switching anything on. A feature can be for some devices only (a layout a phone
+// never shows); a device with nothing in a release sees nothing for it.
 
 /** A box in Settings that Show me scrolls to and highlights. */
-enum class SettingsSpot { VolumeKeys }
+enum class SettingsSpot { VolumeKeys, TabletMode }
 
-/** A feature's icon; each phone draws its own (Android: WhatsNewSheet). */
-enum class WhatsNewIcon { VolumeKeys }
+/** A feature's icon; each phone draws its own (Android: AndroidPlatformUi). */
+enum class WhatsNewIcon { VolumeKeys, Foldable, Tablet }
 
+/** What kind of device VMote is on, for which features to tell about. [Tablet]: one that offers Tablet mode. */
+enum class DeviceKind { Phone, Foldable, Tablet }
+
+/** [foldable]: the device has a hinge. A tablet too small for Tablet mode counts as a phone. */
+fun deviceKind(foldable: Boolean, tabletShortestSide: Dp?): DeviceKind = when {
+    foldable -> DeviceKind.Foldable
+    tabletModeAvailable(tabletShortestSide) -> DeviceKind.Tablet
+    else -> DeviceKind.Phone
+}
+
+/** [spot]: where Show me goes, or null for a feature with no setting. [devices]: who it's for. */
 data class WhatsNewFeature(
     val title: String,
     val body: String,
     val icon: WhatsNewIcon,
-    val spot: SettingsSpot,
+    val spot: SettingsSpot?,
+    val devices: Set<DeviceKind> = DeviceKind.entries.toSet(),
 )
 
-data class WhatsNewRelease(val versionCode: Long, val versionName: String, val features: List<WhatsNewFeature>)
+data class WhatsNewRelease(val versionCode: Long, val versionName: String, val features: List<WhatsNewFeature>) {
+    /** Where Show me goes: the first feature with a place in Settings. Null: the sheet has no Show me. */
+    val showMeSpot: SettingsSpot? get() = features.firstNotNullOfOrNull { it.spot }
+}
 
 /** Oldest first. Add an entry only for a release with a feature people should hear about. */
 val WhatsNewReleases = listOf(
@@ -34,19 +52,45 @@ val WhatsNewReleases = listOf(
             ),
         ),
     ),
+    // The bigger-screen layouts (user 2026-10-28): told only where they show.
+    WhatsNewRelease(
+        versionCode = 15,
+        versionName = "1.13",
+        features = listOf(
+            WhatsNewFeature(
+                title = "More on the big screen",
+                body = "Unfold your phone and the Remote tab now shows Picture mode, Black level and Scenes next to the remote, plus what's playing, like HDR10 and Dolby Atmos.",
+                icon = WhatsNewIcon.Foldable,
+                spot = null,
+                devices = setOf(DeviceKind.Foldable),
+            ),
+            WhatsNewFeature(
+                title = "Tablet mode",
+                body = "Remote, Picture and Advanced now share one screen on your tablet. You can turn it off in Settings.",
+                icon = WhatsNewIcon.Tablet,
+                spot = SettingsSpot.TabletMode,
+                devices = setOf(DeviceKind.Tablet),
+            ),
+        ),
+    ),
 )
 
 /**
  * The release to tell about now, or null: the newest entry up to [currentVersion] that's newer than
- * [lastSeen], the version the sheet was last closed on (null if it never was). [freshInstall]:
- * nothing to show. Updating from before What's new existed ([lastSeen] null) shows the newest entry.
+ * [lastSeen], the version the sheet was last closed on (null if it never was), with only the
+ * features for [device]; an entry with none for it doesn't count. [freshInstall]: nothing to show.
+ * Updating from before What's new existed ([lastSeen] null) shows the newest entry.
  */
 fun whatsNewToShow(
     releases: List<WhatsNewRelease>,
     currentVersion: Long,
     lastSeen: Long?,
     freshInstall: Boolean,
+    device: DeviceKind = DeviceKind.Phone,
 ): WhatsNewRelease? {
     if (freshInstall) return null
-    return releases.lastOrNull { it.versionCode <= currentVersion && it.versionCode > (lastSeen ?: Long.MIN_VALUE) }
+    return releases
+        .filter { it.versionCode <= currentVersion && it.versionCode > (lastSeen ?: Long.MIN_VALUE) }
+        .map { release -> release.copy(features = release.features.filter { device in it.devices }) }
+        .lastOrNull { it.features.isNotEmpty() }
 }
