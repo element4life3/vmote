@@ -265,10 +265,11 @@ private fun ColorTemperaturePanel(
     }
 }
 
+// The Remote's Picture mode box shows it too (wide and split), to match this tab (user 2026-10-27).
 @Composable
-private fun NothingPlayingPanel() {
+internal fun NothingPlayingPanel(modifier: Modifier = Modifier) {
     val colors = VMote.colors
-    RecessedPanel(label = "Picture mode") {
+    RecessedPanel(modifier = modifier, label = "Picture mode") {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

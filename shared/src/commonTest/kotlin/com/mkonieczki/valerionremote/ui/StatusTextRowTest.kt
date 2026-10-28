@@ -14,11 +14,17 @@ class StatusTextRowTest {
     }
 
     @Test
-    fun `no Signal reply - or nothing playing - shows a dash`() {
+    fun `no Signal reply shows a dash`() {
         assertEquals("—", emptyMap<String, String>().shown(FORMAT_ROW))
-        assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(FORMAT_ROW))
         assertEquals("—", emptyMap<String, String>().shown(AUDIO_ROW))
-        assertEquals("—", mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0").shown(AUDIO_ROW))
+    }
+
+    @Test
+    fun `nothing playing says No signal as the Signal row does`() {
+        val idle = mapOf("SINF" to "0*0p@0Hz 0 255 3 0 0")
+        assertEquals("No signal", idle.shown("SINF"))
+        assertEquals("No signal", idle.shown(FORMAT_ROW))
+        assertEquals("No signal", idle.shown(AUDIO_ROW))
     }
 
     @Test

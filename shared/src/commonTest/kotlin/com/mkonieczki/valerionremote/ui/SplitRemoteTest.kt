@@ -16,15 +16,17 @@ class SplitRemoteTest {
     }
 
     @Test
-    fun `not split on foldables unfolded and upright`() {
-        assertFalse(splitRemoteShown(null, windowWidth = 674.dp, windowHeight = 785.dp))
-        assertFalse(splitRemoteShown(null, windowWidth = 852.dp, windowHeight = 883.dp))
+    fun `split on foldables unfolded and upright too`() {
+        assertTrue(splitRemoteShown(null, windowWidth = 674.dp, windowHeight = 785.dp))
+        assertTrue(splitRemoteShown(null, windowWidth = 669.dp, windowHeight = 951.dp))
+        assertTrue(splitRemoteShown(null, windowWidth = 852.dp, windowHeight = 883.dp))
     }
 
     @Test
     fun `not split on phones or folded foldables held sideways`() {
         assertFalse(splitRemoteShown(null, windowWidth = 870.dp, windowHeight = 400.dp))
         assertFalse(splitRemoteShown(null, windowWidth = 956.dp, windowHeight = 440.dp))
+        assertFalse(splitRemoteShown(null, windowWidth = 400.dp, windowHeight = 870.dp))
     }
 
     @Test

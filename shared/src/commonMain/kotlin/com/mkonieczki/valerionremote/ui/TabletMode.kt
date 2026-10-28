@@ -34,12 +34,13 @@ fun tabletModeShown(tabletShortestSide: Dp?, enabled: Boolean, windowWidth: Dp, 
 
 /**
  * Whether the tabs go along the bottom (TabletBottomBar) instead of the rail: any tablet, the
- * mini included, held upright. Its width is better spent on the tabs' content and it has height
- * to spare; sideways it's the other way round. A window narrower than the wide layouts (split
- * view) keeps the phone layout's own bottom bar instead.
+ * mini included, or foldable unfolded, held upright. Its width is better spent on the tabs'
+ * content and it has height to spare; sideways it's the other way round. On a foldable the split
+ * Remote needs that width (user 2026-10-27). A window narrower than the wide layouts (a phone,
+ * split view) keeps the phone layout's own bottom bar instead.
  */
-fun tabsAlongBottom(tabletShortestSide: Dp?, windowWidth: Dp, windowHeight: Dp): Boolean =
-    tabletShortestSide != null && windowHeight > windowWidth && windowWidth >= WideLayoutMinWidth
+fun tabsAlongBottom(windowWidth: Dp, windowHeight: Dp): Boolean =
+    windowHeight > windowWidth && windowWidth >= WideLayoutMinWidth
 
 /** The tabs, in order: Tablet mode's Remote tab already holds Picture and Advanced. */
 fun visibleTabs(tabletMode: Boolean): List<AppTab> =

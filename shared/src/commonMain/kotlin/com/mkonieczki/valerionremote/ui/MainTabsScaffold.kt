@@ -132,7 +132,6 @@ fun MainTabsScaffold(
     //
     // Tablet mode (TabletMode.kt) folds Picture and Advanced into the Remote tab, so the tabs, and
     // the pages, are the visible ones rather than every AppTab.
-    val tabletSide = LocalPlatformUi.current.tabletScreenShortestSide()
     val (windowWidth, windowHeight) = windowSize()
     val tabletMode = isTabletModeShown(viewModel)
     val tabs = visibleTabs(tabletMode)
@@ -178,8 +177,8 @@ fun MainTabsScaffold(
         val wide = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
         if (type == NavigationSuiteType.NavigationBar && wide) NavigationSuiteType.NavigationRail else type
     }
-    // A tablet held upright has its tabs along the bottom instead (TabletBottomBar).
-    val alongBottom = tabsAlongBottom(tabletSide, windowWidth, windowHeight)
+    // A tablet, or a foldable unfolded, held upright has its tabs along the bottom instead (TabletBottomBar).
+    val alongBottom = tabsAlongBottom(windowWidth, windowHeight)
     val rail = layoutType == NavigationSuiteType.NavigationRail && !alongBottom
     // The iPhone Duo's outer screen keeps its clock and camera in a column down one side (the
     // right, 84pt). Apple's own tab bars stand upright in that column there, so VMote's do too
@@ -467,7 +466,7 @@ private fun Modifier.readingDown(): Modifier = layout { measurable, constraints 
     }
 }
 
-// A tablet held upright (tabsAlongBottom): the tabs along the bottom, grouped in the middle and
+// A tablet or unfolded foldable held upright (tabsAlongBottom): the tabs along the bottom, grouped in the middle and
 // with no bar behind them, so they sit on the page like the tablet's own content (user 2026-10-27).
 @Composable
 private fun TabletBottomBar(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab) -> Unit, selectedTint: Color, unselectedTint: Color) {

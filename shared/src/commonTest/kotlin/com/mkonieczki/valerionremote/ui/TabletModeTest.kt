@@ -43,22 +43,24 @@ class TabletModeTest {
 
     @Test
     fun `tabs along the bottom on any tablet held upright and the rail sideways`() {
-        assertTrue(tabsAlongBottom(744.dp, windowWidth = 744.dp, windowHeight = 1133.dp))
-        assertTrue(tabsAlongBottom(1032.dp, windowWidth = 1032.dp, windowHeight = 1376.dp))
-        assertFalse(tabsAlongBottom(744.dp, windowWidth = 1133.dp, windowHeight = 744.dp))
-        assertFalse(tabsAlongBottom(1032.dp, windowWidth = 1376.dp, windowHeight = 1032.dp))
+        assertTrue(tabsAlongBottom(windowWidth = 744.dp, windowHeight = 1133.dp))
+        assertTrue(tabsAlongBottom(windowWidth = 1032.dp, windowHeight = 1376.dp))
+        assertFalse(tabsAlongBottom(windowWidth = 1133.dp, windowHeight = 744.dp))
+        assertFalse(tabsAlongBottom(windowWidth = 1376.dp, windowHeight = 1032.dp))
     }
 
     @Test
-    fun `phones and foldables keep their own navigation`() {
-        // The Fold 6 and the iPhone Duo unfolded, upright: the rail stays on the right.
-        assertFalse(tabsAlongBottom(null, windowWidth = 674.dp, windowHeight = 785.dp))
-        assertFalse(tabsAlongBottom(null, windowWidth = 669.dp, windowHeight = 951.dp))
+    fun `foldables unfolded upright get them along the bottom too but phones and sideways do not`() {
+        // The Fold 6 and the iPhone Duo unfolded, upright: the split Remote needs the width.
+        assertTrue(tabsAlongBottom(windowWidth = 674.dp, windowHeight = 785.dp))
+        assertTrue(tabsAlongBottom(windowWidth = 669.dp, windowHeight = 951.dp))
+        assertFalse(tabsAlongBottom(windowWidth = 785.dp, windowHeight = 674.dp))
+        assertFalse(tabsAlongBottom(windowWidth = 400.dp, windowHeight = 870.dp))
     }
 
     @Test
     fun `a narrow split view window gets the phone layout's bar instead`() {
-        assertFalse(tabsAlongBottom(1032.dp, windowWidth = 375.dp, windowHeight = 1024.dp))
+        assertFalse(tabsAlongBottom(windowWidth = 375.dp, windowHeight = 1024.dp))
     }
 
     @Test

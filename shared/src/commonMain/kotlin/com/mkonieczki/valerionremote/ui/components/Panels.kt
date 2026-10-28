@@ -1,6 +1,8 @@
 package com.mkonieczki.valerionremote.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -186,6 +188,9 @@ data class DisplayItem(
     val longPressLabel: String? = null,
 )
 
+// The smallest a [DisplayCells] value shrinks to; below this it reads worse than cut off.
+private val DisplayShrinkMinSize = 10.sp
+
 private fun displayValueStyle(colors: VMotePalette) = TextStyle(
     color = colors.secondary,
     fontSize = 14.sp,
@@ -193,9 +198,12 @@ private fun displayValueStyle(colors: VMotePalette) = TextStyle(
     shadow = Shadow(color = colors.accent.copy(alpha = 0.35f), blurRadius = 8f),
 )
 
-/** The Remote's "LCD": one row of small label-over-value cells. */
+/**
+ * The Remote's "LCD": one row of small label-over-value cells. [shrinkToFit] steps a value's text
+ * down (to [DisplayShrinkMinSize]) until it fits, rather than cutting it off.
+ */
 @Composable
-fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
+fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier, shrinkToFit: Boolean = false) {
     val colors = VMote.colors
     RecessedPanel(modifier = modifier) {
         // The glowing values sat right on the box's bottom edge (user, 2026-10-27).
@@ -207,7 +215,18 @@ fun DisplayCells(items: List<DisplayItem>, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                         color = colors.onSurfaceVariant,
                     )
-                    Text(item.value, style = displayValueStyle(colors), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (shrinkToFit) {
+                        val style = displayValueStyle(colors)
+                        BasicText(
+                            item.value,
+                            style = style,
+                            maxLines = 1,
+                            // No ellipsis: with one, the text always "fits" and never shrinks.
+                            autoSize = TextAutoSize.StepBased(minFontSize = DisplayShrinkMinSize, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+                        )
+                    } else {
+                        Text(item.value, style = displayValueStyle(colors), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

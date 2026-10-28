@@ -93,8 +93,9 @@ fun RemoteScreen(viewModel: ConnectionViewModel) {
     val split = splitRemoteShown(LocalPlatformUi.current.tabletScreenShortestSide(), windowWidth, windowHeight)
     // See AdaptiveLayout.kt for why 600dp and why this must sit outside the scrollable Column.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Tablet mode's panes are narrower than 600dp, so they never split.
-        if (split && maxWidth >= WideLayoutMinWidth) {
+        // splitRemoteShown already rules out tablets (and so Tablet mode's panes). Not the 600dp
+        // check here: upright, the Duo's rail leaves the Remote just under it (user 2026-10-27).
+        if (split) {
             PollWhileVisible(viewModel, if (presets) UnfoldedRemoteQueriesWithVolume else UnfoldedRemoteQueries)
             SplitRemoteLayout(viewModel, readings, presets)
         } else if (maxWidth >= WideLayoutMinWidth) {
@@ -345,20 +346,22 @@ private fun WideRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Strin
 private fun PictureModePanel(viewModel: ConnectionViewModel, readings: Map<String, String>, modifier: Modifier) {
     val panel = viewModel.picturePanel.collectAsState().value
     val dimmed = LocalKeysDimmed.current
-    RecessedPanel(modifier = modifier, label = "Picture mode", tag = panel?.let { "${it.group.label} modes" }) {
-        if (panel != null) {
-            KeyGrid(panel.keys, columns = 4) { key, keyModifier ->
-                val lock = key.lock
-                TextKey(
-                    key.command.label,
-                    { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
-                    if (lock != null && !dimmed) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
-                    active = lock == null && isActive(key.command, readings),
-                    fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
-                    // The split Remote's narrower boxes cut it off on the Fold 6 (user 2026-10-27).
-                    shrinkToFit = key.command.label == "Energy Saving",
-                )
-            }
+    if (panel == null) {
+        NothingPlayingPanel(modifier)
+        return
+    }
+    RecessedPanel(modifier = modifier, label = "Picture mode", tag = "${panel.group.label} modes") {
+        KeyGrid(panel.keys, columns = 4) { key, keyModifier ->
+            val lock = key.lock
+            TextKey(
+                key.command.label,
+                { if (lock != null) viewModel.showLockedSetting(lock) else viewModel.sendSetting(key.command) },
+                if (lock != null && !dimmed) keyModifier.alpha(LockedKeyAlpha) else keyModifier,
+                active = lock == null && isActive(key.command, readings),
+                fontSize = if (key.command.label == "Energy Saving") energySavingLabelSize(13f).sp else 13.sp,
+                // The split Remote's narrower boxes cut the longer names off on the Fold 6 (user 2026-10-27).
+                shrinkToFit = true,
+            )
         }
     }
 }
@@ -606,7 +609,7 @@ private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, St
     )
 }
 
-// A foldable unfolded and held sideways (splitRemoteShown): the compact Remote on the left; the
+// A foldable unfolded, either way up (splitRemoteShown): the compact Remote on the left; the
 // readings, Picture mode, Black level and Scenes on the right. The right half scrolls on its own
 // when Scenes runs past the bottom, and the Remote stays put (user 2026-10-27).
 @Composable
@@ -622,8 +625,9 @@ private fun SplitRemoteLayout(viewModel: ConnectionViewModel, readings: Map<Stri
             // Format is too long to share a box at this width (the Fold 6's "HDR10 · 10-bit · 4:2:0 ·
             // BT.2020"), so it gets the second box to itself; Laser sits at the right (user 2026-10-27).
             val (signal, format, laser, audio) = remoteReadings(readings)
-            DisplayCells(listOf(signal.copy(weight = 1.4f), audio, laser.copy(weight = 0.6f)))
-            DisplayCells(listOf(format))
+            // Shrunk to fit rather than cut off, upright on the Fold 6 especially (user 2026-10-27).
+            DisplayCells(listOf(signal.copy(weight = 1.4f), audio, laser.copy(weight = 0.6f)), shrinkToFit = true)
+            DisplayCells(listOf(format), shrinkToFit = true)
             PictureModePanel(viewModel, readings, modifier = Modifier.fillMaxWidth())
             RecessedPanel(modifier = Modifier.fillMaxWidth(), label = "Black level") {
                 KeyGrid(AwolCommands.ENHANCED_BLACK_LEVELS, columns = 4) { command, keyModifier ->

@@ -41,13 +41,21 @@ const val AUDIO_ROW = "AUDIO"
 /** What a value shows when there is no fresh reading of it. */
 const val NO_VALUE = "—"
 
-/** The worded reading for [code], or [NO_VALUE] when there is no fresh one. */
+/**
+ * The worded reading for [code], or [NO_VALUE] when there is no fresh one. With nothing playing,
+ * Format and Audio say "No signal" as Signal does, so they don't look like the projector is off
+ * (user 2026-10-27).
+ */
 fun Map<String, String>.shown(code: String): String =
     when (code) {
-        FORMAT_ROW -> this["SINF"]?.let(::formatSignalFormat) ?: NO_VALUE
-        AUDIO_ROW -> this["SINF"]?.let(::formatSignalAudio) ?: NO_VALUE
+        FORMAT_ROW -> this["SINF"]?.let { formatSignalFormat(it) ?: noSignalOrNull(it) } ?: NO_VALUE
+        AUDIO_ROW -> this["SINF"]?.let { formatSignalAudio(it) ?: noSignalOrNull(it) } ?: NO_VALUE
         else -> this[code]?.let { friendlyValue(code, it) } ?: NO_VALUE
     }
+
+// "No signal" when the Signal reply says nothing is playing; null for a reply it can't read.
+private fun noSignalOrNull(signal: String): String? =
+    formatSignalInfo(signal).takeIf { it == "No signal" }
 
 /** The Status tab's Now playing card: what's playing, or why nothing is. */
 sealed interface NowPlaying {

@@ -20,10 +20,10 @@ val WidePadding = 20.dp
 
 /**
  * Whether the Remote tab splits in two, the Remote on the left and the readings, Picture mode,
- * Black level and Scenes on the right: a foldable unfolded and held sideways (user 2026-10-27).
- * Not a tablet ([tabletShortestSide] null, see TabletMode.kt), wider than tall, and at least
- * [WideLayoutMinWidth] tall. A phone, or a foldable folded shut, held sideways is far shorter
- * (about 400dp), and both halves would need scrolling there.
+ * Black level and Scenes on the right: a foldable unfolded, either way up (sideways 2026-10-27,
+ * upright too the same day, user). Not a tablet ([tabletShortestSide] null, see TabletMode.kt),
+ * and at least [WideLayoutMinWidth] both ways. A phone, or a foldable folded shut, is far
+ * narrower (about 400dp), and both halves would need scrolling there.
  */
 fun splitRemoteShown(tabletShortestSide: Dp?, windowWidth: Dp, windowHeight: Dp): Boolean =
-    tabletShortestSide == null && windowWidth > windowHeight && windowHeight >= WideLayoutMinWidth
+    tabletShortestSide == null && minOf(windowWidth, windowHeight) >= WideLayoutMinWidth
