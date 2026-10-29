@@ -232,13 +232,32 @@ fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
     }
 }
 
-private val setupChecks = listOf(
+internal val setupChecks = listOf(
     "Projector is awake and on Wi-Fi" to null,
-    "AWOL Link is turned on" to "Settings → Inputs → External Inputs",
+    "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL Link",
     "Phone is on the same network" to null
 )
 
-// The numbered things to check when a search finds nothing; the caller puts it in a panel.
+// The checklist's panel label: shown before and during a search too, so a first-time user turns
+// AWOL Link on before searching rather than after a search fails. Null once projectors are found.
+internal fun checklistLabel(uiState: ConnectionUiState): String? = when (uiState) {
+    is ConnectionUiState.Disconnected, is ConnectionUiState.Searching -> "Before you search"
+    is ConnectionUiState.NothingFound -> "Check these"
+    else -> null
+}
+
+val RadarFullDiameter = 220.dp
+// The radar's size beside results, and above the checklist on screens too short for the full one.
+val RadarCompactDiameter = 130.dp
+val RadarHeadlineGap = 10.dp
+
+// The radar keeps its full size whenever it, the gap and the headline fit the space the checklist
+// leaves (most phones, the Fold's cover screen); only short screens or large fonts shrink it.
+internal fun radarDiameterFor(available: Dp, headlineHeight: Dp): Dp =
+    if (RadarFullDiameter + RadarHeadlineGap + headlineHeight <= available) RadarFullDiameter
+    else RadarCompactDiameter
+
+// The numbered things to check before a search and when one finds nothing; the caller puts it in a panel.
 @Composable
 fun SetupChecklist(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp)) {

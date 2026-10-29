@@ -13,8 +13,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.ui.components.KeyTone
@@ -106,25 +108,58 @@ private fun ColumnScope.CompactDiscovery(
                 .padding(horizontal = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                ProjectorRadar(
-                    pulsing = uiState is ConnectionUiState.Searching,
-                    diameter = if (hasResults) 130.dp else 220.dp,
-                    onClick = if (hasResults) null else onSearch,
-                    dimmed = uiState is ConnectionUiState.NothingFound,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
-                Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 10.dp))
-            }
+            RadarOverHeadline(
+                uiState = uiState,
+                onSearch = if (hasResults) null else onSearch,
+                fixedDiameter = if (hasResults) RadarCompactDiameter else null,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
             StateDetails(uiState, onConnect)
         }
     }
     Box(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp, top = 14.dp)) {
         actions()
+    }
+}
+
+// The radar with the headline under it, centered as a pair in the height they're given. Before
+// results, [fixedDiameter] is null and the headline is measured first, so the radar stays full
+// size when both fit above the checklist and only shrinks on short screens (radarDiameterFor).
+@Composable
+private fun RadarOverHeadline(
+    uiState: ConnectionUiState,
+    onSearch: (() -> Unit)?,
+    fixedDiameter: Dp?,
+    modifier: Modifier = Modifier
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val headline = subcompose("headline") {
+            Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 10.dp))
+        }.map { it.measure(loose) }
+        val headlineHeight = headline.maxOfOrNull { it.height } ?: 0
+        val diameter = fixedDiameter ?: radarDiameterFor(
+            available = if (constraints.hasBoundedHeight) constraints.maxHeight.toDp() else Dp.Infinity,
+            headlineHeight = headlineHeight.toDp()
+        )
+        val radar = subcompose("radar") {
+            ProjectorRadar(
+                pulsing = uiState is ConnectionUiState.Searching,
+                diameter = diameter,
+                onClick = onSearch,
+                dimmed = uiState is ConnectionUiState.NothingFound
+            )
+        }.map { it.measure(loose) }
+        val radarHeight = radar.maxOfOrNull { it.height } ?: 0
+        val gap = RadarHeadlineGap.roundToPx()
+        val contentHeight = radarHeight + gap + headlineHeight
+        val width = constraints.maxWidth
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else contentHeight
+        layout(width, height) {
+            val top = (height - contentHeight) / 2
+            radar.forEach { it.placeRelative((width - it.width) / 2, top) }
+            headline.forEach { it.placeRelative((width - it.width) / 2, top + radarHeight + gap) }
+        }
     }
 }
 
@@ -186,9 +221,9 @@ private fun DiscoveryWordmark() {
     )
 }
 
-private fun headlineFor(uiState: ConnectionUiState): Pair<String, String> = when (uiState) {
+internal fun headlineFor(uiState: ConnectionUiState): Pair<String, String> = when (uiState) {
     is ConnectionUiState.Searching ->
-        "Searching…" to "Make sure the projector is awake and AWOL Link is turned on."
+        "Searching…" to "This takes a few seconds."
     is ConnectionUiState.Found -> {
         val count = uiState.projectors.size
         (if (count == 1) "Found 1 projector" else "Found $count projectors") to "Tap to connect."
@@ -227,10 +262,11 @@ private fun StateDetails(uiState: ConnectionUiState, onConnect: (String) -> Unit
                 ProjectorKey(projector, onClick = { onConnect(projector.ipAddress) })
             }
         }
-        is ConnectionUiState.NothingFound -> RecessedPanel(modifier = modifier, label = "Check these") {
-            SetupChecklist()
+        else -> checklistLabel(uiState)?.let { label ->
+            RecessedPanel(modifier = modifier, label = label) {
+                SetupChecklist()
+            }
         }
-        else -> Unit
     }
 }
 
