@@ -234,7 +234,8 @@ fun ProjectorKey(projector: DiscoveredProjector, onClick: () -> Unit) {
 
 internal val setupChecks = listOf(
     "Projector is awake and on Wi-Fi" to null,
-    "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL Link",
+    // A no-break space keeps "AWOL Link" whole when the path wraps (the closed iPhone Duo).
+    "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL\u00A0Link",
     "Phone is on the same network" to null
 )
 
@@ -247,12 +248,18 @@ internal fun checklistLabel(uiState: ConnectionUiState): String? = when (uiState
 }
 
 val RadarFullDiameter = 220.dp
-// The radar's size beside results, and above the checklist on screens too short for the full one.
+// The radar's size above found projectors, and above the checklist on screens too short for the full one.
 val RadarCompactDiameter = 130.dp
 val RadarHeadlineGap = 10.dp
 
 // The radar keeps its full size whenever it, the gap and the headline fit the space the checklist
 // leaves (most phones, the Fold's cover screen); only short screens or large fonts shrink it.
+// A list of found projectors always takes the small radar, since the list can run long. Every
+// other state (before, during and after a search that found nothing) sizes it to fit, so it
+// keeps the searching size whenever the screen has room.
+internal fun radarFixedDiameter(uiState: ConnectionUiState): Dp? =
+    if (uiState is ConnectionUiState.Found) RadarCompactDiameter else null
+
 internal fun radarDiameterFor(available: Dp, headlineHeight: Dp): Dp =
     if (RadarFullDiameter + RadarHeadlineGap + headlineHeight <= available) RadarFullDiameter
     else RadarCompactDiameter

@@ -5,6 +5,7 @@ import com.mkonieczki.valerionremote.net.DiscoveredProjector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DiscoveryLayoutTest {
 
@@ -25,6 +26,16 @@ class DiscoveryLayoutTest {
         val exact = RadarFullDiameter + RadarHeadlineGap + 80.dp
         assertEquals(RadarFullDiameter, radarDiameterFor(available = exact, headlineHeight = 80.dp))
         assertEquals(RadarCompactDiameter, radarDiameterFor(available = exact - 1.dp, headlineHeight = 80.dp))
+    }
+
+    // The user asked (2026-10-29) for "nothing found" to keep the searching size; only a list of
+    // found projectors always takes the small radar, since the list can run long.
+    @Test
+    fun `only found projectors fix the radar small`() {
+        assertEquals(RadarCompactDiameter, radarFixedDiameter(ConnectionUiState.Found(listOf(DiscoveredProjector("192.168.1.20", "%2ACKN=Projector")))))
+        assertNull(radarFixedDiameter(ConnectionUiState.NothingFound))
+        assertNull(radarFixedDiameter(ConnectionUiState.Searching))
+        assertNull(radarFixedDiameter(ConnectionUiState.Disconnected))
     }
 
     // --- Which checklist the screen shows ----------------------------------------------------
@@ -49,9 +60,17 @@ class DiscoveryLayoutTest {
     @Test
     fun `the AWOL Link step gives the projector's full menu path`() {
         assertEquals(
-            "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL Link",
+            "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL Link",
             setupChecks[1]
         )
+    }
+
+    // On narrow screens (the closed iPhone Duo) the path wraps; a no-break space keeps the menu
+    // item's name whole instead of leaving "Link" alone on the second line.
+    @Test
+    fun `the path never splits AWOL Link across lines`() {
+        val path = setupChecks[1].second!!
+        assertTrue(path.endsWith("AWOL Link"))
     }
 
     // The checklist under it already says to turn AWOL Link on, so the line doesn't repeat it.

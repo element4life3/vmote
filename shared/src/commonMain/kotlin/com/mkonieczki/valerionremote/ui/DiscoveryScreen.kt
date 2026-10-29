@@ -111,7 +111,7 @@ private fun ColumnScope.CompactDiscovery(
             RadarOverHeadline(
                 uiState = uiState,
                 onSearch = if (hasResults) null else onSearch,
-                fixedDiameter = if (hasResults) RadarCompactDiameter else null,
+                fixedDiameter = radarFixedDiameter(uiState),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
             StateDetails(uiState, onConnect)
@@ -122,9 +122,9 @@ private fun ColumnScope.CompactDiscovery(
     }
 }
 
-// The radar with the headline under it, centered as a pair in the height they're given. Before
-// results, [fixedDiameter] is null and the headline is measured first, so the radar stays full
-// size when both fit above the checklist and only shrinks on short screens (radarDiameterFor).
+// The radar with the headline under it, centered as a pair in the height they're given. Unless
+// [fixedDiameter] sets it, the headline is measured first, so the radar stays full size when both
+// fit above the checklist and only shrinks on short screens (radarDiameterFor).
 @Composable
 private fun RadarOverHeadline(
     uiState: ConnectionUiState,
