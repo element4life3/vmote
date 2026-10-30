@@ -28,14 +28,11 @@ class DiscoveryLayoutTest {
         assertEquals(RadarCompactDiameter, radarDiameterFor(available = exact - 1.dp, headlineHeight = 80.dp))
     }
 
-    // The user asked (2026-10-29) for "nothing found" to keep the searching size; only a list of
-    // found projectors always takes the small radar, since the list can run long.
+    // Every state sizes the radar by the same rule, so finding a projector no longer shrinks it
+    // (2026-10-30): one found projector leaves more room than the checklist it replaces.
     @Test
-    fun `only found projectors fix the radar small`() {
-        assertEquals(RadarCompactDiameter, radarFixedDiameter(ConnectionUiState.Found(listOf(DiscoveredProjector("192.168.1.20", "%2ACKN=Projector")))))
-        assertNull(radarFixedDiameter(ConnectionUiState.NothingFound))
-        assertNull(radarFixedDiameter(ConnectionUiState.Searching))
-        assertNull(radarFixedDiameter(ConnectionUiState.Disconnected))
+    fun `a short found list leaves room for the full radar`() {
+        assertEquals(RadarFullDiameter, radarDiameterFor(available = 360.dp, headlineHeight = 60.dp))
     }
 
     // --- Which checklist the screen shows ----------------------------------------------------

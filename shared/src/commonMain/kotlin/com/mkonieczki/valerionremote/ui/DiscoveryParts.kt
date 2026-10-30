@@ -250,18 +250,14 @@ internal fun checklistLabel(uiState: ConnectionUiState): String? = when (uiState
 }
 
 val RadarFullDiameter = 220.dp
-// The radar's size above found projectors, and above the checklist on screens too short for the full one.
+// The radar's size above the checklist or found projectors on screens too short for the full one.
 val RadarCompactDiameter = 130.dp
 val RadarHeadlineGap = 10.dp
 
-// The radar keeps its full size whenever it, the gap and the headline fit the space the checklist
-// leaves (most phones, the Fold's cover screen); only short screens or large fonts shrink it.
-// A list of found projectors always takes the small radar, since the list can run long. Every
-// other state (before, during and after a search that found nothing) sizes it to fit, so it
-// keeps the searching size whenever the screen has room.
-internal fun radarFixedDiameter(uiState: ConnectionUiState): Dp? =
-    if (uiState is ConnectionUiState.Found) RadarCompactDiameter else null
-
+// The radar keeps its full size whenever it, the gap and the headline fit the space the panel under
+// them leaves (most phones, the Fold's cover screen); only short screens, large fonts or a long list
+// of found projectors shrink it. Every state uses the same rule, so finding a projector no longer
+// shrinks it (the user found the jump jarring, 2026-10-30).
 internal fun radarDiameterFor(available: Dp, headlineHeight: Dp): Dp =
     if (RadarFullDiameter + RadarHeadlineGap + headlineHeight <= available) RadarFullDiameter
     else RadarCompactDiameter

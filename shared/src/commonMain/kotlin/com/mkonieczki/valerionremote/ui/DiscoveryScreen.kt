@@ -1,5 +1,9 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -111,10 +115,11 @@ private fun ColumnScope.CompactDiscovery(
             RadarOverHeadline(
                 uiState = uiState,
                 onSearch = if (hasResults) null else onSearch,
-                fixedDiameter = radarFixedDiameter(uiState),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
-            StateDetails(uiState, onConnect)
+            // The panel grows or shrinks smoothly when its contents change (the checklist giving
+            // way to found projectors), so the radar centered above it glides instead of jumping.
+            StateDetails(uiState, onConnect, Modifier.animateContentSize(tween(RadarGlideMs)))
         }
     }
     Box(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp, top = 14.dp)) {
@@ -122,30 +127,40 @@ private fun ColumnScope.CompactDiscovery(
     }
 }
 
-// The radar with the headline under it, centered as a pair in the height they're given. Unless
-// [fixedDiameter] sets it, the headline is measured first, so the radar stays full size when both
-// fit above the checklist and only shrinks on short screens (radarDiameterFor).
+// The radar with the headline under it, centered as a pair in the height they're given. The
+// headline is measured first, so the radar stays full size when both fit above the panel and only
+// shrinks on short screens (radarDiameterFor); a change of size glides rather than jumps.
 @Composable
 private fun RadarOverHeadline(
     uiState: ConnectionUiState,
     onSearch: (() -> Unit)?,
-    fixedDiameter: Dp?,
     modifier: Modifier = Modifier
 ) {
+    // The size the space calls for, worked out while measuring; the first one is taken as is.
+    var target by remember { mutableStateOf(Dp.Unspecified) }
+    val diameter = remember { Animatable(0.dp, Dp.VectorConverter) }
+    var sized by remember { mutableStateOf(false) }
+    LaunchedEffect(target) {
+        if (target == Dp.Unspecified) return@LaunchedEffect
+        if (sized) diameter.animateTo(target, tween(RadarGlideMs)) else diameter.snapTo(target)
+        sized = true
+    }
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val headline = subcompose("headline") {
             Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 10.dp))
         }.map { it.measure(loose) }
         val headlineHeight = headline.maxOfOrNull { it.height } ?: 0
-        val diameter = fixedDiameter ?: radarDiameterFor(
+        val fits = radarDiameterFor(
             available = if (constraints.hasBoundedHeight) constraints.maxHeight.toDp() else Dp.Infinity,
             headlineHeight = headlineHeight.toDp()
         )
+        if (fits != target) target = fits
+        val shown = if (sized) diameter.value else fits
         val radar = subcompose("radar") {
             ProjectorRadar(
                 pulsing = uiState is ConnectionUiState.Searching,
-                diameter = diameter,
+                diameter = shown,
                 onClick = onSearch,
                 dimmed = uiState is ConnectionUiState.NothingFound
             )
@@ -162,6 +177,8 @@ private fun RadarOverHeadline(
         }
     }
 }
+
+private const val RadarGlideMs = 350
 
 // Unfolded: the radar on the left, everything else on the right, instead of one column
 // stretched across the inner display.
