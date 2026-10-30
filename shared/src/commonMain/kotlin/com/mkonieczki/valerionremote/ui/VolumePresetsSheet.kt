@@ -114,6 +114,7 @@ private fun VolumePresetsSheet(levels: List<Int>, onSave: (List<Int>) -> Unit, o
                     isError = (parsed as? PresetInput.Invalid)?.badBox == index,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     onDone = { save() },
+                    centered = true,
                     modifier = Modifier.weight(1f),
                 )
             }

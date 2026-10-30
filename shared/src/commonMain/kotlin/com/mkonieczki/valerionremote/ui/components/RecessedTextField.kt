@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
@@ -50,6 +51,8 @@ fun RecessedTextField(
     hidden: Boolean = false,
     isError: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    // For short entries in narrow boxes (the volume levels): the text sits in the middle.
+    centered: Boolean = false,
 ) {
     val colors = VMote.colors
     var focused by remember { mutableStateOf(false) }
@@ -63,7 +66,10 @@ fun RecessedTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = MaterialTheme.typography.titleMedium.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = keyboardOptions,
@@ -80,10 +86,10 @@ fun RecessedTextField(
                     .clip(shape)
                     .background(colors.recessWell)
                     .border(edge, shape)
-                    .padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp),
+                    .padding(start = if (centered) 4.dp else 16.dp, end = if (trailing != null || centered) 4.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart) {
                     if (value.isEmpty() && placeholder != null) {
                         Text(placeholder, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
                     }
