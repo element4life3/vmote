@@ -3,9 +3,13 @@ package com.mkonieczki.valerionremote.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.DisposableEffect
@@ -18,6 +22,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -454,13 +459,17 @@ fun SetupSheet(
         sheetGesturesEnabled = swipeToDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissOnBack, shouldDismissOnClickOutside = swipeToDismiss),
+        modifier = Modifier.sheetClearOfSides(),
     ) {
         // The message floats over the bottom of the content rather than adding to it, so the keys
         // never move under a finger when one appears.
-        Box(modifier = Modifier.sheetSidePadding()) {
+        Box {
             Column(
                 modifier = Modifier
-                    .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+                    // A full-height view lays itself out (and scrolls itself, where it needs to).
+                    // Any other sheet scrolls when the keyboard leaves it too little height: the
+                    // closed iPhone Duo had its keys hidden behind the keyboard (2026-10-29).
+                    .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.verticalScroll(rememberScrollState()))
                     .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
@@ -470,11 +479,37 @@ fun SetupSheet(
     }
 }
 
-// Keeps a sheet's content clear of what sits along the screen's sides: the iPhone Duo's outer
-// screen has its clock and camera in a column down the right edge (2026-10-27).
+// Where a bottom sheet sits across a window [width] wide, as (left edge, width): centered at up to
+// [maxWidth], unless that would run under something along a side (the closed iPhone Duo's clock
+// and camera column down the right edge), when it narrows to stop at it. A sheet that already
+// clears the side keeps its full width, with no gap inside it (the open Duo, 2026-10-29).
+internal fun sheetSpan(width: Int, maxWidth: Int, insetLeft: Int, insetRight: Int): Pair<Int, Int> {
+    val centered = minOf(width, maxWidth)
+    val centeredLeft = (width - centered) / 2
+    if (centeredLeft >= insetLeft && centeredLeft + centered <= width - insetRight) return centeredLeft to centered
+    val narrowed = minOf(maxWidth, width - insetLeft - insetRight).coerceAtLeast(0)
+    val left = ((width - narrowed) / 2).coerceIn(insetLeft, (width - insetRight - narrowed).coerceAtLeast(insetLeft))
+    return left to narrowed
+}
+
+// Places a bottom sheet per [sheetSpan], so the sheet itself stops at what sits along the screen's
+// sides rather than padding its contents (which left an empty band down one side of every sheet).
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Modifier.sheetSidePadding(): Modifier =
-    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+fun Modifier.sheetClearOfSides(): Modifier {
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    return layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val (left, sheetWidth) = sheetSpan(
+            width = width,
+            maxWidth = BottomSheetDefaults.SheetMaxWidth.roundToPx(),
+            insetLeft = sides.getLeft(this, layoutDirection),
+            insetRight = sides.getRight(this, layoutDirection),
+        )
+        val sheet = measurable.measure(constraints.copy(minWidth = sheetWidth, maxWidth = sheetWidth))
+        layout(width, sheet.height) { sheet.place(left, 0) }
+    }
+}
 
 @Composable
 fun SheetHeading(title: String, body: String) {
@@ -519,7 +554,16 @@ private fun WhereToFind(heading: String, path: String, note: String? = null) {
 
 @Composable
 fun ErrorText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    // With the keyboard up, a sheet can end just above where the message appears (the closed
+    // iPhone Duo cut it in half, 2026-10-30): scroll it into view.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(text) { bringIntoView.bringIntoView() }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.bringIntoViewRequester(bringIntoView),
+    )
 }
 
 @Composable

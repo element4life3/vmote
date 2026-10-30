@@ -67,6 +67,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -316,7 +318,8 @@ fun MainTabsScaffold(
                     modifier = Modifier
                         .align(if (sideColumn.onRight) Alignment.BottomEnd else Alignment.BottomStart)
                         .width(sideColumn.width)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                        // Not the keyboard: a sheet's keyboard would lift the tabs up under the clock.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom)),
                 )
             }
         }
