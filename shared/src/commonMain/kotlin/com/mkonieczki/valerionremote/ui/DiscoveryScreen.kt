@@ -1,9 +1,5 @@
 package com.mkonieczki.valerionremote.ui
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -117,9 +113,7 @@ private fun ColumnScope.CompactDiscovery(
                 onSearch = if (hasResults) null else onSearch,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
-            // The panel grows or shrinks smoothly when its contents change (the checklist giving
-            // way to found projectors), so the radar centered above it glides instead of jumping.
-            StateDetails(uiState, onConnect, Modifier.animateContentSize(tween(RadarGlideMs)))
+            StateDetails(uiState, onConnect)
         }
     }
     Box(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp, top = 14.dp)) {
@@ -129,56 +123,62 @@ private fun ColumnScope.CompactDiscovery(
 
 // The radar with the headline under it, centered as a pair in the height they're given. The
 // headline is measured first, so the radar stays full size when both fit above the panel and only
-// shrinks on short screens (radarDiameterFor); a change of size glides rather than jumps.
+// shrinks on short screens (radarDiameterFor). Found projectors keep the radar exactly where the
+// search left it whenever the list fits under it (radarPlacement).
 @Composable
 private fun RadarOverHeadline(
     uiState: ConnectionUiState,
     onSearch: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    // The size the space calls for, worked out while measuring; the first one is taken as is.
-    var target by remember { mutableStateOf(Dp.Unspecified) }
-    val diameter = remember { Animatable(0.dp, Dp.VectorConverter) }
-    var sized by remember { mutableStateOf(false) }
-    LaunchedEffect(target) {
-        if (target == Dp.Unspecified) return@LaunchedEffect
-        if (sized) diameter.animateTo(target, tween(RadarGlideMs)) else diameter.snapTo(target)
-        sized = true
-    }
+    // Where the radar sat before projectors were found. Not state: reading it must not re-measure.
+    val pin = remember { RadarPin() }
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val headline = subcompose("headline") {
             Headline(uiState, TextAlign.Center, Modifier.padding(horizontal = 10.dp))
         }.map { it.measure(loose) }
         val headlineHeight = headline.maxOfOrNull { it.height } ?: 0
+        val gap = RadarHeadlineGap.roundToPx()
+        val width = constraints.maxWidth
         val fits = radarDiameterFor(
             available = if (constraints.hasBoundedHeight) constraints.maxHeight.toDp() else Dp.Infinity,
             headlineHeight = headlineHeight.toDp()
+        ).roundToPx()
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else fits + gap + headlineHeight
+        // Folding or turning the phone changes the width, and the old spot means nothing there.
+        if (pin.width != width) pin.placement = null
+        val found = uiState is ConnectionUiState.Found
+        val placement = radarPlacement(
+            height = height,
+            headlineHeight = headlineHeight,
+            gap = gap,
+            fitDiameter = fits,
+            pinned = if (found) pin.placement else null
         )
-        if (fits != target) target = fits
-        val shown = if (sized) diameter.value else fits
+        if (!found) {
+            pin.width = width
+            pin.placement = placement
+        }
         val radar = subcompose("radar") {
             ProjectorRadar(
                 pulsing = uiState is ConnectionUiState.Searching,
-                diameter = shown,
+                diameter = placement.diameter.toDp(),
                 onClick = onSearch,
                 dimmed = uiState is ConnectionUiState.NothingFound
             )
         }.map { it.measure(loose) }
-        val radarHeight = radar.maxOfOrNull { it.height } ?: 0
-        val gap = RadarHeadlineGap.roundToPx()
-        val contentHeight = radarHeight + gap + headlineHeight
-        val width = constraints.maxWidth
-        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else contentHeight
         layout(width, height) {
-            val top = (height - contentHeight) / 2
-            radar.forEach { it.placeRelative((width - it.width) / 2, top) }
-            headline.forEach { it.placeRelative((width - it.width) / 2, top + radarHeight + gap) }
+            radar.forEach { it.placeRelative((width - it.width) / 2, placement.top) }
+            headline.forEach { it.placeRelative((width - it.width) / 2, placement.top + placement.diameter + gap) }
         }
     }
 }
 
-private const val RadarGlideMs = 350
+private class RadarPin {
+    var width = -1
+    var placement: RadarPlacement? = null
+}
 
 // Unfolded: the radar on the left, everything else on the right, instead of one column
 // stretched across the inner display.

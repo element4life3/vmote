@@ -262,6 +262,19 @@ internal fun radarDiameterFor(available: Dp, headlineHeight: Dp): Dp =
     if (RadarFullDiameter + RadarHeadlineGap + headlineHeight <= available) RadarFullDiameter
     else RadarCompactDiameter
 
+/** The radar's top edge and diameter, in pixels, inside the space above the panel. */
+internal data class RadarPlacement(val top: Int, val diameter: Int)
+
+// Centered as a pair with the headline, at the size that fits. With projectors found, [pinned] is
+// where the search left the radar: it stays exactly there, at that size, whenever it and the new
+// headline still fit above the list (always for one projector, which leaves more room than the
+// checklist). The user found any move jarring (2026-10-30); only a list too long for that lets the
+// radar re-center, and shrink if it must.
+internal fun radarPlacement(height: Int, headlineHeight: Int, gap: Int, fitDiameter: Int, pinned: RadarPlacement?): RadarPlacement {
+    if (pinned != null && pinned.top >= 0 && pinned.top + pinned.diameter + gap + headlineHeight <= height) return pinned
+    return RadarPlacement(top = (height - (fitDiameter + gap + headlineHeight)) / 2, diameter = fitDiameter)
+}
+
 // The numbered things to check before a search and when one finds nothing; the caller puts it in a panel.
 @Composable
 fun SetupChecklist(modifier: Modifier = Modifier) {

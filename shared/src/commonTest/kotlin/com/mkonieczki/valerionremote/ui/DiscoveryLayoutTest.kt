@@ -35,6 +35,34 @@ class DiscoveryLayoutTest {
         assertEquals(RadarFullDiameter, radarDiameterFor(available = 360.dp, headlineHeight = 60.dp))
     }
 
+    // --- Where the radar sits once projectors are found ----------------------------------------
+
+    private val searching = RadarPlacement(top = 50, diameter = 660)
+
+    @Test
+    fun `before any projector is found the radar is centered with its headline`() {
+        assertEquals(searching, radarPlacement(height = 1000, headlineHeight = 210, gap = 30, fitDiameter = 660, pinned = null))
+    }
+
+    // One projector's list is shorter than the checklist, so the space above it grows: the radar
+    // stays put rather than re-centering lower down.
+    @Test
+    fun `a found projector leaves the radar exactly where the search had it`() {
+        assertEquals(searching, radarPlacement(height = 1300, headlineHeight = 210, gap = 30, fitDiameter = 660, pinned = searching))
+    }
+
+    @Test
+    fun `a list too long to fit under the radar lets it re-center and shrink`() {
+        assertEquals(RadarPlacement(top = 50, diameter = 390), radarPlacement(height = 730, headlineHeight = 210, gap = 30, fitDiameter = 390, pinned = searching))
+    }
+
+    @Test
+    fun `exactly enough room keeps the radar in place`() {
+        val exact = searching.top + searching.diameter + 30 + 210
+        assertEquals(searching, radarPlacement(height = exact, headlineHeight = 210, gap = 30, fitDiameter = 660, pinned = searching))
+        assertEquals(false, radarPlacement(height = exact - 1, headlineHeight = 210, gap = 30, fitDiameter = 660, pinned = searching) == searching)
+    }
+
     // --- Which checklist the screen shows ----------------------------------------------------
 
     @Test
