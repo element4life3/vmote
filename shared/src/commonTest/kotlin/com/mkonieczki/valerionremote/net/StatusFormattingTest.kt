@@ -76,6 +76,21 @@ class StatusFormattingTest {
         assertEquals("No signal", formatSignalInfo(""))
     }
 
+    // A Visionmaster Pro2 (firmware V02.01.00E.Q0718) on its Home screen leaves out the "*" and
+    // one 0 (reported by Hattan, the Home Assistant integration's author, 2026-10-30).
+    @Test
+    fun `the Pro2's Home screen reply is no signal too`() {
+        val pro2Idle = "00p@0Hz 0 255 3 0 0"
+        assertEquals("No signal", formatSignalInfo(pro2Idle))
+        assertNull(formatSignalFormat(pro2Idle))
+        assertNull(signalSummary(pro2Idle))
+    }
+
+    @Test
+    fun `a real picture with a zero in its rate is still a picture`() {
+        assertEquals("3840×2160 · 60 Hz", formatSignalInfo("3840*2160p@60Hz 0 1 3 4 2"))
+    }
+
     @Test
     fun `unparseable values are left alone rather than guessed at`() {
         // Better to show something unexpected than to hide it behind a wrong label.

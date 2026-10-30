@@ -50,6 +50,7 @@ class AspectRatioTest {
     fun `an HDMI input with no signal locks it`() {
         assertTrue(aspectRatioLocked("31", noSignal))
         assertTrue(aspectRatioLocked("33", "0*0p@0Hz"))
+        assertTrue(aspectRatioLocked("33", "00p@0Hz 0 255 3 0 0"))
     }
 
     @Test

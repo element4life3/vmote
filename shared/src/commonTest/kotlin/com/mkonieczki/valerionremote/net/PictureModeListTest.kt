@@ -64,6 +64,7 @@ class PictureModeListTest {
         assertEquals("HDMI 2", pictureSourceLabel("32", "1920*1080p@60Hz 3 3 2 0 0"))
         assertEquals("Built-in app", pictureSourceLabel("30", "3840*2160p@24Hz 3 2 0 3 2"))
         assertEquals("Home screen", pictureSourceLabel("30", "0*0p@0Hz 0 255 3 0 0"))
+        assertEquals("Home screen", pictureSourceLabel("30", "00p@0Hz 0 255 3 0 0"))
         assertNull(pictureSourceLabel(null, null))
     }
 

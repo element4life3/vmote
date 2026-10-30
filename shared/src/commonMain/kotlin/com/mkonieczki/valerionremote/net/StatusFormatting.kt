@@ -47,10 +47,12 @@ private val VIDEO_FORMAT = Regex("""^(\d+)\*(\d+)([pi])@(\d+(?:\.\d+)?)Hz$""")
  */
 fun formatSignalInfo(raw: String): String? {
     val videoFormat = raw.trim().substringBefore(" ")
-    // "255" is the sheet's "no information"; the projector sends 0*0p@0Hz on its own home screen.
+    // "255" is the sheet's "no information". On its own Home screen the Max sends 0*0p@0Hz and a
+    // Pro2 00p@0Hz (Hattan, 2026-10-30), so any 0 Hz rate means no picture.
     val noSignal = videoFormat.isEmpty() ||
         videoFormat == "255" ||
-        videoFormat.startsWith("0*0p")
+        videoFormat.startsWith("0*0p") ||
+        videoFormat.endsWith("@0Hz")
     if (noSignal) return "No signal"
     val match = VIDEO_FORMAT.matchEntire(videoFormat) ?: return videoFormat
     val (width, height, scan, rate) = match.destructured
