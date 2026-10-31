@@ -18,6 +18,8 @@ Unofficial Wi-Fi remote for Valerion projectors: picture modes, lens and status.
 
 VMote turns your phone into a remote for your Valerion projector over your home Wi-Fi, with big, easy-to-hit keys for every control.
 
+Needs AWOL Link turned on (All Settings → Inputs → External Inputs → AWOL Link) and the projector on the same Wi-Fi network as your phone.
+
 FIND AND CONNECT
 • Finds your projector on your Wi-Fi automatically, or enter its IP address
 • Reconnects automatically if the projector's IP address changes
@@ -37,7 +39,7 @@ PICTURE AND ADVANCED
 • Aspect ratio: Auto, 4:3, Zoom, 16:9, 21:9, 32:9 and the anamorphic modes
 • Laser brightness, enhanced black level, motion enhancement
 • Gamma, color temperature and tone mapping
-• Settings the current video doesn't allow are marked Locked, with the reason
+• Settings the current video format doesn't allow are marked Locked
 • Scenes: one-tap buttons that set several picture settings at once, like a Sports or Movie night setup, with a picture mode for each video format
 • Zoom and focus, plus lens shift on the VisionMaster Max, with their own D-pad
 
