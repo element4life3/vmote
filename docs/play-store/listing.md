@@ -96,3 +96,5 @@ VMote is an independent app. It is not made, endorsed or supported by Valerion o
   unfolded foldable is upright, new readings, version 1.13) on the Pixel Fold emulator (2076 × 2152, the frames' screen
   size: 897 × 930 at (903, 75), corner radius 41) in demo mode (12:00), from a release build against a fake projector
   reached as 192.168.68.71, and pasted into the existing frames. Uploaded to Play as v113-tablet_*.png.
+- 1.14 (2026-11-01): phone_8_find recaptured with the "Before you search" checklist on the Pixel 9 Pro XL emulator
+  (1344 × 2992; the frame's screen is 680 × 1514 at (200, 386), corner radius 55), status bar kept from the old shot.
