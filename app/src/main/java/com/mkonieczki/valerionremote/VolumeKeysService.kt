@@ -332,9 +332,7 @@ class VolumeKeysService : Service() {
 
     private fun showLevel(newLevel: Int) {
         volume.currentVolume = newLevel
-        if (newLevel == level) return
         level = newLevel
-        refresh()
     }
 
     private fun createChannel() {
@@ -351,7 +349,9 @@ class VolumeKeysService : Service() {
             .setSmallIcon(R.drawable.ic_volume_keys)
             .setContentTitle("Volume buttons control the projector")
             .setContentText(
-                listOfNotNull(model, level?.let { "Volume $it" }, "Muted".takeIf { muted }).joinToString(" · ").ifEmpty { null }
+                // No volume level: with a receiver or soundbar the projector reports its own speakers'
+                // level, which doesn't follow the sound, and VMote can't tell which is in use.
+                listOfNotNull(model, "Muted".takeIf { muted }).joinToString(" · ").ifEmpty { null }
             )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
