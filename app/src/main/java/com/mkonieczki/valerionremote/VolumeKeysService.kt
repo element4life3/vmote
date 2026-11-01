@@ -21,6 +21,8 @@ import com.mkonieczki.valerionremote.data.ProjectorPrefs
 import com.mkonieczki.valerionremote.net.AwolCommand
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.commandName
+import com.mkonieczki.valerionremote.net.muteToggle
+import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.ECHO_WINDOW_MS
 import com.mkonieczki.valerionremote.net.PROJECTOR_MAX_VOLUME
@@ -46,6 +48,9 @@ private const val TAG = "VolumeKeys"
 private const val CHANNEL_ID = "volume_keys"
 private const val NOTIFICATION_ID = 1
 private const val ACTION_STOP = "com.mkonieczki.valerionremote.action.STOP_VOLUME_KEYS"
+private const val ACTION_MUTE = "com.mkonieczki.valerionremote.action.TOGGLE_MUTE"
+// How long a tapped mute state is shown before the projector's reading takes over again.
+private const val PENDING_MUTE_MS = 2_000L
 // While in the background: how often to ask whether the projector is still on (and its volume),
 // and how long without any answer before letting the buttons go. Also keeps the session from the
 // projector's 30 s idle hang-up.
@@ -96,6 +101,10 @@ class VolumeKeysService : Service() {
     private var backgroundJob: Job? = null
     private var model: String? = null
     private var level: Int? = null
+    // The projector's %1AVMT reading, and the state a Mute tap is waiting to see (as on the Remote tab).
+    private var muteReading: String? = null
+    private var pendingMute: Boolean? = null
+    private var muteJob: Job? = null
     private var sliderJob: Job? = null
     // The last slider level sent and when, until its read-back judges it (sliderSetMissed).
     private var sliderSent: Pair<Int, Long>? = null
@@ -142,6 +151,10 @@ class VolumeKeysService : Service() {
         if (intent?.action == ACTION_STOP) {
             VolumeKeys.stoppedByUser.value = true
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_MUTE) {
+            toggleMute()
             return START_NOT_STICKY
         }
         try {
@@ -192,6 +205,7 @@ class VolumeKeysService : Service() {
             while (true) {
                 ask(AwolCommands.POWER_QUERY)
                 ask(AwolCommands.VOLUME_QUERY)
+                ask(AwolCommands.MUTE_QUERY)
                 delay(POLL_EVERY_MS)
                 if (SystemClock.elapsedRealtime() - lastAnswerAt > NO_ANSWER_LIMIT_MS) {
                     Log.i(TAG, "Projector stopped answering; giving the buttons back")
@@ -210,6 +224,7 @@ class VolumeKeysService : Service() {
                 stopSelf()
             }
             AwolCommands.VOLUME_QUERY.commandName -> volumeLevel(answer.value)?.let(::onVolumeReading)
+            AwolCommands.MUTE_QUERY.commandName -> onMuteReading(answer.value.trim())
         }
     }
 
@@ -282,11 +297,44 @@ class VolumeKeysService : Service() {
         showLevel(reading)
     }
 
+    // Mute from the notification: sends the opposite of what it shows, shows the new state at once,
+    // then reads it back. Only while the service has the projector (VMote is off screen).
+    private fun toggleMute() {
+        if (backgroundJob == null) return
+        val muted = shownMuted(muteReading, pendingMute)
+        muteJob?.cancel()
+        muteJob = scope.launch {
+            try {
+                connection.send(muteToggle(muted))
+            } catch (e: IOException) {
+                return@launch
+            }
+            pendingMute = !muted
+            refresh()
+            delay(ECHO_WINDOW_MS)
+            ask(AwolCommands.MUTE_QUERY)
+            delay(PENDING_MUTE_MS - ECHO_WINDOW_MS)
+            pendingMute = null
+            refresh()
+        }
+    }
+
+    private fun onMuteReading(reading: String) {
+        if (pendingMute != null && shownMuted(reading, null) == pendingMute) pendingMute = null
+        if (reading == muteReading) return
+        muteReading = reading
+        refresh()
+    }
+
+    private fun refresh() {
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
+    }
+
     private fun showLevel(newLevel: Int) {
         volume.currentVolume = newLevel
         if (newLevel == level) return
         level = newLevel
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
+        refresh()
     }
 
     private fun createChannel() {
@@ -297,28 +345,40 @@ class VolumeKeysService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun notification() = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_volume_keys)
-        .setContentTitle("Volume buttons control the projector")
-        .setContentText(listOfNotNull(model, level?.let { "Volume $it" }).joinToString(" · ").ifEmpty { null })
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .setSilent(true)
-        .setCategory(NotificationCompat.CATEGORY_SERVICE)
-        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .setContentIntent(
-            PendingIntent.getActivity(
-                this, 0,
-                packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, RemoteActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    private fun notification(): android.app.Notification {
+        val muted = shownMuted(muteReading, pendingMute)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_volume_keys)
+            .setContentTitle("Volume buttons control the projector")
+            .setContentText(
+                listOfNotNull(model, level?.let { "Volume $it" }, "Muted".takeIf { muted }).joinToString(" · ").ifEmpty { null }
             )
-        )
-        .addAction(
-            0, "Stop",
-            PendingIntent.getService(
-                this, 1, Intent(this, VolumeKeysService::class.java).setAction(ACTION_STOP),
-                PendingIntent.FLAG_IMMUTABLE,
-            ),
-        )
-        .build()
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0,
+                    packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, RemoteActivity::class.java),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            )
+            .addAction(
+                0, if (muted) "Unmute" else "Mute",
+                PendingIntent.getService(
+                    this, 2, Intent(this, VolumeKeysService::class.java).setAction(ACTION_MUTE),
+                    PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .addAction(
+                0, "Stop",
+                PendingIntent.getService(
+                    this, 1, Intent(this, VolumeKeysService::class.java).setAction(ACTION_STOP),
+                    PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .build()
+    }
 }
