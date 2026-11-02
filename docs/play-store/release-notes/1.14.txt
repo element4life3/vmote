@@ -1,0 +1,4 @@
+• The volume buttons notification now has a Mute button next to Stop
+• The notification no longer shows a volume number, which didn't match the sound when it plays through a receiver or soundbar
+• Before you search, a short checklist shows what VMote needs, including where to turn on AWOL Link
+• Valerion Pro2: the Home screen now shows as No signal
