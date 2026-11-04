@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.net
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -31,5 +32,29 @@ class MuteToggleTest {
     fun `a tap sends the opposite of what is shown`() {
         assertEquals(AwolCommands.MUTE_ON, muteToggle(shownMuted = false))
         assertEquals(AwolCommands.MUTE_OFF, muteToggle(shownMuted = true))
+    }
+
+    // On a Visionmaster Max, volume 0 reads as muted and %1AVMT 20 can't unmute it (there's no
+    // level to restore); one volume-up step does, as the projector's own remote does (2026-11-04).
+    @Test
+    fun `an unmute the projector didn't take is followed by one volume-up step`() {
+        assertEquals(AwolCommands.VOLUME_UP, unmuteFollowUp(sent = AwolCommands.MUTE_OFF, readingAfter = "21"))
+    }
+
+    @Test
+    fun `an unmute that worked needs nothing more`() {
+        assertNull(unmuteFollowUp(sent = AwolCommands.MUTE_OFF, readingAfter = "20"))
+    }
+
+    @Test
+    fun `a mute is never followed up`() {
+        assertNull(unmuteFollowUp(sent = AwolCommands.MUTE_ON, readingAfter = "20"))
+        assertNull(unmuteFollowUp(sent = AwolCommands.MUTE_ON, readingAfter = "21"))
+    }
+
+    @Test
+    fun `no answer or an error sends nothing more`() {
+        assertNull(unmuteFollowUp(sent = AwolCommands.MUTE_OFF, readingAfter = null))
+        assertNull(unmuteFollowUp(sent = AwolCommands.MUTE_OFF, readingAfter = "ERR3"))
     }
 }

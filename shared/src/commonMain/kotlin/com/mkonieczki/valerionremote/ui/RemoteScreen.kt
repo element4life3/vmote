@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.isActive
-import com.mkonieczki.valerionremote.net.muteToggle
 import com.mkonieczki.valerionremote.net.shownMuted
 import com.mkonieczki.valerionremote.ui.components.*
 
@@ -582,7 +581,8 @@ private const val PENDING_MUTE_MS = 2_000L
 
 // One key that mutes or unmutes, showing the projector's %1AVMT state (also when muted with the
 // projector's own remote). A tap shows its new state at once; if the projector refuses it, the
-// reading takes over again after a moment (see shownMuted).
+// reading takes over again after a moment (see shownMuted). Unmuting at volume 0 takes one
+// volume-up step as well (see ConnectionViewModel.toggleMute).
 @Composable
 private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, String>, height: Dp, width: Dp = 56.dp) {
     val reading = readings["AVMT"]
@@ -603,7 +603,7 @@ private fun SoundToggle(viewModel: ConnectionViewModel, readings: Map<String, St
         description = if (muted) "Unmute" else "Mute",
         // Only a press that was let through shows its new state: with the projector off or out of
         // reach, nothing was sent, so the key keeps showing the projector's last reading.
-        onClick = { if (viewModel.sendSetting(muteToggle(muted))) pending = !muted },
+        onClick = { if (viewModel.toggleMute(muted)) pending = !muted },
         width = width,
         height = height,
     )

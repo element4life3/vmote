@@ -27,6 +27,9 @@ import com.mkonieczki.valerionremote.net.levelPressBlocked
 import com.mkonieczki.valerionremote.net.RECEIVER_MESSAGE
 import com.mkonieczki.valerionremote.net.checkReadBack
 import com.mkonieczki.valerionremote.net.readBackDelayMs
+import com.mkonieczki.valerionremote.net.ECHO_WINDOW_MS
+import com.mkonieczki.valerionremote.net.muteToggle
+import com.mkonieczki.valerionremote.net.unmuteFollowUp
 import com.mkonieczki.valerionremote.net.receiverLockClears
 import com.mkonieczki.valerionremote.net.invalidatesVolumeReading
 import com.mkonieczki.valerionremote.net.settlesPendingLevel
@@ -127,6 +130,10 @@ private class PictureRecheck(val sent: String?)
 
 private val POWER_READING = AwolCommands.POWER_QUERY.commandName
 private val VOLUME_READING_NAME = AwolCommands.VOLUME_QUERY.commandName
+private val MUTE_READING_NAME = AwolCommands.MUTE_QUERY.commandName
+// How long an unmute check waits for %1AVMT's answer (replies take ~0.1 s on a Max).
+// Short, so a volume-up step and its read-back land inside the Sound key's 2 s of showing the tap.
+private const val MUTE_ANSWER_WAIT_MS = 300L
 // How long LEVEL shows the level it sent if no volume answer comes (the same wait as the Sound key).
 private const val PENDING_LEVEL_MS = 2_000L
 // After the last VOL step, wait for it to land (KeyRepeater paces at 400 ms) before reading the volume.
@@ -233,6 +240,8 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     private val _pendingVolumeLevel = MutableStateFlow<Int?>(null)
     val pendingVolumeLevel: StateFlow<Int?> = _pendingVolumeLevel.asStateFlow()
     private var pendingLevelTimeout: Job? = null
+    // A Sound key unmute waiting to see whether it took (see toggleMute).
+    private var unmuteCheck: Job? = null
     // The last LEVEL set awaiting its read-back, to spot a receiver (see checkReadBack).
     private var levelCheck: LevelCheck? = null
     // Set to the volume reading when a LEVEL set didn't take (audio going to a receiver): LEVEL
@@ -1656,6 +1665,33 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         is AwolResponse.Success -> command
         is AwolResponse.Error -> command
         is AwolResponse.Unrecognized -> null
+    }
+
+    /**
+     * A Sound key tap: sends the opposite of [shownMuted] (see [sendSetting]). An unmute the
+     * projector didn't take gets one volume-up step (see unmuteFollowUp). True if let through.
+     */
+    fun toggleMute(shownMuted: Boolean): Boolean {
+        val sent = muteToggle(shownMuted)
+        unmuteCheck?.cancel()
+        if (!sendSetting(sent)) return false
+        if (sent != AwolCommands.MUTE_OFF) return true
+        unmuteCheck = viewModelScope.launch {
+            delay(ECHO_WINDOW_MS)
+            val askedAt = platform.elapsedRealtimeMs()
+            quietQuery(AwolCommands.MUTE_QUERY) ?: return@launch
+            delay(MUTE_ANSWER_WAIT_MS)
+            // Only an answer to that query counts: an older reading may predate the unmute.
+            val after = _readings.value[MUTE_READING_NAME]?.takeIf { it.receivedAtMs >= askedAt }?.value
+            val followUp = unmuteFollowUp(sent, after) ?: return@launch
+            if (!sendKeyCommand(followUp)) return@launch
+            // Mute is read at once, inside the Sound key's 2 s of showing the tap; the level only
+            // after the echo window, as for any volume change.
+            quietQuery(AwolCommands.MUTE_QUERY)
+            delay(ECHO_WINDOW_MS)
+            quietQuery(AwolCommands.VOLUME_QUERY)
+        }
+        return true
     }
 
     /** Sends a setting, then reads it straight back so its key lights without waiting for the poll. */

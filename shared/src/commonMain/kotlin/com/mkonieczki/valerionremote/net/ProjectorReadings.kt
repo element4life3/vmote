@@ -88,6 +88,15 @@ fun shownMuted(reading: String?, pending: Boolean?): Boolean = pending ?: (readi
 /** What a tap on the Sound key sends: the opposite of what it shows. */
 fun muteToggle(shownMuted: Boolean): AwolCommand = if (shownMuted) AwolCommands.MUTE_OFF else AwolCommands.MUTE_ON
 
+/**
+ * What to send after a mute tap once the projector answers %1AVMT again ([readingAfter]): one
+ * volume-up step when an unmute didn't take, else nothing. On a Visionmaster Max volume 0 reads as
+ * muted and %1AVMT 20 answers OK but has no level to restore; a volume-up step unmutes it, as the
+ * projector's own remote does (measured 2026-11-04). Sent once only, never after a mute.
+ */
+fun unmuteFollowUp(sent: AwolCommand, readingAfter: String?): AwolCommand? =
+    AwolCommands.VOLUME_UP.takeIf { sent == AwolCommands.MUTE_OFF && readingAfter == MUTED }
+
 const val LASER_LUMINANCE_MAX = 10
 
 /**

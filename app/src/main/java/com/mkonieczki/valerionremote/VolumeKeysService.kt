@@ -23,6 +23,7 @@ import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.net.commandName
 import com.mkonieczki.valerionremote.net.muteToggle
 import com.mkonieczki.valerionremote.net.shownMuted
+import com.mkonieczki.valerionremote.net.unmuteFollowUp
 import com.mkonieczki.valerionremote.net.AwolResponse
 import com.mkonieczki.valerionremote.net.ECHO_WINDOW_MS
 import com.mkonieczki.valerionremote.net.PROJECTOR_MAX_VOLUME
@@ -103,6 +104,8 @@ class VolumeKeysService : Service() {
     private var level: Int? = null
     // The projector's %1AVMT reading, and the state a Mute tap is waiting to see (as on the Remote tab).
     private var muteReading: String? = null
+    // Counts %1AVMT answers, so a tap can tell a fresh answer from the reading it started with.
+    private var muteAnswers = 0
     private var pendingMute: Boolean? = null
     private var muteJob: Job? = null
     private var sliderJob: Job? = null
@@ -224,7 +227,8 @@ class VolumeKeysService : Service() {
                 stopSelf()
             }
             AwolCommands.VOLUME_QUERY.commandName -> volumeLevel(answer.value)?.let(::onVolumeReading)
-            AwolCommands.MUTE_QUERY.commandName -> onMuteReading(answer.value.trim())
+            // A mute or unmute is answered "%1AVMT=OK" too; only 20 or 21 is a reading.
+            AwolCommands.MUTE_QUERY.commandName -> answer.value.trim().takeIf { it != "OK" }?.let(::onMuteReading)
         }
     }
 
@@ -298,28 +302,45 @@ class VolumeKeysService : Service() {
     }
 
     // Mute from the notification: sends the opposite of what it shows, shows the new state at once,
-    // then reads it back. Only while the service has the projector (VMote is off screen).
+    // then reads it back. An unmute the projector didn't take (volume 0) gets one volume-up step
+    // (see unmuteFollowUp). Only while the service has the projector (VMote is off screen).
     private fun toggleMute() {
         if (backgroundJob == null) return
         val muted = shownMuted(muteReading, pendingMute)
+        val sent = muteToggle(muted)
         muteJob?.cancel()
         muteJob = scope.launch {
             try {
-                connection.send(muteToggle(muted))
+                connection.send(sent)
             } catch (e: IOException) {
                 return@launch
             }
             pendingMute = !muted
             refresh()
             delay(ECHO_WINDOW_MS)
+            val answersBefore = muteAnswers
             ask(AwolCommands.MUTE_QUERY)
             delay(PENDING_MUTE_MS - ECHO_WINDOW_MS)
+            val followUp = unmuteFollowUp(sent, muteReading.takeIf { muteAnswers > answersBefore })
+            if (followUp != null) {
+                Log.i(TAG, "Unmute didn't take (volume 0?): one volume-up step")
+                try {
+                    connection.send(followUp)
+                } catch (e: IOException) {
+                    // Falls through: the reading below shows whatever the projector has.
+                }
+                delay(ECHO_WINDOW_MS)
+                ask(AwolCommands.MUTE_QUERY)
+                ask(AwolCommands.VOLUME_QUERY)
+                delay(PENDING_MUTE_MS - ECHO_WINDOW_MS)
+            }
             pendingMute = null
             refresh()
         }
     }
 
     private fun onMuteReading(reading: String) {
+        muteAnswers++
         if (pendingMute != null && shownMuted(reading, null) == pendingMute) pendingMute = null
         if (reading == muteReading) return
         muteReading = reading
