@@ -1,0 +1,1 @@
+• Unmuting now works when the volume was turned all the way down
