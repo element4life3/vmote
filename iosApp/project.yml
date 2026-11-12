@@ -38,5 +38,7 @@ targets:
         FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../shared/build/bin/iosSimulatorArm64/debugFramework
         FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/../shared/build/bin/iosArm64/debugFramework
         OTHER_LDFLAGS: [-framework, Shared]
-        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 69Z8ZX25RY
         ENABLE_USER_SCRIPT_SANDBOXING: NO

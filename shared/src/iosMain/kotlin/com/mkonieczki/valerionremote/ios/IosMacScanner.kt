@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, NativeRuntimeApi::class)
 
 package com.mkonieczki.valerionremote.ios
 
@@ -59,6 +59,8 @@ import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_queue_create
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToInt
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 
 // The MAC scanner on iPhone: Android's MacScanCamera (CameraX + ML Kit) with AVFoundation and
 // Apple's Vision text reader. Each frame's lines go to the shared readMac / MacScanStabilizer
@@ -174,6 +176,10 @@ private class MacFrameScanner(private val onLines: (List<ScannedLine>) -> Unit) 
             val angle = coordinator?.videoRotationAngleForHorizonLevelCapture ?: UPRIGHT_ANGLE
             val previewAngle = coordinator?.videoRotationAngleForHorizonLevelPreview
             val lines = readText(didOutputSampleBuffer, angle)
+            // Vision's handler keeps the frame until Kotlin frees the handler, and the camera only has
+            // about 15 frames to lend. Left to Kotlin's own timing they ran out after a second and the
+            // picture froze for seconds at a time (iPhone 13, 2026-11). Freeing now costs about 4 ms.
+            GC.collect()
             dispatch_async(dispatch_get_main_queue()) {
                 if (stopped) return@dispatch_async
                 previewAngle?.let(::levelPreview)
