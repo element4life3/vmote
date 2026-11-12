@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 // Pure, JVM-testable sizing math for the compact (folded Fold cover, ordinary phone) tab
@@ -153,10 +154,14 @@ fun statusSpacing(screenDp: Float, coreDp: Float, rowCount: Int, gapCount: Int):
  * the content can use, [otherContentDp] what everything but the readout takes, [rowsNaturalDp]
  * the readout's height with no row padding at all, and [rowCount] its rows (each padded above and
  * below). The leftover is shared out between the rows, within [StatusRowPaddingMin]..Max.
+ * Given the screen's [density], rounded down to whole pixels: each edge is laid out in whole
+ * pixels, and rounding up 20 edges made the tab 2px too tall to fit (iPhone 15 Pro Max).
  */
-fun statusRowPadding(availableDp: Float, otherContentDp: Float, rowsNaturalDp: Float, rowCount: Int): Float =
-    ((availableDp - otherContentDp - rowsNaturalDp) / (2 * rowCount))
+fun statusRowPadding(availableDp: Float, otherContentDp: Float, rowsNaturalDp: Float, rowCount: Int, density: Float? = null): Float {
+    val padding = ((availableDp - otherContentDp - rowsNaturalDp) / (2 * rowCount))
         .coerceIn(StatusRowPaddingMin, StatusRowPaddingMax)
+    return if (density == null) padding else floor(padding * density) / density
+}
 
 /**
  * The readout's height without its row padding, from its measured height in pixels. The padding is

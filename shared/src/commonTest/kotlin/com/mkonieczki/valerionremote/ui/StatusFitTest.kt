@@ -1,6 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 
 class StatusFitTest {
@@ -79,5 +80,19 @@ class StatusFitTest {
     @Test
     fun `before anything is measured the spacing is roomy`() {
         assertEquals(StatusSpacingRoomy, statusSpacing(683f, 0f, 10, 3))
+    }
+
+    // An iPhone 15 Pro Max, measured: 759dp tall, roomy spacing, 538.33dp of rows unpadded. The
+    // exact padding (7.63dp, 22.9px) laid out as 23px per edge, 2px too tall, and the tab bounced.
+    @Test
+    fun `the padded rows never come out taller than the room - however it rounds`() {
+        val herPhone = statusRowPadding(759f - 32f, 36f, 538.3333f, rowCount = 10, density = 3f)
+        assertTrue(laidOutPx(1615, herPhone, 10, 3f) <= (759f - 32f - 36f) * 3f, "padding $herPhone")
+        for (density in listOf(2f, 2.625f, 3f)) for (naturalPx in 900..1600 step 7) for (available in 600..900 step 11) {
+            val padding = statusRowPadding(available.toFloat(), 0f, naturalPx / density, rowCount = 10, density = density)
+            if (padding > StatusRowPaddingMin && padding < StatusRowPaddingMax) {
+                assertTrue(laidOutPx(naturalPx, padding, 10, density) <= available * density + 0.01f, "density=$density natural=$naturalPx available=$available")
+            }
+        }
     }
 }

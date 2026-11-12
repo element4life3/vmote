@@ -121,6 +121,7 @@ private fun CompactLensStatusLayout(
         otherContentDp = gapCount * spacing.gapDp,
         rowsNaturalDp = core.value,
         rowCount = STATUS_ROW_COUNT,
+        density = density.density,
     ).dp
     Column(
         modifier = Modifier
