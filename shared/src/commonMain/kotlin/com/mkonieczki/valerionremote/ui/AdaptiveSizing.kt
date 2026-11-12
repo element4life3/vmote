@@ -126,7 +126,26 @@ fun rowPaddingWeights(remaining: Int, center: Boolean): Pair<Float, Float> =
 const val StatusRowPaddingMax = 10f
 
 /** The tightest the Status rows get; past that the tab scrolls (e.g. very large system fonts). */
-const val StatusRowPaddingMin = 4f
+const val StatusRowPaddingMin = 3f
+
+/** The Status tab's gaps between its sections, and above and below it. */
+data class StatusSpacing(val gapDp: Float, val edgeDp: Float)
+
+val StatusSpacingRoomy = StatusSpacing(gapDp = 12f, edgeDp = 16f)
+
+/** For shorter phones, e.g. an iPhone 13, which came up about 40dp short with roomy spacing. */
+val StatusSpacingTight = StatusSpacing(gapDp = 8f, edgeDp = 8f)
+
+/**
+ * Roomy, unless the rows would then need less than [StatusRowPaddingMin] to fit; tight spacing buys
+ * that room back. [screenDp] is the tab's height, [coreDp] its content with neither row padding nor
+ * section gaps (so the answer doesn't flip once the gaps change), [gapCount] the gaps between sections.
+ */
+fun statusSpacing(screenDp: Float, coreDp: Float, rowCount: Int, gapCount: Int): StatusSpacing {
+    val roomy = StatusSpacingRoomy
+    val left = screenDp - 2 * roomy.edgeDp - coreDp - gapCount * roomy.gapDp
+    return if (left >= StatusRowPaddingMin * 2 * rowCount) roomy else StatusSpacingTight
+}
 
 /**
  * The Status readout's row padding on the compact layout, so the tab fits without scrolling —

@@ -17,6 +17,7 @@ import com.mkonieczki.valerionremote.net.AwolCommands
 import com.mkonieczki.valerionremote.ui.components.*
 import com.mkonieczki.valerionremote.ui.theme.VMote
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 // Pull-to-refresh runs one poll round; its replies arrive asynchronously with no "done" signal,
 // so the indicator shows for a fixed time.
@@ -100,22 +101,25 @@ private fun CompactLensStatusLayout(
     // The readout's rows tighten (statusRowPadding) so the tab fits the cover screen without
     // scrolling, banner or not: measure the tab's unpadded height (card, titles and footer included), then share
     // out what's left. Converges in one step — the unpadded height doesn't depend on the padding
-    // (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
+    // or the gaps (as long as it's worked out in laid-out pixels: statusRowsNaturalDp).
     // Still scrollable: at very large font sizes or in landscape nothing can make it fit.
     val density = LocalDensity.current
-    var rowsNatural by remember { mutableStateOf(0.dp) }
+    // The tab's content with neither row padding nor section gaps, so neither choice feeds back
+    // into itself.
+    var core by remember { mutableStateOf(0.dp) }
     // The first frame can only guess the padding (nothing's measured yet), so it's drawn
     // transparent; the second, with the real padding, is the first one seen. Without this the
     // rows visibly slid up as the tab opened. Decided here, from the values this frame is laid
     // out with — not from a flag set during layout, which the same frame's draw already sees.
-    val measured = rowsNatural > 0.dp
-    val outerPadding = 16.dp
+    val measured = core > 0.dp
+    // Between the Now playing card (when there is one), the two panels and the footer.
+    val gapCount = if (nowPlaying != null) 3 else 2
+    // Shorter phones (an iPhone 13) get tighter gaps and edges so the footer still shows.
+    val spacing = statusSpacing(minHeight.value, core.value, STATUS_ROW_COUNT, gapCount)
     val rowPadding = statusRowPadding(
-        availableDp = (minHeight - outerPadding * 2).value,
-        // Everything on the tab is measured together: the card, the panels' titles and the footer
-        // don't depend on the row padding, so they count as "natural".
-        otherContentDp = 0f,
-        rowsNaturalDp = rowsNatural.value,
+        availableDp = (minHeight - spacing.edgeDp.dp * 2).value,
+        otherContentDp = gapCount * spacing.gapDp,
+        rowsNaturalDp = core.value,
         rowCount = STATUS_ROW_COUNT,
     ).dp
     Column(
@@ -124,14 +128,17 @@ private fun CompactLensStatusLayout(
             .verticalScroll(rememberScrollState())
             .heightIn(min = minHeight)
             .graphicsLayer { alpha = if (measured) 1f else 0f }
-            .padding(outerPadding),
+            .padding(horizontal = 16.dp, vertical = spacing.edgeDp.dp),
     ) {
         StatusDisplay(
             statusValues,
             nowPlaying,
             rowPadding = rowPadding,
+            sectionGap = spacing.gapDp.dp,
             modifier = Modifier.onSizeChanged {
-                rowsNatural = statusRowsNaturalDp(it.height, rowPadding.value, STATUS_ROW_COUNT, density.density).dp
+                // Gaps are laid out in whole pixels, so they're taken off as laid out (see statusRowsNaturalDp).
+                val gapsPx = (spacing.gapDp * density.density).roundToInt() * gapCount
+                core = (statusRowsNaturalDp(it.height, rowPadding.value, STATUS_ROW_COUNT, density.density) - gapsPx / density.density).dp
             },
         )
     }
@@ -157,6 +164,7 @@ private fun StatusDisplay(
     rowPadding: Dp,
     modifier: Modifier = Modifier,
     sideBySide: Boolean = false,
+    sectionGap: Dp = StatusSectionGap,
 ) {
     @Composable
     fun Panel(labels: Map<String, String>, title: String, panelModifier: Modifier = Modifier) = DisplayRows(
@@ -165,7 +173,7 @@ private fun StatusDisplay(
         rowPadding = rowPadding,
         label = title,
     )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StatusSectionGap)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(sectionGap)) {
         if (nowPlaying != null) NowPlayingCard(nowPlaying)
         if (sideBySide) {
             // Same row count on both sides, so the panels come out the same height.

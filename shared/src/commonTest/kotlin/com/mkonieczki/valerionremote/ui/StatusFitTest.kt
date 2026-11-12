@@ -59,4 +59,25 @@ class StatusFitTest {
             assertEquals(1, paddings.drop(1).toSet().size, "available=$available natural=$naturalPx: $paddings")
         }
     }
+
+    // An iPhone 13's Status tab, measured: 683dp tall, 576dp of content without row padding or gaps,
+    // 10 rows, 3 gaps (Now playing card shown).
+    @Test
+    fun `a phone that would otherwise scroll gets tight spacing and then fits`() {
+        assertEquals(StatusSpacingTight, statusSpacing(screenDp = 683f, coreDp = 576f, rowCount = 10, gapCount = 3))
+        val t = StatusSpacingTight
+        val padding = statusRowPadding(683f - 2 * t.edgeDp, 3 * t.gapDp, 576f, 10)
+        assertEquals(683f - 2 * t.edgeDp - 3 * t.gapDp - 576f, 20 * padding, 0.001f)  // filled exactly, no scroll
+    }
+
+    @Test
+    fun `a tall phone keeps roomy spacing`() {
+        // 780 - 32 - 576 - 36 = 136dp for 20 row edges: well over the minimum.
+        assertEquals(StatusSpacingRoomy, statusSpacing(780f, 576f, 10, 3))
+    }
+
+    @Test
+    fun `before anything is measured the spacing is roomy`() {
+        assertEquals(StatusSpacingRoomy, statusSpacing(683f, 0f, 10, 3))
+    }
 }
