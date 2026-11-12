@@ -1,0 +1,45 @@
+# GitLab runs VMote's tests on every push: the shared code's tests (projector protocol, status
+# decoding, layout fits and the rest) and the Android app's. GitLab's free runners are Linux, so
+# the iPhone side's tests (Kotlin/Native, Xcode) still run on the Mac: ./gradlew :shared:allTests.
+
+stages:
+  - test
+
+variables:
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  # Android's command-line tools; the platform and build tools below match compileSdk 36.
+  CMDLINE_TOOLS_ZIP: "commandlinetools-linux-13114758_latest.zip"
+
+tests:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  # The SDK and Gradle's downloads are kept between runs, keyed on the build files.
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - build.gradle.kts
+    paths:
+      - .android-sdk/
+      - .gradle-home/caches/
+      - .gradle-home/wrapper/
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip > /dev/null
+    - |
+      if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+        mkdir -p "$ANDROID_HOME/cmdline-tools"
+        curl -sSL -o /tmp/tools.zip "https://dl.google.com/android/repository/$CMDLINE_TOOLS_ZIP"
+        unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools"
+        mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+      fi
+    - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+    - '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null'
+  script:
+    - ./gradlew --no-daemon :shared:testAndroidHostTest :app:testDebugUnitTest
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - shared/build/test-results/**/TEST-*.xml
+        - app/build/test-results/**/TEST-*.xml
