@@ -48,8 +48,9 @@ fun DiscoveryScreen(
                 )
             }
             // The app draws edge to edge, so keep content clear of the status bar, camera
-            // cutout, and gesture bar.
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            // cutout, and gesture bar. Not the keyboard: on iPhone a sheet's keyboard would
+            // squeeze this screen behind it.
+            .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime))
     ) {
         val wide = maxWidth >= WideLayoutMinWidth
         Column(modifier = Modifier.fillMaxSize()) {

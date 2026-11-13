@@ -210,13 +210,16 @@ fun MainTabsScaffold(
         // side its bar occupies (the bottom, folded), so padding by what's left of safeDrawing adds
         // the status bar and cutout space the tabs were drawing under, without doubling the space
         // the navigation already takes.
+        // Not the keyboard, though: only sheets have text boxes, and on iPhone a sheet shares the
+        // tabs' window, so its keyboard would squeeze the tab behind it.
+        val edges = WindowInsets.safeDrawing.exclude(WindowInsets.ime)
         Box(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier.weight(1f).fillMaxHeight().windowInsetsPadding(
                         // The rail on the right takes that side's inset itself.
-                        if (rail) WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
-                        else WindowInsets.safeDrawing
+                        if (rail) edges.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+                        else edges
                     )
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -345,7 +348,8 @@ private fun RightRail(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab
     val endInset = with(density) { WindowInsets.safeDrawing.getRight(density, LocalLayoutDirection.current).toDp() }
     NavigationRail(
         modifier = Modifier.widthIn(min = endInset),
-        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
+        // Not the keyboard: a sheet's keyboard would push the tabs up the rail.
+        windowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Vertical),
     ) {
         Spacer(Modifier.weight(1f))
         tabs.forEach { tab ->
