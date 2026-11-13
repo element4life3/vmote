@@ -120,6 +120,12 @@ fun tabAt(page: Int, tabs: List<AppTab> = AppTab.entries): AppTab = tabs[page.co
  */
 fun pagePolls(page: Int, settledPage: Int): Boolean = page == settledPage
 
+/**
+ * Development only: the name of the tab to open on (iOS: VMOTE_TEST_TAB, set beside VMOTE_TEST_IP),
+ * since the Simulator can't be tapped from a script. Never set in a real install.
+ */
+var startTabForTesting: String? = null
+
 @Composable
 fun MainTabsScaffold(
     viewModel: ConnectionViewModel,
@@ -138,7 +144,8 @@ fun MainTabsScaffold(
     val tabletMode = isTabletModeShown(viewModel)
     val tabs = visibleTabs(tabletMode)
     val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState { tabs.size }
+    val startPage = remember { tabs.indexOfFirst { it.name.equals(startTabForTesting, ignoreCase = true) }.coerceAtLeast(0) }
+    val pagerState = rememberPagerState(initialPage = startPage) { tabs.size }
     // When the tabs change (Tablet mode switched in Settings, split view), stay on the same tab, or
     // on Remote when it was Picture or Advanced, now part of it.
     val lastTabs = remember { mutableStateOf(tabs) }

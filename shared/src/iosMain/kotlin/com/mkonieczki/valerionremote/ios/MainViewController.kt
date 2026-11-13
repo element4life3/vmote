@@ -13,6 +13,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.mkonieczki.valerionremote.ui.AppRoot
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
 import com.mkonieczki.valerionremote.ui.LocalPlatformUi
+import com.mkonieczki.valerionremote.ui.startTabForTesting
 import com.mkonieczki.valerionremote.ui.theme.ValerionRemoteTheme
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
@@ -26,6 +27,8 @@ private val viewModel by lazy {
         // straight to that address (the Mac's stand-in projector), since the Simulator can't be tapped
         // from a script. Never set in a real install.
         getenv("VMOTE_TEST_IP")?.toKString()?.takeIf { it.isNotBlank() }?.let(vm::connectTo)
+        // Likewise `SIMCTL_CHILD_VMOTE_TEST_TAB=Status` opens on that tab.
+        startTabForTesting = getenv("VMOTE_TEST_TAB")?.toKString()?.takeIf { it.isNotBlank() }
     }
 }
 private val platformUi = IosPlatformUi()
