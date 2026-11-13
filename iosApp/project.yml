@@ -23,9 +23,11 @@ targets:
         # Compose draws at the screen's full rate (it checks for this at launch).
         CADisableMinimumFrameDurationOnPhone: true
         NSLocalNetworkUsageDescription: VMote finds and controls your projector on your Wi-Fi network.
-        NSCameraUsageDescription: VMote reads the projector's MAC address from its Status page. The picture never leaves your phone.
+        NSCameraUsageDescription: VMote reads the projector's MAC address from its Status page. The picture never leaves your device.
         # Send feedback and Privacy policy check that a mail app and a browser are there.
         LSApplicationQueriesSchemes: [mailto, https]
+        # VMote uses no encryption of its own, so App Store Connect needn't ask on every upload.
+        ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
