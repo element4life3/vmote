@@ -84,7 +84,7 @@ object VolumeKeys {
 }
 
 /**
- * Settings → Phone volume buttons → Also in the background: while VMote isn't on screen, the
+ * Settings → Device volume buttons → Also in the background: while VMote isn't on screen, the
  * phone's volume buttons change the projector's volume. Android sends the buttons to the media
  * session playing to a remote device (as it does for a Cast speaker), so this is one, with a
  * notification while it lasts. Started and stopped by RemoteActivity (see volumeKeysAction); while
@@ -357,8 +357,8 @@ class VolumeKeysService : Service() {
     }
 
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Phone volume buttons", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Shows while your phone's volume buttons change the projector's volume"
+        val channel = NotificationChannel(CHANNEL_ID, "Device volume buttons", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Shows while your device's volume buttons change the projector's volume"
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

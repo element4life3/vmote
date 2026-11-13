@@ -48,7 +48,7 @@ interface PlatformUi {
     @Composable
     fun MacScanCamera(onLines: (List<ScannedLine>) -> Unit, onReaderUnavailable: () -> Unit, modifier: Modifier)
 
-    /** Settings' Phone volume buttons box, on phones that have the feature; nothing elsewhere. */
+    /** Settings' Device volume buttons box, on phones that have the feature; nothing elsewhere. */
     @Composable
     fun PhoneVolumeButtonsPanel(viewModel: ConnectionViewModel, spotlight: Boolean)
 

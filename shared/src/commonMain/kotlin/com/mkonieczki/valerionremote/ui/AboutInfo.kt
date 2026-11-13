@@ -70,7 +70,7 @@ fun feedbackEmail(
         subject = "VMote feedback",
         body = "\n\n" + listOf(
             "VMote version: $version",
-            "Phone: $phone",
+            "Device: $phone",
             "$systemName: $androidRelease",
             "Projector: ${projectorModel ?: "unknown"}",
             "Projector firmware: ${firmware ?: "unknown"}",

@@ -35,7 +35,7 @@ fun scanHint(slow: Boolean, sawUnlabelled: Boolean): ScanHint = when {
 
 fun scanHintText(hint: ScanHint): String = when (hint) {
     ScanHint.LOOKING -> "Looking for the address…"
-    ScanHint.SLOW -> "Can't read it yet: move a little closer and hold the phone steady"
+    ScanHint.SLOW -> "Can't read it yet: move a little closer and hold your device steady"
     ScanHint.NEEDS_LABEL -> "Include the \"Device MAC address\" label in the picture"
 }
 

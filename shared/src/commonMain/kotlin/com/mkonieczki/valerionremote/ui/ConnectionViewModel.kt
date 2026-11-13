@@ -199,7 +199,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // Tablet mode: Remote, Picture and Advanced on one screen, on tablets that offer it (TabletMode.kt).
     private val _tabletMode = MutableStateFlow(true)
     val tabletMode: StateFlow<Boolean> = _tabletMode.asStateFlow()
-    // Phone volume buttons → Also in the background (Android: VolumeKeysService).
+    // Device volume buttons → Also in the background (Android: VolumeKeysService).
     // What's new: the release to tell about (null once closed), and the Settings box Show me
     // points at, until MainTabsScaffold has gone there and the highlight has had its moment.
     private val _whatsNew = MutableStateFlow<WhatsNewRelease?>(null)

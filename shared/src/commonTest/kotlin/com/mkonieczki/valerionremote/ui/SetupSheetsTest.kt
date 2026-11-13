@@ -72,7 +72,7 @@ class SetupSheetsTest {
 
     @Test
     fun `camera refused - ask again while Android will - then send to settings`() {
-        val message = "VMote needs the camera to read the address. The picture never leaves your phone."
+        val message = "VMote needs the camera to read the address. The picture never leaves your device."
         assertEquals(message to "Allow camera", cameraBlockedCopy(canAsk = true))
         assertEquals(message to "Open settings", cameraBlockedCopy(canAsk = false))
     }

@@ -44,7 +44,7 @@ class MacScanModeTest {
     @Test
     fun `hint wording`() {
         assertEquals("Looking for the address…", scanHintText(ScanHint.LOOKING))
-        assertEquals("Can't read it yet: move a little closer and hold the phone steady", scanHintText(ScanHint.SLOW))
+        assertEquals("Can't read it yet: move a little closer and hold your device steady", scanHintText(ScanHint.SLOW))
         assertEquals("Include the \"Device MAC address\" label in the picture", scanHintText(ScanHint.NEEDS_LABEL))
     }
 

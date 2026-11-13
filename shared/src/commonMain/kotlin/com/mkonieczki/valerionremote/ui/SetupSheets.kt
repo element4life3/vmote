@@ -92,7 +92,7 @@ fun chooseMacCopy(): Pair<String, String> =
 
 /** The camera-refused message and its key: ask again while Android will, else its settings. */
 fun cameraBlockedCopy(canAsk: Boolean): Pair<String, String> =
-    "VMote needs the camera to read the address. The picture never leaves your phone." to
+    "VMote needs the camera to read the address. The picture never leaves your device." to
         (if (canAsk) "Allow camera" else "Open settings")
 
 /** The MAC sheet (mockups 1–2): why, where to find it, the field, Scan, and dismiss / save keys. */

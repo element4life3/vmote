@@ -67,7 +67,7 @@ class RemoteActivity : ComponentActivity() {
                 }
             }
         }
-        // Settings → Phone volume buttons → Also in the background. Decided only while VMote is on
+        // Settings → Device volume buttons → Also in the background. Decided only while VMote is on
         // screen: Android doesn't let a background app start the service (VolumeKeysService
         // stops itself once the projector is in standby).
         lifecycleScope.launch {

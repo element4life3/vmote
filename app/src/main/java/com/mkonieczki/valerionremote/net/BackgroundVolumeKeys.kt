@@ -6,7 +6,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// The phone's volume buttons while VMote is in the background (Settings → Phone volume buttons,
+// The phone's volume buttons while VMote is in the background (Settings → Device volume buttons,
 // VolumeKeysService). Android hands the presses over one at a time, with no "let go", so the
 // pacing KeyRepeater does on screen is done here from the presses themselves.
 

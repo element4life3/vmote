@@ -8,7 +8,7 @@
          analysed in memory. Not required: phones without a camera just don't offer Scan. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <!-- Settings → Phone volume buttons → Also in the background (VolumeKeysService): a
+    <!-- Settings → Device volume buttons → Also in the background (VolumeKeysService): a
          foreground service with a notification, of the connected-device type (the projector on
          the network). That type needs one of a short list of permissions as well; changing
          network state is the one that fits (it is never used to change anything). -->

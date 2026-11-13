@@ -69,7 +69,7 @@ class AboutInfoTest {
         assertTrue(body.startsWith("\n\n"))
         listOf(
             "VMote version: 1.5",
-            "Phone: samsung SM-F956B",
+            "Device: samsung SM-F956B",
             "Android: 15",
             "Projector: VisionMaster Max",
             "Projector firmware: V0000.01.00E.Q0718",

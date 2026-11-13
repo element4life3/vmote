@@ -18,16 +18,16 @@ import com.mkonieczki.valerionremote.ui.components.RecessedPanel
 import com.mkonieczki.valerionremote.ui.theme.VMote
 
 private const val VOLUME_KEYS_OFF_NOTE =
-    "While VMote is on screen, your phone's volume buttons change the projector's volume. Turn this on to keep them working while you use other apps or the screen is locked."
+    "While VMote is on screen, your device's volume buttons change the projector's volume. Turn this on to keep them working while you use other apps or the screen is locked."
 private const val VOLUME_KEYS_ON_NOTE =
-    "A notification shows while the buttons control the projector. They go back to your phone when the projector is in standby, or when you tap Stop in the notification."
+    "A notification shows while the buttons control the projector. They go back to your device when the projector is in standby, or when you tap Stop in the notification."
 private const val VOLUME_KEYS_SLIDER_NOTE =
-    "Dragging your phone's volume slider only works with the projector's built-in speakers. The buttons work with a receiver or soundbar too."
+    "Dragging your device's volume slider only works with the projector's built-in speakers. The buttons work with a receiver or soundbar too."
 
 // Show me: wait for the tab change to land before scrolling, then keep the outline long enough to find.
 
 /**
- * The Settings tab's Phone volume buttons box (VolumeKeysService). [spotlight]: What's new's Show me
+ * The Settings tab's Device volume buttons box (VolumeKeysService). [spotlight]: What's new's Show me
  * sent the user here, so it scrolls into view and is outlined for a moment.
  */
 @Composable
@@ -46,7 +46,7 @@ fun VolumeKeysPanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifie
         if (needsAsking) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         else viewModel.setVolumeKeysInBackground(true)
     }
-    RecessedPanel(modifier = modifier.spotlight(spotlight, viewModel::settingsSpotShown), label = "Phone volume buttons", highlighted = spotlight) {
+    RecessedPanel(modifier = modifier.spotlight(spotlight, viewModel::settingsSpotShown), label = "Device volume buttons", highlighted = spotlight) {
         Column(Modifier.padding(bottom = PanelNoteBottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Also in the background", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

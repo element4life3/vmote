@@ -796,7 +796,7 @@ internal const val icLauncherForegroundVioletXml = """<?xml version="1.0" encodi
 """
 
 internal const val icVolumeKeysXml = """<?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icon for the Phone volume buttons notification (VolumeKeysService): a speaker. -->
+<!-- Status bar icon for the Device volume buttons notification (VolumeKeysService): a speaker. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

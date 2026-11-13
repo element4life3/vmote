@@ -145,7 +145,7 @@ class ProjectorPrefs(private val store: DataStore<Preferences>) {
         store.edit { it[TABLET_MODE_KEY] = enabled }
     }
 
-    // Phone volume buttons → Also in the background (VolumeKeysService): off unless switched on.
+    // Device volume buttons → Also in the background (VolumeKeysService): off unless switched on.
     val savedVolumeKeysInBackground: Flow<Boolean> =
         store.data.map { it[VOLUME_KEYS_IN_BACKGROUND_KEY] ?: false }
 

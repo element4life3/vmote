@@ -238,7 +238,7 @@ internal val setupChecks = listOf(
     "Projector is awake and on Wi-Fi" to null,
     // A no-break space keeps "AWOL Link" whole when the path wraps (the closed iPhone Duo).
     "AWOL Link is turned on" to "All Settings → Inputs → External Inputs → AWOL\u00A0Link",
-    "Phone is on the same network" to null
+    "This device is on the same network" to null
 )
 
 // The checklist's panel label: shown before and during a search too, so a first-time user turns

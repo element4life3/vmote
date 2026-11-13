@@ -46,7 +46,7 @@ val WhatsNewReleases = listOf(
         features = listOf(
             WhatsNewFeature(
                 title = "Volume buttons in the background",
-                body = "Your phone's volume buttons can now change the projector's volume while you use other apps or the screen is locked. It's off until you turn it on.",
+                body = "Your device's volume buttons can now change the projector's volume while you use other apps or the screen is locked. It's off until you turn it on.",
                 icon = WhatsNewIcon.VolumeKeys,
                 spot = SettingsSpot.VolumeKeys,
             ),
