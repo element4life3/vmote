@@ -29,6 +29,12 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
+    # Searching for the projector and Wake-on-LAN both send UDP broadcasts, which iOS only allows
+    # with this entitlement (granted to the team by Apple on request).
+    entitlements:
+      path: iosApp/VMote.entitlements
+      properties:
+        com.apple.developer.networking.multicast: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mkonieczki.vmote
