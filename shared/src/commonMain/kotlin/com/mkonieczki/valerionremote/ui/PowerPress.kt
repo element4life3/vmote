@@ -21,7 +21,7 @@ fun powerPressAction(availability: ProjectorAvailability, hasMac: Boolean): Powe
     else -> PowerPress.POWER_ON
 }
 
-/** Whether to show the one-time "Turn it on from VMote" MAC prompt after connecting. */
+/** Whether to show the "Turn it on from VMote" MAC prompt after connecting. */
 fun shouldAskForMacAfterConnect(savedMac: String?, promptShown: Boolean): Boolean =
     savedMac == null && !promptShown
 

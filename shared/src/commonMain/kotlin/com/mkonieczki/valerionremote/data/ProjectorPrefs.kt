@@ -46,8 +46,13 @@ class ProjectorPrefs(private val store: DataStore<Preferences>) {
         store.edit { it[PROJECTOR_MAC_KEY] = mac }
     }
 
+    // Also lets the after-connect prompt ask again: a removed MAC usually means a different
+    // projector, whose MAC is needed just the same.
     suspend fun clearMacAddress() {
-        store.edit { it.remove(PROJECTOR_MAC_KEY) }
+        store.edit {
+            it.remove(PROJECTOR_MAC_KEY)
+            it.remove(MAC_PROMPT_SHOWN_KEY)
+        }
     }
 
     // The AWOL Link security code (SecurityCode.kt). Kept across disconnects like the MAC; a
@@ -96,7 +101,7 @@ class ProjectorPrefs(private val store: DataStore<Preferences>) {
         store.edit { it.remove(PICTURE_GAME_SIGHTINGS_KEY) }
     }
 
-    // Whether the one-time "Turn it on from VMote" MAC prompt has been shown.
+    // Whether the "Turn it on from VMote" MAC prompt has been shown since a MAC was last removed.
     val macPromptShown: Flow<Boolean> = store.data.map { it[MAC_PROMPT_SHOWN_KEY] ?: false }
 
     suspend fun setMacPromptShown() {

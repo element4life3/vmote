@@ -1210,8 +1210,9 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         _macPrompt.value = null
     }
 
-    // Once per install, after connecting with no MAC saved: the only moment we can ask before the
-    // user needs it. "Not now" is final for this prompt; pressing Power asks again.
+    // Once, after connecting with no MAC saved: the only moment we can ask before the user needs
+    // it. "Not now" is final for this prompt; pressing Power asks again. Removing a saved MAC
+    // (ProjectorPrefs.clearMacAddress) lets it ask once more.
     private suspend fun askForMacOnce() {
         try {
             val savedMac = prefs.savedMacAddress.first()
