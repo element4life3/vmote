@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App Store screenshot frame</title>
+<!-- Frames one raw screenshot for the App Store, in the style of the Play ones: a caption over the
+     screen in a thin device outline. Rendered by frame.sh at the exact size Apple asks for.
+     Query: shot (file in raw/), w, h (canvas), sw (screen width on the canvas), r (screen corner
+     radius), top (space for the caption), l1, l2 (headline: white line, orange line), sub, and
+     optionally fs (headline size; by default it follows the canvas width). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body { background: radial-gradient(90% 55% at 50% 8%, #3a2414, #17110d 55%, #0d0b0a); font-family: Inter, -apple-system, sans-serif; color: #f6efe7; text-align: center; }
+  .caption { display: flex; flex-direction: column; justify-content: center; }
+  h1 { margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; }
+  h1 span { display: block; color: #f08a3e; }
+  p { margin: 0.5em 0 0; color: #cfc4b8; font-weight: 400; letter-spacing: -0.01em; }
+  .device { margin: 0 auto; box-sizing: content-box; background: #0b0a09; border: 2px solid #4a3526; box-shadow: 0 40px 120px rgba(0,0,0,.6); }
+  .device img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<div class="caption" id="caption"><h1><b id="l1"></b><span id="l2"></span></h1><p id="sub"></p></div>
+<div class="device" id="device"><img id="shot" alt=""></div>
+<script>
+const q = new URLSearchParams(location.search);
+const n = k => Number(q.get(k));
+const w = n('w'), sw = n('sw'), r = n('r'), captionHeight = n('top'), bezel = Math.round(sw * 0.022);
+document.body.style.width = w + 'px'; document.body.style.height = n('h') + 'px';
+const caption = document.getElementById('caption');
+caption.style.height = captionHeight + 'px';
+caption.style.padding = `0 ${Math.round(w * 0.06)}px`;
+const headline = n('fs') || Math.round(w * 0.073);
+document.querySelector('h1').style.fontSize = headline + 'px';
+document.getElementById('sub').style.fontSize = Math.round(headline * 0.425) + 'px';
+document.getElementById('l1').textContent = q.get('l1');
+document.getElementById('l1').style.fontWeight = 800;
+document.getElementById('l2').textContent = q.get('l2');
+document.getElementById('sub').textContent = q.get('sub');
+const device = document.getElementById('device');
+device.style.width = sw + 'px'; device.style.padding = bezel + 'px'; device.style.borderRadius = (r + bezel) + 'px';
+const shot = document.getElementById('shot');
+shot.style.borderRadius = r + 'px'; shot.src = 'raw/' + q.get('shot');
+</script>
+</body>
+</html>
