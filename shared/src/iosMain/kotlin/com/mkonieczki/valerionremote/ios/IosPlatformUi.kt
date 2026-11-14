@@ -96,7 +96,7 @@ class IosPlatformUi : PlatformUi {
         AboutThisPhone(
             versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String,
             debug = Platform.isDebugBinary,
-            phone = "Apple ${machineName()}",
+            phone = "Apple ${appleModelName(machineName())}",
             systemName = "iOS",
             systemRelease = UIDevice.currentDevice.systemVersion,
         )
