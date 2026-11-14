@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mkonieczki.valerionremote.ui.NowPlaying
 import com.mkonieczki.valerionremote.ui.theme.VMote
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 
 private val BadgeShape = RoundedCornerShape(8.dp)
 
@@ -39,13 +42,19 @@ fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifier) {
         is NowPlaying.Idle -> nowPlaying.subtitle
     }
     RecessedPanel(modifier = modifier.semantics(mergeDescendants = true) {}, label = "Now playing", highlighted = playing != null) {
-        Text(
-            headline,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                shadow = if (playing != null) Shadow(color = colors.accent.copy(alpha = 0.35f), blurRadius = 12f) else null,
-            ),
+        // One line, shrinking to fit: "3840×1606 Dolby Vision" wrapped onto a second line on an
+        // iPhone 13, which made the Status tab a line too tall to fit without scrolling.
+        val headlineStyle = MaterialTheme.typography.headlineMedium.copy(
+            fontWeight = FontWeight.Bold,
+            shadow = if (playing != null) Shadow(color = colors.accent.copy(alpha = 0.35f), blurRadius = 12f) else null,
             color = if (playing != null) colors.secondary else colors.onSurfaceVariant,
+        )
+        BasicText(
+            headline,
+            style = headlineStyle,
+            maxLines = 1,
+            // No ellipsis: with one, the text always "fits" and never shrinks.
+            autoSize = TextAutoSize.StepBased(minFontSize = HeadlineShrinkMinSize, maxFontSize = headlineStyle.fontSize, stepSize = 0.5.sp),
             modifier = Modifier.padding(horizontal = 2.dp),
         )
         if (subtitle != null) {
@@ -67,6 +76,9 @@ fun NowPlayingCard(nowPlaying: NowPlaying, modifier: Modifier = Modifier) {
         }
     }
 }
+
+// The smallest the headline shrinks to (from 28sp) to stay on one line.
+private val HeadlineShrinkMinSize = 16.sp
 
 @Composable
 private fun Badge(text: String) {
