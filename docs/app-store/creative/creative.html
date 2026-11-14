@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App Store creative assets</title>
+<!-- The App Store "Header" (3840 x 1646) and "Search results" (3840 x 2560) creative assets, in the
+     style of the framed screenshots. Rendered by creative.sh. Query: v (h1, h2, h3, s1, s2, s3, s4) and
+     optionally safe=1, which outlines Apple's art safe area: everything that matters sits inside it,
+     because the edges get cropped. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  body { position: relative; width: 3840px; font-family: Inter, -apple-system, sans-serif; color: #f6efe7; background: #0d0b0a; }
+  body.h { height: 1646px; background: radial-gradient(60% 95% at 50% 50%, #3a2414, #17110d 60%, #0d0b0a); }
+  body.s { height: 2560px; background: radial-gradient(65% 70% at 50% 50%, #3a2414, #17110d 60%, #0d0b0a); }
+  .v { display: none; }
+  .abs { position: absolute; }
+  h1 { margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  h1 span, .o { color: #f08a3e; }
+  h1 span { display: block; }
+  p { margin: 0; color: #cfc4b8; font-weight: 400; letter-spacing: -0.01em; }
+  .icon { display: block; border-radius: 22.5%; box-shadow: 0 0 260px rgba(240,138,62,.38), 0 40px 100px rgba(0,0,0,.5); }
+  .device { position: absolute; box-sizing: content-box; background: #0b0a09; border: 3px solid #4a3526; box-shadow: 0 50px 160px rgba(0,0,0,.65); }
+  .device img { display: block; width: 100%; }
+  .dim { opacity: .5; }
+  #safe { display: none; position: absolute; border: 6px dashed #37d67a; box-sizing: border-box; z-index: 9; }
+
+  /* h1: the brand. Icon, name and one line. */
+  #h1 .row { left: 1097px; top: 493px; width: 1646px; height: 661px; display: flex; align-items: center; justify-content: center; gap: 110px; }
+  #h1 .icon { width: 440px; }
+  #h1 h1 { font-size: 300px; line-height: 1; }
+  #h1 p { font-size: 84px; margin-top: 34px; color: #f6efe7; }
+
+  /* h2: a phrase, with the app on either side. An iPhone shows only the middle ~2560 px of the
+     width, so the phones sit where it cuts them about in half; an iPad shows them whole. */
+  #h2 .txt { left: 1097px; top: 493px; width: 1646px; height: 661px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  #h2 h1 { font-size: 196px; }
+  #h2 p { font-size: 68px; margin-top: 44px; }
+
+  /* h3: the icon alone. The page shows the name right under the header. */
+  #h3 .glow { left: 920px; top: -177px; width: 2000px; height: 2000px; background: radial-gradient(closest-side, rgba(240,138,62,.34), rgba(240,138,62,.1) 45%, transparent); }
+  #h3 .icon { left: 1640px; top: 543px; width: 560px; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
+
+  /* s1: phrase beside the remote. */
+  #s1 .txt { left: 836px; top: 765px; width: 1090px; height: 1030px; display: flex; flex-direction: column; justify-content: center; }
+  #s1 h1 { font-size: 196px; line-height: 1.06; }
+  #s1 p { font-size: 84px; margin-top: 64px; }
+
+  /* s4: s1 at the size Apple's own examples use. An iPhone search result shows the whole image
+     small, so the phrase and the remote fill it; they run past the safe area at the left and bottom. */
+  #s4 .txt { left: 330px; top: 0; width: 1800px; height: 2560px; display: flex; flex-direction: column; justify-content: center; }
+  #s4 h1 { font-size: 300px; line-height: 1.06; }
+  #s4 p { font-size: 118px; margin-top: 90px; }
+
+  /* s3: phrase over the unfolded control deck. */
+  #s3 .txt { left: 836px; top: 795px; width: 2168px; text-align: center; }
+  #s3 h1 { font-size: 150px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="safe"></div>
+
+<div class="v" id="h1">
+  <div class="abs row">
+    <img class="icon" src="../../../iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="">
+    <div><h1><b class="o">V</b>Mote</h1><p>Your projector's remote</p></div>
+  </div>
+</div>
+
+<div class="v" id="h2">
+  <div class="device dim" data-shot="iphone-Remote-noLevel.png" data-w="640" data-x="430" data-y="170" data-rot="-7"></div>
+  <div class="device dim" data-shot="iphone-LensStatus.png" data-w="640" data-x="2770" data-y="170" data-rot="7"></div>
+  <div class="abs txt"><h1>Every control,<span>from your seat</span></h1><p>A remote for Valerion projectors</p></div>
+</div>
+
+<div class="v" id="h3">
+  <div class="abs glow"></div>
+  <img class="abs icon" src="../../../iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="">
+</div>
+
+<div class="v" id="s1">
+  <div class="abs txt"><h1>Your<br>projector's<span>remote</span></h1><p>For Valerion projectors</p></div>
+  <div class="device" data-shot="iphone-Remote.png" data-w="900" data-x="2030" data-y="290"></div>
+</div>
+
+<div class="v" id="s4">
+  <div class="abs txt"><h1>Your<br>projector's<span>remote</span></h1><p>For Valerion projectors</p></div>
+  <div class="device" data-shot="iphone-Remote-noLevel.png" data-w="1160" data-x="2300" data-y="300"></div>
+</div>
+
+<div class="v" id="s2">
+  <div class="device dim" data-shot="iphone-Picture.png" data-w="660" data-x="760" data-y="560" data-rot="-5"></div>
+  <div class="device dim" data-shot="iphone-LensStatus.png" data-w="660" data-x="2420" data-y="560" data-rot="5"></div>
+  <div class="device" data-shot="iphone-Remote.png" data-w="800" data-x="1520" data-y="390"></div>
+</div>
+
+<div class="v" id="s3">
+  <div class="abs txt"><h1>Your projector's <b class="o">remote</b></h1></div>
+  <div class="device" data-shot="duo-side-Remote.png" data-w="2040" data-x="900" data-y="1040" data-r="0.03"></div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const v = q.get('v') || 'h1';
+const header = v[0] === 'h';
+document.body.className = header ? 'h' : 's';
+document.getElementById(v).style.display = 'block';
+// Each device: a screenshot from ../raw at data-w wide, in a thin outline like the framed screenshots.
+document.querySelectorAll('.device').forEach(d => {
+  const w = Number(d.dataset.w), bezel = Math.round(w * 0.022), r = Math.round(w * Number(d.dataset.r || 0.1));
+  d.style.width = w + 'px'; d.style.padding = bezel + 'px'; d.style.borderRadius = (r + bezel) + 'px';
+  d.style.left = d.dataset.x + 'px'; d.style.top = d.dataset.y + 'px';
+  if (d.dataset.rot) d.style.transform = `rotate(${d.dataset.rot}deg)`;
+  const img = document.createElement('img');
+  img.src = '../raw/' + d.dataset.shot; img.style.borderRadius = r + 'px';
+  d.appendChild(img);
+});
+if (q.get('safe')) {
+  const [x, y, w, h] = header ? [1097, 493, 1646, 661] : [836, 765, 2168, 1030];
+  Object.assign(document.getElementById('safe').style, { display: 'block', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+}
+</script>
+</body>
+</html>
