@@ -46,6 +46,9 @@ The features are proven on Android. What's new is everything underneath, so I ne
 - The Status tab while something is playing
 - If you have an iPad or an iPhone Duo: the larger layouts, upright and sideways
 
+IPHONE DUO OWNERS, I ESPECIALLY NEED YOU
+If you have an iPhone Duo, please join. There aren't many of them out there yet, and its shape is the most different from every other iPhone and iPad: a small outer screen, a large inner one, and layouts that change as you fold, unfold and turn it. I want to be sure there are no issues, so please try the remote folded, unfolded, upright and sideways, and tell me about anything that looks cramped, cut off or out of place.
+
 Bug reports, ideas and "this confused me" moments are all welcome. Reply here, email vmote.remote@gmail.com, tap Send feedback in VMote's Settings, or take a screenshot and share it through TestFlight. Please mention your projector model and which iPhone or iPad you have.
 
 ON ANDROID?
