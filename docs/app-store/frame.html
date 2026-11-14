@@ -7,7 +7,10 @@
      screen in a thin device outline. Rendered by frame.sh at the exact size Apple asks for.
      Query: shot (file in raw/), w, h (canvas), sw (screen width on the canvas), r (screen corner
      radius), top (space for the caption), l1, l2 (headline: white line, orange line), sub, and
-     optionally fs (headline size; by default it follows the canvas width). -->
+     optionally fs (headline size; by default it follows the canvas width) and duo, which gives
+     the screen the shape of a folded iPhone Duo (after apple.com/iphone-duo): duo=shape for square
+     corners on the left and round ones on the right; duo=hardware adds the hinge strip and the
+     camera above the clock. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap" rel="stylesheet">
@@ -20,6 +23,9 @@
   p { margin: 0.5em 0 0; color: #cfc4b8; font-weight: 400; letter-spacing: -0.01em; }
   .device { margin: 0 auto; box-sizing: content-box; background: #0b0a09; border: 2px solid #4a3526; box-shadow: 0 40px 120px rgba(0,0,0,.6); }
   .device img { display: block; width: 100%; }
+  .device { position: relative; }
+  .hinge { position: absolute; left: -16px; top: 14px; bottom: 14px; width: 9px; border-radius: 6px 2px 2px 6px; background: #17110d; border: 2px solid #4a3526; }
+  .cam { position: absolute; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #23262c, #000 60%); box-shadow: 0 0 0 2px #1c1a18; }
 </style>
 </head>
 <body>
@@ -44,6 +50,17 @@ const device = document.getElementById('device');
 device.style.width = sw + 'px'; device.style.padding = bezel + 'px'; device.style.borderRadius = (r + bezel) + 'px';
 const shot = document.getElementById('shot');
 shot.style.borderRadius = r + 'px'; shot.src = 'raw/' + q.get('shot');
+if (q.get('duo')) {
+  const left = Math.round(sw * 0.012);
+  device.style.borderRadius = `${left + bezel}px ${r + bezel}px ${r + bezel}px ${left + bezel}px`;
+  shot.style.borderRadius = `${left}px ${r}px ${r}px ${left}px`;
+  const add = (cls, css) => { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css); device.appendChild(e); };
+  if (q.get('duo') === 'hardware') {
+  add('hinge', {});
+  const cam = Math.round(sw * 0.075), sh = sw * 2034 / 1398;
+  add('cam', { width: cam + 'px', height: cam + 'px', left: Math.round(bezel + sw * 0.88 - cam / 2) + 'px', top: Math.round(bezel + sh * 0.072 - cam / 2) + 'px' });
+  }
+}
 </script>
 </body>
 </html>

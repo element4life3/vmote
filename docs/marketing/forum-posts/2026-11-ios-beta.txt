@@ -1,0 +1,56 @@
+You asked, so I delivered: VMote is coming to iPhone and iPad (beta testers wanted)
+
+[IMAGE: ios-beta/vmote-ios-beta-banner.png]
+
+My launch post ended with "Android phones and tablets only, sorry iPhone owners", and plenty of you asked when that would change. It changes now. VMote, the free, unofficial remote for Valerion projectors, runs on iPhone and iPad, and the beta is open.
+
+HOW TO JOIN
+1. Install Apple's free TestFlight app from the App Store.
+2. Open this link on your iPhone or iPad and tap Accept, then Install: [TESTFLIGHT LINK]
+3. Open VMote. When it asks to find devices on your local network, tap Allow. It needs that to find and control your projector.
+
+You'll need an iPhone or iPad on iOS or iPadOS 18.5 or newer, AWOL Link turned on (All Settings > Inputs > External Inputs > AWOL Link), and the projector on the same Wi-Fi network as your device.
+
+WHAT'S IN IT
+It's the same VMote the Android testers know:
+- Power on from standby, inputs, D-pad, volume and mute, with big, easy-to-hit keys
+- Picture modes for what's playing (SDR, HDR, HDR10+ or Dolby Vision), aspect ratio, color temperature, laser brightness, gamma, black level and motion
+- Scenes: one tap sets several picture settings at once
+- Zoom, focus and lens shift (lens shift on the Max)
+- Status tab with signal, HDR format, audio format, laser level, fans and temperatures
+- Six color themes
+
+MADE FOR THE BIG SCREENS TOO
+- On iPad, the remote, picture and advanced controls share one screen, so there's no switching tabs to change a picture mode.
+- On iPhone Duo, you get a compact remote on the outer screen. Unfold it and the remote sits on one side with picture mode, black level and scenes on the other. It works whichever way you hold it.
+
+TWO DIFFERENCES FROM ANDROID
+- Your device's volume buttons don't control the projector. iOS doesn't let apps use them that way.
+- The app icon doesn't change color with your theme.
+
+WHY SOME SETTINGS AREN'T THERE
+VMote talks to your projector through AWOL Link, the network control built into Valerion projectors. I've used every feature AWOL Link offers, on iPhone and iPad just as on Android, so if a setting isn't in VMote, it's because AWOL Link doesn't give apps access to it yet. I've sent AWOL requests for more (iris, DLP Turbo, game settings and white balance among them), and I'll add new settings to both versions as they become available.
+
+THANK YOU, ANDROID TESTERS
+VMote is what it is because of the people in this thread. Holding a key to repeat it, volume presets, picture modes named the way your projector names them, and a long list of fixes all came from your reports. The iPhone and iPad version starts with every one of those lessons already built in. Thank you, again.
+
+A SPECIAL THANK YOU TO DARRELLH44
+I didn't own an iPhone. darrellh44 donated his iPhone 13 so I could build and test VMote on real Apple hardware. Finding the projector on Wi-Fi, waking it from standby and scanning the MAC address with the camera can't be tested properly without a real device, so this version would not exist without him. Thank you, darrellh44.
+
+WHAT I NEED FROM IOS TESTERS
+The features are proven on Android. What's new is everything underneath, so I need to know it works properly on your iPhone or iPad. Please try:
+- Finding your projector on Wi-Fi
+- Power on from standby (it needs the projector's MAC address, which you can type or scan with the camera) and hold to power off
+- The remote keys, inputs, volume and mute
+- Picture modes, Advanced settings and scenes
+- The Status tab while something is playing
+- If you have an iPad or an iPhone Duo: the larger layouts, upright and sideways
+
+Bug reports, ideas and "this confused me" moments are all welcome. Reply here, email vmote.remote@gmail.com, tap Send feedback in VMote's Settings, or take a screenshot and share it through TestFlight. Please mention your projector model and which iPhone or iPad you have.
+
+ON ANDROID?
+Nothing changes. VMote is on Google Play, free, and updates keep coming: [GOOGLE PLAY LINK]
+
+Free, with no ads and no account, same as always.
+
+VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.
