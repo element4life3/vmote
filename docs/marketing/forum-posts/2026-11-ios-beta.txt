@@ -52,7 +52,7 @@ If you have an iPhone Duo, please join. There aren't many of them out there yet,
 Bug reports, ideas and "this confused me" moments are all welcome. Reply here, email vmote.remote@gmail.com, tap Send feedback in VMote's Settings, or take a screenshot and share it through TestFlight. Please mention your projector model and which iPhone or iPad you have.
 
 ON ANDROID?
-Nothing changes. VMote is on Google Play, free, and updates keep coming: [GOOGLE PLAY LINK]
+Nothing changes. VMote is on Google Play, free, and updates keep coming: https://play.google.com/store/apps/details?id=com.mkonieczki.vmote
 
 Free, with no ads and no account, same as always.
 
