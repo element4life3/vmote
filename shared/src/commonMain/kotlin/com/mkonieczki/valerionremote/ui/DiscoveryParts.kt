@@ -326,7 +326,7 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
         modifier = Modifier.sheetClearOfSides()
     ) {
         // Scrolls when the keyboard leaves too little height for it all (the closed iPhone Duo).
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+        Column(modifier = Modifier.releasesKeyboard().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             Text(
                 "Know the IP address?",
                 style = MaterialTheme.typography.titleLarge,

@@ -9,6 +9,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -466,6 +473,7 @@ fun SetupSheet(
         Box {
             Column(
                 modifier = Modifier
+                    .releasesKeyboard()
                     // A full-height view lays itself out (and scrolls itself, where it needs to).
                     // Any other sheet scrolls when the keyboard leaves it too little height: the
                     // closed iPhone Duo had its keys hidden behind the keyboard (2026-10-29).
@@ -477,6 +485,25 @@ fun SetupSheet(
             if (showsMessages && hosts != null) SnackbarHost(hostState = hosts.sheet, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/**
+ * For a sheet with a text box: tapping an empty part of the sheet, or scrolling it by hand, lets go
+ * of the box, which closes the keyboard. iPhone has no Back to do that, and the keyboard covered
+ * the scene editor's choices.
+ */
+@Composable
+fun Modifier.releasesKeyboard(): Modifier {
+    val focus = LocalFocusManager.current
+    val onScroll = remember(focus) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) focus.clearFocus()
+                return Offset.Zero
+            }
+        }
+    }
+    return nestedScroll(onScroll).pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
 }
 
 // Where a bottom sheet sits across a window [width] wide, as (left edge, width): centered at up to

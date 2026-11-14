@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -88,7 +89,9 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     var open by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    val focus = LocalFocusManager.current
+    // The sheet's own focus manager, set inside it: the sheet is a layer of its own, and clearing
+    // focus on the screen behind it did nothing (the keyboard's Done key didn't close it on iPhone).
+    val focus = remember { MutableRef<FocusManager?>(null) }
 
     fun switchTo(scene: Scene?) {
         original = scene?.name; baseline = scene ?: Scene(""); draft = baseline; open = null; confirmDelete = false; problem = null
@@ -97,7 +100,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     // Leaving unsaved work by Back or another scene's key asks first; with nothing to lose it just
     // goes. The user lost a scene to an accidental swipe (2026-10-13), so swiping or tapping outside
     // no longer closes the editor at all.
-    fun leave(then: () -> Unit) { if (dirty) { discardThen = then; focus.clearFocus() } else then() }
+    fun leave(then: () -> Unit) { if (dirty) { discardThen = then; focus.value?.clearFocus() } else then() }
     fun tryClose() = leave(onDismiss)
     fun save() {
         val others = scenes.map { it.name }.filter { it != original }
@@ -106,6 +109,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
     }
 
     SetupSheet(onDismiss = ::tryClose, fillHeight = true, dismissOnBack = false, swipeToDismiss = false) {
+      focus.value = LocalFocusManager.current
       LocalPlatformUi.current.BackHandler(enabled = true) { if (discardThen != null) discardThen = null else tryClose() }
       // Nothing here sends a command, and scenes are made ahead of time: keys stay lit when the projector is off.
       CompositionLocalProvider(LocalKeysDimmed provides false) {
@@ -126,7 +130,7 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: (
                 description = "Scene name",
                 placeholder = "Name, like Sports",
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                onDone = { focus.clearFocus() },
+                onDone = { focus.value?.clearFocus() },
                 isError = problem != null && draft.name.isBlank(),
             )
             RecessedPanel(label = "Picture mode, by what's playing") {
