@@ -2,11 +2,11 @@ You asked, so I delivered: VMote is coming to iPhone and iPad (beta testers want
 
 [IMAGE: ios-beta/vmote-ios-beta-banner.png]
 
-My launch post ended with "Android phones and tablets only, sorry iPhone owners", and plenty of you asked when that would change. It changes now. VMote, the free, unofficial remote for Valerion projectors, runs on iPhone and iPad, and the beta is open.
+When I launched VMote, it was Android only, and a lot of you asked for an iPhone version. It's ready to test. VMote, the free, unofficial remote for Valerion projectors, now runs on iPhone and iPad, and the beta is open to anyone who wants to try it.
 
 HOW TO JOIN
 1. Install Apple's free TestFlight app from the App Store.
-2. Open this link on your iPhone or iPad and tap Accept, then Install: [TESTFLIGHT LINK]
+2. Open this link on your iPhone or iPad and tap Accept, then Install: https://testflight.apple.com/join/X61Szrmg
 3. Open VMote. When it asks to find devices on your local network, tap Allow. It needs that to find and control your projector.
 
 You'll need an iPhone or iPad on iOS or iPadOS 18.5 or newer, AWOL Link turned on (All Settings > Inputs > External Inputs > AWOL Link), and the projector on the same Wi-Fi network as your device.
@@ -53,6 +53,10 @@ Bug reports, ideas and "this confused me" moments are all welcome. Reply here, e
 
 ON ANDROID?
 Nothing changes. VMote is on Google Play, free, and updates keep coming: https://play.google.com/store/apps/details?id=com.mkonieczki.vmote
+
+WANT TO SAY THANKS?
+VMote is free, and nothing is locked behind a tip. If it's made your movie nights a little easier and you'd like to buy me a coffee, you can do that here: https://ko-fi.com/vmote
+It's completely optional. Testing the beta and telling me what you find helps just as much.
 
 Free, with no ads and no account, same as always.
 

@@ -13,6 +13,8 @@
   html, body { margin: 0; overflow: hidden; }
   body { position: relative; width: 1600px; height: 600px; font-family: Inter, -apple-system, sans-serif; color: #f6efe7;
          background: radial-gradient(70% 110% at 22% 45%, #3a2414, #17110d 60%, #0d0b0a); }
+  /* A large, faint Apple logo behind the text (the system font's U+F8FF glyph, so macOS only). */
+  .apple { position: absolute; left: 76px; top: -22px; width: 560px; height: 600px; line-height: 600px; text-align: center; font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; font-size: 580px; color: rgba(246,239,231,.07); }
   .txt { position: absolute; left: 76px; top: 0; height: 600px; width: 560px; display: flex; flex-direction: column; justify-content: center; }
   .brand { display: flex; align-items: center; gap: 22px; }
   .brand img { width: 92px; border-radius: 22.5%; box-shadow: 0 0 60px rgba(240,138,62,.35); }
@@ -35,6 +37,7 @@
 </style>
 </head>
 <body>
+<div class="apple"></div>
 <div class="txt">
   <div class="brand"><img src="../../../../iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt=""><b><span class="o">V</span>Mote</b></div>
   <h1>Now on <span class="o">iPhone and iPad</span></h1>
