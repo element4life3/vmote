@@ -1,0 +1,5 @@
+• The Status tab fits better on shorter phones, so the bottom is no longer cut off
+• Typing no longer shifts the page behind a sheet, and the keyboard closes when you tap Done, tap away or scroll
+• If you remove the saved MAC address, VMote asks for it again after you connect
+• The Now playing line stays on one line
+• VMote now says "device" where it said "phone", since it runs on tablets too
