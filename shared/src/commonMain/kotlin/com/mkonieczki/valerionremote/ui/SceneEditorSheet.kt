@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -75,18 +76,29 @@ fun settingValueLabel(key: String, value: String?): String = when {
 
 fun modeValueLabel(value: String?): String = value?.let(::pictureModeLabel) ?: DONT_CHANGE
 
+/**
+ * Where the scene editor is: the scene being edited ([original] is its saved name, null for a new
+ * one), what the draft started as ([baseline], to tell unsaved changes apart from none) and the [draft].
+ */
+data class SceneEditorState(val original: String?, val baseline: Scene, val draft: Scene)
+
+/**
+ * The scene editor, opened by ConnectionViewModel.openSceneEditor and drawn by AppRoot. It starts
+ * from [saved] and reports every change back, so a rebuilt screen picks up where this one was.
+ */
 @Composable
-fun SceneEditorSheet(viewModel: ConnectionViewModel, start: Scene?, onDismiss: () -> Unit) {
+fun SceneEditorSheet(viewModel: ConnectionViewModel, saved: SceneEditorState, onDismiss: () -> Unit) {
     val scenes by viewModel.scenes.collectAsState()
     val lists by viewModel.learnedPictureLists.collectAsState()
-    var original by remember { mutableStateOf(start?.name) }
-    // What the draft started as, to tell unsaved changes apart from none.
-    var baseline by remember { mutableStateOf(start ?: Scene("")) }
-    var draft by remember { mutableStateOf(start ?: Scene("")) }
+    // Held here while typing (a text field wants its value back at once), and mirrored to the view model.
+    var original by remember { mutableStateOf(saved.original) }
+    var baseline by remember { mutableStateOf(saved.baseline) }
+    var draft by remember { mutableStateOf(saved.draft) }
+    SideEffect { viewModel.keepSceneEditor(SceneEditorState(original, baseline, draft)) }
     // Set while "Discard your changes?" shows: what to do if the user says Discard.
     var discardThen by remember { mutableStateOf<(() -> Unit)?>(null) }
     val dirty = draft != baseline
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     // The sheet's own focus manager, set inside it: the sheet is a layer of its own, and clearing

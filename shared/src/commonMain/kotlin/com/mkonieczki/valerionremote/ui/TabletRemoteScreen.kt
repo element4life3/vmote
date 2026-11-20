@@ -14,9 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -95,16 +92,14 @@ private fun SectionDivider(vertical: Boolean) {
     )
 }
 
-// Scenes, here rather than in the Picture section (user 2026-10-27), with its own editor sheet.
+// Scenes, here rather than in the Picture section (user 2026-10-27), opening the scene editor.
 // The split Remote (RemoteScreen) shows it too.
 @Composable
 internal fun TabletScenes(viewModel: ConnectionViewModel, wide: Boolean, keyHeight: Dp) {
     val scenesOn by viewModel.scenesEnabled.collectAsState()
     if (!scenesOn) return
-    var editing by remember { mutableStateOf<SceneEdit?>(null) }
-    editing?.let { edit -> SceneEditorSheet(viewModel, edit.scene, onDismiss = { editing = null }) }
     val fontSize = if (wide) 13.sp else optionKeyLabelSize(keyHeight.value).sp
-    ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = { editing = SceneEdit(it) })
+    ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = viewModel::openSceneEditor)
 }
 
 /**

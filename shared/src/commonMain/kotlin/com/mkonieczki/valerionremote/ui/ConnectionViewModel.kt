@@ -1095,6 +1095,27 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         viewModelScope.launch { connection.closeCurrentSession() }
     }
 
+    // The scene editor, when open. Its work lives here and not in the sheet, so it survives the
+    // screen being rebuilt (rotating, folding, resizing the window) and shows over whichever
+    // layout comes back: Google Play's adaptive quality check expects typed text to be kept.
+    private val _sceneEditor = MutableStateFlow<SceneEditorState?>(null)
+    val sceneEditor: StateFlow<SceneEditorState?> = _sceneEditor.asStateFlow()
+
+    /** Opens the editor on [scene], or on a new one. */
+    fun openSceneEditor(scene: Scene?) {
+        val start = scene ?: Scene("")
+        _sceneEditor.value = SceneEditorState(scene?.name, start, start)
+    }
+
+    /** The open editor reports where it is, each time that changes. */
+    fun keepSceneEditor(state: SceneEditorState) {
+        if (_sceneEditor.value != null) _sceneEditor.value = state
+    }
+
+    fun closeSceneEditor() {
+        _sceneEditor.value = null
+    }
+
     /** Adds [scene], or replaces the one called [original]. Already checked by sceneProblem. */
     fun saveScene(original: String?, scene: Scene) {
         val trimmed = scene.copy(name = scene.name.trim())

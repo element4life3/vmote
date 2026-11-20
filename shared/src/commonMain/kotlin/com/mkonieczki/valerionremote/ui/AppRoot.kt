@@ -102,4 +102,11 @@ fun AppRoot(viewModel: ConnectionViewModel) {
             onRemove = if (mac == MacPromptReason.SETTINGS && wakeMacAddress != null) viewModel::removeMacFromPrompt else null,
         )
     }
+    // The scene editor, over the tabs. Drawn here and not by the Scenes card that opened it: folding
+    // or turning the device swaps that card for another layout's, and the editor has to outlive it.
+    val sceneEditor by viewModel.sceneEditor.collectAsState()
+    val editing = sceneEditor
+    if (editing != null && code == null && mac == null && rootScreen(uiState) == RootScreen.Tabs) {
+        SceneEditorSheet(viewModel, editing, onDismiss = viewModel::closeSceneEditor)
+    }
 }

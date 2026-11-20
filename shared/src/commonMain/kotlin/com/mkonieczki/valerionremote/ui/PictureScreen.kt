@@ -20,15 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import com.mkonieczki.valerionremote.net.Scene
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkonieczki.valerionremote.net.ASPECT_RATIO_LOCKED_MESSAGE
@@ -118,9 +114,6 @@ fun pictureCompactFixedHeight(sceneCount: Int?): Float {
 fun pictureCompactKeyRows(sceneCount: Int?): Int =
     PictureCompactKeyRows + (sceneCount?.let(::pictureScenesKeyRows) ?: 0)
 
-/** What the editor sheet is open on: an existing scene, or null for a new one. */
-data class SceneEdit(val scene: Scene?)
-
 /**
  * The Picture tab, or with [pane] its section of Tablet mode's combined screen
  * (TabletRemoteScreen): there Scenes moves elsewhere on that screen, the keys keep one height,
@@ -136,10 +129,6 @@ fun PictureScreen(viewModel: ConnectionViewModel, pane: TabletPane? = null, belo
     val scenesOn by viewModel.scenesEnabled.collectAsState()
     val sceneList by viewModel.scenes.collectAsState()
     val sceneCount = if (scenesOn) sceneList.size else null
-    var editingScene by remember { mutableStateOf<SceneEdit?>(null) }
-    editingScene?.let { edit ->
-        SceneEditorSheet(viewModel, edit.scene, onDismiss = { editingScene = null })
-    }
 
     // See AdaptiveLayout.kt for the shared 600dp breakpoint and why BoxWithConstraints must
     // sit outside the scrollable Column.
@@ -178,7 +167,7 @@ fun PictureScreen(viewModel: ConnectionViewModel, pane: TabletPane? = null, belo
                 onLockedTap = { viewModel.showLockedSetting(ASPECT_RATIO_LOCKED_MESSAGE) },
             )
             if (scenesOn && pane == null) {
-                ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = { editingScene = SceneEdit(it) })
+                ScenesPanel(viewModel, wide, keyHeight, fontSize, onEdit = viewModel::openSceneEditor)
             }
             below()
         }
