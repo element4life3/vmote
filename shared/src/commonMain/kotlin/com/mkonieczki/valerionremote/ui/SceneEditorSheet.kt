@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -120,9 +122,11 @@ fun SceneEditorSheet(viewModel: ConnectionViewModel, saved: SceneEditorState, on
         if (problem == null) { viewModel.saveScene(original, draft); onDismiss() }
     }
 
-    SetupSheet(onDismiss = ::tryClose, fillHeight = true, dismissOnBack = false, swipeToDismiss = false) {
+    // Back, and Esc on a keyboard: out of the "discard?" question first, then out of the editor.
+    val back = { if (discardThen != null) discardThen = null else tryClose() }
+    SetupSheet(onDismiss = ::tryClose, fillHeight = true, dismissOnBack = false, swipeToDismiss = false, onEscape = back) {
       focus.value = LocalFocusManager.current
-      LocalPlatformUi.current.BackHandler(enabled = true) { if (discardThen != null) discardThen = null else tryClose() }
+      LocalPlatformUi.current.BackHandler(enabled = true, onBack = back)
       // Nothing here sends a command, and scenes are made ahead of time: keys stay lit when the projector is off.
       CompositionLocalProvider(LocalKeysDimmed provides false) {
         Column(
@@ -276,7 +280,7 @@ private fun EditorRow(
     LaunchedEffect(isOpen) { if (isOpen) bringIntoView.bringIntoView() }
     Column(modifier = Modifier.bringIntoViewRequester(bringIntoView), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 2.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRing(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -322,7 +324,7 @@ private fun DiscoveryActions(
             else -> key("Search network", KeyTone.Power, onSearch) { SearchIcon(tint = it) }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        TextButton(onClick = onManualEntry) {
+        TextButton(onClick = onManualEntry, modifier = Modifier.focusRing(CircleShape)) {
             Text(
                 "Know the IP address?",
                 style = MaterialTheme.typography.titleSmall,

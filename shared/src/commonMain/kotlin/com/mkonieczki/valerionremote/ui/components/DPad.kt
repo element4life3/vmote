@@ -91,6 +91,7 @@ private fun DPadArrow(icon: ImageVector, description: String, onClick: () -> Uni
         modifier = modifier
             .clip(CircleShape)
             .background(if (press.pressed) colors.accent.copy(alpha = 0.12f) else Color.Transparent)
+            .focusRing(CircleShape)
             .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {

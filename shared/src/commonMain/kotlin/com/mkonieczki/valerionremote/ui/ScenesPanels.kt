@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,6 +96,7 @@ private fun AddKey(label: String, modifier: Modifier, fontSize: TextUnit, onClic
                     style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
                 )
             }
+            .focusRing(RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -138,6 +141,7 @@ fun ScenesSettingsPanel(viewModel: ConnectionViewModel, modifier: Modifier = Mod
                     checked = enabled,
                     onCheckedChange = viewModel::setScenesEnabled,
                     colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
+                    modifier = Modifier.focusRing(CircleShape),
                 )
             }
             Text(scenesNote(tab), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

@@ -1,5 +1,6 @@
 package com.mkonieczki.valerionremote.ui
 
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -126,7 +127,7 @@ fun ProjectorCore(
             .clip(CircleShape)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClickLabel = "Search network", role = Role.Button, onClick = onClick)
+                    Modifier.focusRing(CircleShape).clickable(onClickLabel = "Search network", role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 }
@@ -326,7 +327,7 @@ fun ManualIpSheet(onDismiss: () -> Unit, onConnect: (String) -> Unit) {
         modifier = Modifier.sheetClearOfSides()
     ) {
         // Scrolls when the keyboard leaves too little height for it all (the closed iPhone Duo).
-        Column(modifier = Modifier.releasesKeyboard().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+        Column(modifier = Modifier.onEscapeKey(onDismiss).releasesKeyboard().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             Text(
                 "Know the IP address?",
                 style = MaterialTheme.typography.titleLarge,

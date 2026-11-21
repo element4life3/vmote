@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -78,6 +79,7 @@ import com.mkonieczki.valerionremote.ui.components.LocalKeysDimmed
 import com.mkonieczki.valerionremote.ui.components.LocalSwipeLock
 import com.mkonieczki.valerionremote.ui.components.ProjectorOffBanner
 import com.mkonieczki.valerionremote.ui.components.SwipeLock
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import kotlinx.coroutines.launch
 
 /**
@@ -209,6 +211,7 @@ fun MainTabsScaffold(
                     onClick = { goTo(tab) },
                     icon = { TabIcon(tab, tint) },
                     label = { Text(tab.label) },
+                    modifier = Modifier.focusRing(TabFocusShape),
                 )
             }
         }
@@ -366,6 +369,7 @@ private fun RightRail(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab
                 onClick = { onSelect(tab) },
                 icon = { TabIcon(tab, if (selected) selectedTint else unselectedTint) },
                 label = { Text(tab.label) },
+                modifier = Modifier.focusRing(TabFocusShape),
             )
         }
         Spacer(Modifier.weight(1f))
@@ -376,6 +380,9 @@ private fun RightRail(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (AppTab
 private class SideColumn(val onRight: Boolean, val width: Dp)
 
 // Wider than any rounded corner or landscape notch inset, which come in pairs anyway.
+// The keyboard focus ring around a tab in a bar or rail.
+private val TabFocusShape = RoundedCornerShape(16.dp)
+
 private val SideColumnMinWidth = 56.dp
 
 /**
@@ -449,6 +456,7 @@ private fun SideTabColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(SideTabSize)
+                        .focusRing(CircleShape)
                         .selectable(
                             selected = selected,
                             interactionSource = null,
@@ -498,6 +506,7 @@ private fun TabletBottomBar(tabs: List<AppTab>, selectedTab: AppTab, onSelect: (
                     onClick = { onSelect(tab) },
                     icon = { TabIcon(tab, if (selected) selectedTint else unselectedTint) },
                     label = { Text(tab.label) },
+                    modifier = Modifier.focusRing(TabFocusShape),
                 )
             }
         }

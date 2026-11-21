@@ -1,5 +1,11 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -137,6 +143,7 @@ fun MacAddressSheet(
         onDismiss = onDismiss,
         fillHeight = mode !is MacSheetMode.Form,
         dismissOnBack = mode is MacSheetMode.Form,
+        onEscape = { if (mode is MacSheetMode.Form) onDismiss() else backToForm() },
     ) {
         // Inside the sheet: it has its own window, so a handler outside never sees back. Back
         // leaves a scan view for the form rather than closing the whole sheet.
@@ -174,7 +181,7 @@ fun MacAddressSheet(
                     onConfirm = save,
                 )
                 if (onRemove != null) {
-                    TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally).focusRing(CircleShape)) {
                         Text("Remove MAC address", color = MaterialTheme.colorScheme.secondary)
                     }
                 }
@@ -408,7 +415,7 @@ fun SecurityCodeSheet(
             ),
             onDone = submit,
             trailing = {
-                IconButton(onClick = { shown = !shown }) {
+                IconButton(onClick = { shown = !shown }, modifier = Modifier.focusRing(CircleShape)) {
                     Icon(
                         if (shown) KeyIcons.EyeOff else KeyIcons.Eye,
                         contentDescription = if (shown) "Hide code" else "Show code",
@@ -427,7 +434,7 @@ fun SecurityCodeSheet(
             onConfirm = submit,
         )
         if (onRemove != null) {
-            TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally).focusRing(CircleShape)) {
                 Text("Remove security code", color = MaterialTheme.colorScheme.secondary)
             }
         }
@@ -448,6 +455,8 @@ fun SetupSheet(
     // False for a sheet holding unsaved work (the scene editor): no swipe-down (it scrolls
     // instead) and no tap-outside close; only its own keys and Back (via [dismissOnBack]) leave it.
     swipeToDismiss: Boolean = true,
+    // What Esc on a keyboard does: close the sheet, unless the sheet does something else on Back.
+    onEscape: () -> Unit = onDismiss,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val hosts = LocalMessageHosts.current
@@ -470,7 +479,7 @@ fun SetupSheet(
     ) {
         // The message floats over the bottom of the content rather than adding to it, so the keys
         // never move under a finger when one appears.
-        Box {
+        Box(Modifier.onEscapeKey(onEscape)) {
             Column(
                 modifier = Modifier
                     .releasesKeyboard()
@@ -485,6 +494,16 @@ fun SetupSheet(
             if (showsMessages && hosts != null) SnackbarHost(hostState = hosts.sheet, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/**
+ * Esc on a keyboard does [onEscape]. Android doesn't turn Esc into Back for an app, so without this
+ * a sheet opened from the keyboard could only be left by tabbing to its Done or Cancel key.
+ */
+fun Modifier.onEscapeKey(onEscape: () -> Unit): Modifier = onKeyEvent {
+    if (it.key != Key.Escape) return@onKeyEvent false
+    if (it.type == KeyEventType.KeyUp) onEscape()
+    true
 }
 
 /**

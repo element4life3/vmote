@@ -88,7 +88,7 @@ fun PanelLabel(text: String, modifier: Modifier = Modifier, tag: String? = null,
                 tag,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.accent,
-                modifier = if (onTagClick != null) Modifier.clickable(role = Role.Button, onClick = onTagClick).padding(horizontal = 6.dp) else Modifier,
+                modifier = if (onTagClick != null) Modifier.focusRing(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = onTagClick).padding(horizontal = 6.dp) else Modifier,
             )
         }
     }
@@ -250,7 +250,7 @@ fun DisplayRows(items: List<DisplayItem>, modifier: Modifier = Modifier, rowPadd
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
-                        if (item.onLongPress == null) Modifier else Modifier.combinedClickable(
+                        if (item.onLongPress == null) Modifier else Modifier.focusRing(RoundedCornerShape(6.dp)).combinedClickable(
                             interactionSource = null,
                             indication = null,
                             onClick = {},

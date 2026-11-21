@@ -226,6 +226,7 @@ private fun ThemeTile(
         modifier = modifier
             .clip(shape)
             .background(p.background)
+            .focusRing(shape)
             .border(if (selected) 2.dp else 1.dp, if (selected) current.accent else p.outlineVariant, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             // More room above than below: the power key sits high in the art and must stay clear of the border.

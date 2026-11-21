@@ -147,6 +147,7 @@ private fun RockerHalf(icon: ImageVector, description: String, onClick: () -> Un
         modifier = modifier
             .fillMaxWidth()
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
+            .focusRing(RoundedCornerShape(percent = 50))
             .then(if (onRelease != null) Modifier.holdToRepeat(press, onClick, onRelease) else Modifier.keyClickable(press, haptics, onClick = onClick)),
         contentAlignment = Alignment.Center,
     ) {
@@ -193,6 +194,7 @@ fun TogglePill(
             .shadow(6.dp, shape)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(colors.keyTop, colors.keyBottom)))
+            .focusRing(shape)
             .border(if (on) 1.5.dp else 1.dp, edge, shape)
             .background(if (press.pressed) Color.Black.copy(alpha = 0.35f) else Color.Transparent)
             .semantics {

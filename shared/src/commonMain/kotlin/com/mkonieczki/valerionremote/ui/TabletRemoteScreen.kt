@@ -1,5 +1,8 @@
 package com.mkonieczki.valerionremote.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import com.mkonieczki.valerionremote.ui.components.focusRing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -118,6 +121,7 @@ fun TabletModePanel(viewModel: ConnectionViewModel, modifier: Modifier = Modifie
                     checked = enabled,
                     onCheckedChange = viewModel::setTabletMode,
                     colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
+                    modifier = Modifier.focusRing(CircleShape),
                 )
             }
             Text(

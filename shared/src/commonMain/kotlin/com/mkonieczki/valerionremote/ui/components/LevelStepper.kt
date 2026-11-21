@@ -77,7 +77,7 @@ fun LevelStepper(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .then(if (onPick != null) Modifier.clickable(role = Role.Button) { onPick(index + 1) } else Modifier),
+                        .then(if (onPick != null) Modifier.focusRing(RoundedCornerShape(4.dp)).clickable(role = Role.Button) { onPick(index + 1) } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(

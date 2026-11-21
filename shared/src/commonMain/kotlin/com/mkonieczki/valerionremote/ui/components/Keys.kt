@@ -24,6 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.composed
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -85,6 +89,18 @@ fun rememberKeyPress(): KeyPress {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     return KeyPress(interaction, pressed)
+}
+
+/**
+ * A ring around a control while a keyboard has the focus on it (Tab or the arrow keys moved there),
+ * so someone using a keyboard can see what Enter will press. A finger or a stylus never gives a
+ * control the focus, so the ring never shows for touch. It goes before the clickable in the chain,
+ * and before the control's own border so it draws over it, or on a Material control's own modifier
+ * (their own focus tint is too faint to see on these themes).
+ */
+fun Modifier.focusRing(shape: Shape): Modifier = composed {
+    var focused by remember { mutableStateOf(false) }
+    onFocusChanged { focused = it.hasFocus }.then(if (focused) Modifier.border(2.dp, VMote.colors.onBackground, shape) else Modifier)
 }
 
 /** A clickable that ticks the haptics on click; the interaction/haptic/clickable wiring shared by every key-like surface. */
@@ -224,6 +240,7 @@ fun RubberKey(
             .shadow(elevation = if (pressed) 1.dp else 6.dp, shape = shape, ambientColor = glow, spotColor = glow)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(top, bottom)))
+            .focusRing(shape)
             .border(edge, shape)
             .drawWithContent {
                 drawContent()
