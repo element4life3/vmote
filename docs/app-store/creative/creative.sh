@@ -12,9 +12,9 @@ shoot() {
     --window-size="3840,$2" --virtual-time-budget=8000 --allow-file-access-from-files --user-data-dir="$PROFILE" \
     --screenshot="$PWD/drafts/$1${3:+-safe}.png" "file://$PWD/creative.html?v=$1${3:+&safe=1}" >/dev/null 2>&1
 }
-for v in h1 h2 h3; do shoot $v 1646; shoot $v 1646 1; done
+for v in h1 h2 h3 h4 h5 h6 h7; do shoot $v 1646; shoot $v 1646 1; done
 for v in s1 s2 s3 s4; do shoot $v 2560; shoot $v 2560 1; done
 rm -rf "$PROFILE"
-# The two chosen for the App Store (user, 2026-11-14): h2 as the header, s4 as the search image.
-cp drafts/h2.png vmote-header.png
+# The two chosen for the App Store: h7 as the header (user, 2026-11-25; it replaced h2), s4 as the search image (2026-11-14).
+cp drafts/h7.png vmote-header.png
 cp drafts/s4.png vmote-search.png

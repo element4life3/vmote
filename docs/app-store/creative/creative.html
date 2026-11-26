@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>App Store creative assets</title>
 <!-- The App Store "Header" (3840 x 1646) and "Search results" (3840 x 2560) creative assets, in the
-     style of the framed screenshots. Rendered by creative.sh. Query: v (h1, h2, h3, s1, s2, s3, s4) and
+     style of the framed screenshots. Rendered by creative.sh. Query: v (h1 to h7, s1 to s4) and
      optionally safe=1, which outlines Apple's art safe area: everything that matters sits inside it,
      because the edges get cropped. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,16 @@
   #h2 .txt { left: 1097px; top: 493px; width: 1646px; height: 661px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
   #h2 h1 { font-size: 196px; }
   #h2 p { font-size: 68px; margin-top: 44px; }
+
+  /* h4-h6: larger phones at full brightness that run off the edges. The phrase stays inside the safe area. */
+  #h4 .txt, #h5 .txt { left: 1097px; top: 493px; width: 1646px; height: 661px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  #h4 h1 { font-size: 168px; }
+  #h5 h1 { font-size: 172px; }
+  #h6 .txt { left: 1130px; top: 493px; width: 1200px; height: 661px; display: flex; flex-direction: column; justify-content: center; }
+  #h6 h1 { font-size: 172px; }
+  #h7 .txt { left: 1110px; top: 493px; width: 1260px; height: 661px; display: flex; flex-direction: column; justify-content: center; }
+  #h7 h1 { font-size: 146px; white-space: nowrap; }
+  #h4 p, #h5 p, #h6 p, #h7 p { font-size: 64px; margin-top: 40px; }
 
   /* h3: the icon alone. The page shows the name right under the header. */
   #h3 .glow { left: 920px; top: -177px; width: 2000px; height: 2000px; background: radial-gradient(closest-side, rgba(240,138,62,.34), rgba(240,138,62,.1) 45%, transparent); }
@@ -78,6 +88,30 @@
 <div class="v" id="h3">
   <div class="abs glow"></div>
   <img class="abs icon" src="../../../iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="">
+</div>
+
+<div class="v" id="h4">
+  <div class="device" data-shot="iphone-Remote-noLevel.png" data-w="900" data-x="110" data-y="210"></div>
+  <div class="device" data-shot="iphone-Picture.png" data-w="900" data-x="2784" data-y="210"></div>
+  <div class="abs txt"><h1>Your projector,<span>at your fingertips</span></h1><p>A remote for Valerion projectors</p></div>
+</div>
+
+<div class="v" id="h5">
+  <div class="device" data-shot="iphone-Remote-noLevel.png" data-w="1120" data-x="-150" data-y="-190" data-rot="-8"></div>
+  <div class="device" data-shot="iphone-LensStatus.png" data-w="1120" data-x="2815" data-y="-40" data-rot="8"></div>
+  <div class="abs txt"><h1>Movie night,<span>one tap away</span></h1><p>A remote for Valerion projectors</p></div>
+</div>
+
+<div class="v" id="h6">
+  <div class="device" data-shot="iphone-Picture.png" data-w="900" data-x="70" data-y="420" data-rot="-6"></div>
+  <div class="device" data-shot="iphone-Remote-noLevel.png" data-w="1040" data-x="2420" data-y="150" data-rot="6"></div>
+  <div class="abs txt"><h1>Big keys.<span>Full control.</span></h1><p>A remote for Valerion projectors</p></div>
+</div>
+
+<div class="v" id="h7">
+  <div class="device" data-shot="iphone-Picture.png" data-w="900" data-x="70" data-y="420" data-rot="-6"></div>
+  <div class="device" data-shot="iphone-Remote-noLevel.png" data-w="1040" data-x="2420" data-y="150" data-rot="6"></div>
+  <div class="abs txt"><h1>Your projector,<span>at your fingertips</span></h1><p>A remote for Valerion projectors</p></div>
 </div>
 
 <div class="v" id="s1">
