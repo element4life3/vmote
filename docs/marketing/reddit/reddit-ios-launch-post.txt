@@ -1,0 +1,34 @@
+TITLE
+I made a free remote app for Valerion projectors, and it's now on iPhone and iPad (Android too)
+
+BODY (Reddit Markdown; attach the image from facebook/vmote-ios-launch.png)
+I own a VisionMaster Max and wanted a better way to control it from my phone, so I built VMote. It launched on Android last month, a lot of people asked for an iPhone version, and that version is now on the App Store.
+
+It's free, with no ads and no account. I'm the developer, and it's a hobby project.
+
+**What it does**
+
+* Power on from standby, inputs, D-pad, volume and mute, with big keys
+* Picture modes for what's playing (SDR, HDR, HDR10+ or Dolby Vision), switched in one tap
+* Aspect ratio, laser brightness, color temperature, gamma, black level and motion without digging through menus
+* Scenes: one tap sets several picture settings at once
+* Zoom and focus, plus lens shift on the Max
+* Status tab: signal, HDR format, audio format, laser level, fans and temperatures
+* Layouts for iPad, iPhone Duo, Android tablets and foldables
+
+**How it works**
+
+VMote talks to the projector over your home Wi-Fi through AWOL Link, the network control built into Valerion projectors. Turn it on under All Settings > Inputs > External Inputs > AWOL Link.
+
+**Why some settings aren't there**
+
+I've used every feature AWOL Link offers, so if a setting isn't in VMote, it's because AWOL Link doesn't give apps access to it yet. I've asked AWOL for more (iris, DLP Turbo, game settings and white balance among them), and I'll add new settings as they become available.
+
+**Links**
+
+* iPhone and iPad (iOS or iPadOS 18.5 or newer): https://apps.apple.com/app/vmote-projector-remote/id6834610486
+* Android: https://play.google.com/store/apps/details?id=com.mkonieczki.vmote
+
+VMote is an independent app. It is not made, endorsed or supported by Valerion or AWOL Vision.
+
+Bug reports and ideas are welcome here, or through Send feedback in the app's Settings. Please mention your projector model and phone.
