@@ -1,0 +1,3 @@
+• The scene editor stays open and keeps your changes when you rotate, fold or unfold your device, or use split screen
+• With a keyboard attached, every control shows a clear outline when it's selected
+• The Esc key closes sheets
