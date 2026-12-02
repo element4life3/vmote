@@ -335,7 +335,7 @@ private fun ConnectionCard(
         )
         if (!hasReplied) {
             Text(
-                "No reply from the projector yet — check the IP and that it's on the same Wi-Fi.",
+                "No reply from the projector yet — check the IP, that it's on the same Wi-Fi, and that AWOL Link is on.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = PanelPadding + 1.dp), // Align with MAC address inside DisplayRows

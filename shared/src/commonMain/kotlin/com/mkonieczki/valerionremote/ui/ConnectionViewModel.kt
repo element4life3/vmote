@@ -78,6 +78,7 @@ import com.mkonieczki.valerionremote.net.recoveryFor
 import com.mkonieczki.valerionremote.net.withPictureModeName
 import com.mkonieczki.valerionremote.net.replyEffect
 import com.mkonieczki.valerionremote.net.ProjectorBusyException
+import com.mkonieczki.valerionremote.net.ProjectorRefusedException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeNeededException
 import com.mkonieczki.valerionremote.net.ProjectorSecurityCodeWrongException
 import com.mkonieczki.valerionremote.net.sanitizeSecurityCode
@@ -300,6 +301,13 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // greeted); cleared by the next send that gets through, nothing answers, or a code problem
     // ends. Like a code problem it means the projector is there, so no address search.
     private val _busy = MutableStateFlow(false)
+
+    // Set when the latest send found nothing answering because the address refused the connection
+    // (ProjectorRefusedException): awake there, but not listening on the AWOL Link port — AWOL Link
+    // off, or another device on a stale address. Only changes the banner's wording (bannerContent):
+    // availability, searching and Power behave exactly as for any send nothing answered.
+    private val _awolLinkRefused = MutableStateFlow(false)
+    val awolLinkRefused: StateFlow<Boolean> = _awolLinkRefused.asStateFlow()
 
     // The security code sheet, when open.
     private val _codePrompt = MutableStateFlow<CodePrompt?>(null)
@@ -702,6 +710,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         _wake.value = null
         _codeProblem.value = null
         _busy.value = false
+        _awolLinkRefused.value = false
         closeCodePrompt()
         // A Power-reason MAC sheet is about the previous connection; nor may it show over discovery.
         _macPrompt.value = null
@@ -795,8 +804,10 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
     // What a send says about the security code: the problem and the sheet follow
     // codeProblemAfterSend / codePromptAfterSend. [generation] is pollGeneration when the send
     // started: one from a connection since replaced says nothing about this one.
-    private fun noteSendOutcome(generation: Int, outcome: SendOutcome) {
+    // [refused]: nothing answered because the address refused the connection (see _awolLinkRefused).
+    private fun noteSendOutcome(generation: Int, outcome: SendOutcome, refused: Boolean = false) {
         if (generation != pollGeneration) return
+        _awolLinkRefused.value = refused && outcome == SendOutcome.NOTHING_ANSWERED
         val previous = _codeProblem.value
         val prompt = _codePrompt.value
         val nextPrompt = codePromptAfterSend(prompt, previous, outcome)
@@ -983,6 +994,10 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             null
         } catch (e: ProjectorBusyException) {
             noteSendOutcome(generation, SendOutcome.BUSY)
+            null
+        } catch (e: ProjectorRefusedException) {
+            // Nothing answered, as below, but something there refused: the banner names AWOL Link.
+            noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED, refused = true)
             null
         } catch (e: IOException) {
             // Nothing answered: it isn't asking for a code now (standby, or gone back to sleep
@@ -1332,6 +1347,8 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         var generation = pollGeneration
         // The connection this wake belongs to: a disconnect/connect since, or a later press, ends it.
         val wakeGeneration = pollGeneration
+        // Whether the latest attempt was refused rather than unanswered, for the banner's wording.
+        var lastRefused = false
         val result = try {
             wakeRounds(
                 windowMs = POWER_ON_RETRY_WINDOW_MS,
@@ -1350,6 +1367,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
                         replyRouter.written(name, SentKind.SETTING)
                         noteSendOutcome(generation, SendOutcome.GOT_THROUGH)
                     } catch (e: IOException) {
+                        lastRefused = e is ProjectorRefusedException
                         replyRouter.unsent(name, SentKind.SETTING)
                         throw e
                     }
@@ -1396,7 +1414,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             }
             WakeRoundsResult.NoAnswer -> {
                 // Nothing answered in the whole window: no code state to keep.
-                noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED)
+                noteSendOutcome(generation, SendOutcome.NOTHING_ANSWERED, refused = lastRefused)
                 WakeStatus.NO_ANSWER
             }
         }

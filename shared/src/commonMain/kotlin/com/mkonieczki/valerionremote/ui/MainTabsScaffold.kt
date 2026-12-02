@@ -165,6 +165,7 @@ fun MainTabsScaffold(
     // Off while a hold-to-repeat key is held (see SwipeLock): a drifting finger mustn't swipe.
     val swipeLock = remember { SwipeLock() }
     val availability by viewModel.availability.collectAsState()
+    val awolLinkRefused by viewModel.awolLinkRefused.collectAsState()
     // What's new → Show me: to the Settings tab, where the box scrolls into view (SettingsScreen).
     val settingsSpot by viewModel.settingsSpot.collectAsState()
     LaunchedEffect(settingsSpot) {
@@ -233,7 +234,7 @@ fun MainTabsScaffold(
                     )
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        val content = bannerContent(availability)
+                        val content = bannerContent(availability, awolLinkRefused)
                         // AnimatedVisibility keeps composing its content while it plays the exit
                         // animation, by which point `availability`/`content` have already moved on (e.g.
                         // to Unknown/On) — so the fade/slide would animate out nothing. Remember the last
@@ -245,9 +246,13 @@ fun MainTabsScaffold(
                         // MainTabsScaffold already recomposes on every `availability` change via
                         // `collectAsState`, so nothing is lost by not going through the snapshot system).
                         val lastBannerState = remember { MutableRef<ProjectorAvailability?>(null) }
-                        if (content != null) lastBannerState.value = availability
+                        val lastBannerContent = remember { MutableRef<BannerContent?>(null) }
+                        if (content != null) {
+                            lastBannerState.value = availability
+                            lastBannerContent.value = content
+                        }
                         val displayState = lastBannerState.value
-                        val displayContent = displayState?.let(::bannerContent)
+                        val displayContent = lastBannerContent.value
                         // Slides/fades in and out (design.md: "Slides in/out (animated visibility)"), and
                         // expands/shrinks its height in step with the slide/fade (rather than snapping to
                         // the banner's full height on the very first frame) so the tabs below — which size

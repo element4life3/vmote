@@ -156,6 +156,25 @@ class WakeRoundsTest {
     }
 
     @Test
+    fun `a refused connection keeps searching - another device may hold the saved address`() = runTest {
+        // Unlike busy, refused doesn't say the projector is here: the projector refuses with AWOL
+        // Link off, but so does another device that took over its old address (2026-12-02).
+        val net = Network().apply {
+            onSend = { _, address -> if (address != NEW) throw ProjectorRefusedException() }
+            onSearch = { listOf(projector(NEW)) }
+        }
+        assertEquals(WakeRoundsResult.Sent, wake(net))
+        assertEquals(listOf(NEW), net.switches)
+    }
+
+    @Test
+    fun `refused all the way through is no answer`() = runTest {
+        val net = Network().apply { onSend = { _, _ -> throw ProjectorRefusedException() } }
+        assertEquals(WakeRoundsResult.NoAnswer, wake(net, windowMs = 10_000))
+        assertTrue(net.switches.isEmpty())
+    }
+
+    @Test
     fun `a wrong code at the new address ends the rounds too`() = runTest {
         val net = Network().apply {
             onSend = { _, address ->

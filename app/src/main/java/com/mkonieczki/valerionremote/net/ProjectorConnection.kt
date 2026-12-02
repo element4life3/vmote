@@ -1,5 +1,7 @@
 package com.mkonieczki.valerionremote.net
 
+import android.system.ErrnoException
+import android.system.OsConstants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +14,7 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -171,7 +174,14 @@ class ProjectorConnection(
 
         val socket = Socket()
         try {
-            socket.connect(address, CONNECT_TIMEOUT_MS)
+            try {
+                socket.connect(address, CONNECT_TIMEOUT_MS)
+            } catch (e: ConnectException) {
+                // Refused (RST): something is awake there but not listening on the AWOL Link port.
+                // Other ConnectExceptions (e.g. ENETUNREACH) stay plain failures.
+                if (isRefused(e)) throw ProjectorRefusedException()
+                throw e
+            }
             socket.soTimeout = GREETING_TIMEOUT_MS
             val input = BufferedInputStream(socket.getInputStream())
             val greeting = try {
@@ -267,3 +277,9 @@ class ProjectorConnection(
         }
     }
 }
+
+// Whether [e] is a refused connection (ECONNREFUSED), not some other connect failure. Android's
+// libcore puts the ErrnoException in the cause; the message names it too, as a fallback.
+private fun isRefused(e: ConnectException): Boolean =
+    (e.cause as? ErrnoException)?.errno == OsConstants.ECONNREFUSED ||
+        e.message?.contains("ECONNREFUSED") == true

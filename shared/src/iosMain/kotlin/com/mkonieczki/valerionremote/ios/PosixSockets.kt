@@ -2,6 +2,7 @@
 
 package com.mkonieczki.valerionremote.ios
 
+import com.mkonieczki.valerionremote.net.ProjectorRefusedException
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UnsafeNumber
@@ -19,6 +20,7 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.io.IOException
 import platform.posix.AF_INET
+import platform.posix.ECONNREFUSED
 import platform.posix.EINPROGRESS
 import platform.posix.EAGAIN
 import platform.posix.EWOULDBLOCK
@@ -198,13 +200,17 @@ class TcpSocket private constructor(private val fd: Int) {
                     fcntl(fd, F_SETFL, flags or O_NONBLOCK)
                     val result = connect(fd, addr.ptr.reinterpret(), sizeOf<sockaddr_in>().convert())
                     if (result != 0) {
-                        if (errno != EINPROGRESS) throw IOException("Can't connect to $ip (errno $errno)")
+                        val connectErrno = errno
+                        // Refused (RST): something is awake there but not listening on the AWOL Link port.
+                        if (connectErrno == ECONNREFUSED) throw ProjectorRefusedException()
+                        if (connectErrno != EINPROGRESS) throw IOException("Can't connect to $ip (errno $connectErrno)")
                         val p = alloc<pollfd>().apply { this.fd = fd; events = POLLOUT.convert() }
                         val ready = poll(p.ptr, 1u, timeoutMs)
                         if (ready <= 0) throw IOException("Connecting to $ip timed out")
                         val err = alloc<platform.posix.int32_tVar>()
                         val len = alloc<socklen_tVar>().apply { value = sizeOf<platform.posix.int32_tVar>().convert() }
                         getsockopt(fd, SOL_SOCKET, SO_ERROR, err.ptr, len.ptr)
+                        if (err.value == ECONNREFUSED) throw ProjectorRefusedException()
                         if (err.value != 0) throw IOException("Can't connect to $ip (error ${err.value})")
                     }
                     fcntl(fd, F_SETFL, flags)

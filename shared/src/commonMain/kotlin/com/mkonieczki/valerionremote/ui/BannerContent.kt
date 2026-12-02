@@ -15,20 +15,34 @@ data class BannerContent(
     val spinner: Boolean = false,
 )
 
-/** The banner for [availability]; null (no banner) for Unknown and On. */
-fun bannerContent(availability: ProjectorAvailability): BannerContent? = when (availability) {
+/**
+ * The banner for [availability]; null (no banner) for Unknown and On. [refused]: the latest send
+ * found the address awake but refusing the AWOL Link port (ProjectorRefusedException). On a
+ * Visionmaster Max that's AWOL Link turned off, while standby doesn't answer at all (tested
+ * 2026-12-02); but another device on a stale address refuses the same way, so the wording
+ * leaves room for the projector being off too.
+ */
+fun bannerContent(availability: ProjectorAvailability, refused: Boolean = false): BannerContent? = when (availability) {
     ProjectorAvailability.Unknown, ProjectorAvailability.On -> null
-    ProjectorAvailability.Off -> BannerContent("Projector is off", "or in standby")
+    ProjectorAvailability.Off ->
+        if (refused) BannerContent("Can't connect", "It's off, or AWOL Link is turned off")
+        else BannerContent("Projector is off", "or in standby")
     ProjectorAvailability.NoNetwork -> BannerContent("Can't reach the projector", "Check you're on the same Wi-Fi")
     ProjectorAvailability.Waking -> BannerContent("Waking the projector…", "This takes a few seconds", spinner = true)
-    // Power On searches for a projector that moved, so a wake that still gets no answer is
-    // almost always deep standby: after a long standby its network is off and only its own
-    // remote wakes it (observed 2026-09-28).
-    ProjectorAvailability.WakeFailed -> BannerContent(
-        "Couldn't wake projector",
-        "After a long standby, turn it on with its own remote",
-        warning = true,
-    )
+    // Nothing answering looks the same whether it's in deep standby (after a long standby its
+    // network is off and only its own remote wakes it, observed 2026-09-28) or on with AWOL Link
+    // not answering (a support report, 2026-12-02), so the text covers both. Refused points at
+    // AWOL Link first.
+    ProjectorAvailability.WakeFailed ->
+        if (refused) BannerContent(
+            "Projector didn't answer",
+            "Check AWOL Link is on, or wake it with its own remote",
+            warning = true,
+        ) else BannerContent(
+            "Projector didn't answer",
+            "If it's off, use its own remote. If it's on, check AWOL Link.",
+            warning = true,
+        )
     ProjectorAvailability.CodeNeeded ->
         BannerContent("Needs a security code", "Enter the code set in AWOL Link", warning = true)
     ProjectorAvailability.CodeWrong ->

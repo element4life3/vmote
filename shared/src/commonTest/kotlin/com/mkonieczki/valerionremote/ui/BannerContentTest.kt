@@ -39,16 +39,45 @@ class BannerContentTest {
     }
 
     @Test
-    fun `wake failed is the warning tone and says to use the projector's own remote`() {
-        val content = bannerContent(ProjectorAvailability.WakeFailed)
+    fun `wake failed is the warning tone and covers both off and AWOL Link`() {
+        // Nothing answering can be deep standby or AWOL Link not answering: it must not claim either.
         assertEquals(
             BannerContent(
-                "Couldn't wake projector",
-                "After a long standby, turn it on with its own remote",
+                "Projector didn't answer",
+                "If it's off, use its own remote. If it's on, check AWOL Link.",
                 warning = true,
             ),
-            content,
+            bannerContent(ProjectorAvailability.WakeFailed),
         )
+    }
+
+    @Test
+    fun `wake failed after a refusal points at AWOL Link first - still allowing it's off`() {
+        // A stale address taken by another device refuses too, while the projector sleeps.
+        assertEquals(
+            BannerContent(
+                "Projector didn't answer",
+                "Check AWOL Link is on, or wake it with its own remote",
+                warning = true,
+            ),
+            bannerContent(ProjectorAvailability.WakeFailed, refused = true),
+        )
+    }
+
+    @Test
+    fun `off after a refusal doesn't claim it's off`() {
+        assertEquals(
+            BannerContent("Can't connect", "It's off, or AWOL Link is turned off"),
+            bannerContent(ProjectorAvailability.Off, refused = true),
+        )
+    }
+
+    @Test
+    fun `refused changes only the Off and WakeFailed wording`() {
+        for (state in ProjectorAvailability.entries) {
+            if (state == ProjectorAvailability.Off || state == ProjectorAvailability.WakeFailed) continue
+            assertEquals(bannerContent(state), bannerContent(state, refused = true), "$state")
+        }
     }
 
     @Test
