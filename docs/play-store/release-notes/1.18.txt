@@ -1,0 +1,1 @@
+• Clearer messages when VMote can't reach your projector: they now tell you to check AWOL Link, or to turn the projector on with its own remote
