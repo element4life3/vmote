@@ -12,12 +12,12 @@ tested on a VisionMaster Max. Everything else comes from owners.
 | **Source** | Tested by the developer | Owner reports | Owner report | Owner report | No reports yet |
 | **Remote keys, inputs, volume** | Works | Works | Works | Works | Expected to work |
 | **Picture modes and settings** | Works | Works | Works | Works | Expected to work |
-| **Status readout** | Works | Works | Works | Not reported | Expected to work |
-| **Zoom and focus** | Works | Works | Works | Not reported | Expected to work |
+| **Status readout** | Works | Works | Not reported | Not reported | Expected to work |
+| **Zoom and focus** | Works | Not reported | Works | Not reported | Expected to work |
 | **Lens shift** | Works | Not on this model | Not on this model | Not on this model | Not on this model |
 | **Wake from standby** | Works, over Wi-Fi only | Works; see below | Works with the MAC address | Not reported | Not reported |
 | **Motion: Film** | Works | Refused by the projector | Not reported | Not reported | Not reported |
-| **Picture mode names** | Vivid, Theater (some units say Cinema) | Vivid, Theater | Not reported | Dynamic, Cinema | Not reported |
+| **Picture mode names** | Vivid, Theater (some units say Cinema) | Not reported | Not reported | Dynamic, Cinema | Not reported |
 
 "Expected to work" means the model uses the same AWOL Link commands, but no owner has confirmed
 it yet.
