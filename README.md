@@ -25,6 +25,7 @@ It's free, with no ads and no account. VMote talks only to the projector on your
 
 <p align="center">
   <img src="docs/readme/screens.png" alt="VMote's Remote, Picture, Scenes and Status screens" width="100%">
+  <br><a href="docs/screenshots.md">See every screen on phone, foldable and tablet</a>
 </p>
 
 ## Contents
@@ -69,6 +70,7 @@ give apps access to it yet.
 
 | | |
 |---|---|
+| [**Screenshots**](docs/screenshots.md) | Every screen on phone, foldable and tablet |
 | [**Fixing common problems**](docs/troubleshooting.md) | VMote can't connect, won't power on, or a setting is locked |
 | [**Which projectors work**](docs/protocol/compatibility.md) | What works on each VisionMaster model |
 | [**What's new**](CHANGELOG.md) | Every version, newest first |
