@@ -161,6 +161,13 @@ So don't assume by model. Try the power command, and fall back to Wake-on-LAN.
 - Reported on a Pro2 in ha-valerion: `%1POWR 0` is refused with `ERR2` shortly after power-on,
   and works when retried (that integration retries every 2 seconds for up to 30 seconds).
   `%1POWR 2` is always refused with `ERR2`.
+- Measured on the Max (three wakes by Wake-on-LAN): the refusal only happens in the first
+  couple of seconds, while `%1POWR ?` still answers `0`. In one wake, the projector answered at
+  1.6 seconds with `0`, refused `%1POWR 0` with `ERR2`, and then that connection went silent.
+  A new connection about 10 seconds later read `1` and accepted standby straight away. In
+  another wake it already read `1` at 1.7 seconds and accepted standby the first time. So on the
+  Max, once `%1POWR ?` reads `1`, standby works without a retry. It left the network about
+  15 seconds after standby.
 
 ## Picture modes
 
