@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Android-8.0%2B-3a2414?style=flat-square" alt="Android 8.0 or newer">
   <img src="https://img.shields.io/badge/iOS_and_iPadOS-18.5%2B-3a2414?style=flat-square" alt="iOS and iPadOS 18.5 or newer">
   <img src="https://img.shields.io/badge/Kotlin-Compose_Multiplatform-3a2414?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin and Compose Multiplatform">
-  <a href="https://gitlab.com/m.a.konieczki/VMote/-/pipelines"><img src="https://gitlab.com/m.a.konieczki/VMote/badges/main/pipeline.svg?style=flat-square&key_text=tests" alt="Test pipeline status"></a>
+  <a href="https://github.com/element4life3/vmote/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/element4life3/vmote/tests.yml?branch=main&label=tests&style=flat-square" alt="Test status"></a>
 </p>
 
 # VMote
@@ -31,6 +31,7 @@ It's free, with no ads and no account. VMote talks only to the projector on your
 
 - [What it does](#what-it-does)
 - [What you need](#what-you-need)
+- [Help and guides](#help-and-guides)
 - [How it's built](#how-its-built)
 - [Project layout](#project-layout)
 - [Building it](#building-it)
@@ -64,6 +65,16 @@ It's free, with no ads and no account. VMote talks only to the projector on your
 VMote can only change what AWOL Link offers. If a setting isn't in VMote, AWOL Link doesn't
 give apps access to it yet.
 
+## Help and guides
+
+| | |
+|---|---|
+| [**Fixing common problems**](docs/troubleshooting.md) | VMote can't connect, won't power on, or a setting is locked |
+| [**Which projectors work**](docs/protocol/compatibility.md) | What works on each VisionMaster model |
+| [**What's new**](CHANGELOG.md) | Every version, newest first |
+| [**AWOL Link field notes**](docs/protocol/field-notes.md) | For developers: how the projectors really behave, measured on real hardware |
+| [**Fake projector**](tools/fake-projector/) | For developers: test your own remote or integration without a projector |
+
 ## How it's built
 
 - **Kotlin and Compose Multiplatform.** The projector protocol, status decoding, scenes, the
@@ -78,7 +89,8 @@ give apps access to it yet.
 - **Layouts that fit the screen.** The Status tab measures itself and shares out the spare
   space so it fits without scrolling on phones of any height, cover screens included.
 - **Tested.** More than 550 unit tests cover the protocol, decoding, layout math and settings,
-  and run on both Android and iOS. A [GitLab pipeline](.gitlab-ci.yml) runs them on every push.
+  and run on both Android and iOS. [GitHub Actions](.github/workflows/tests.yml) runs them on
+  every push.
 
 ## Project layout
 
@@ -88,8 +100,9 @@ give apps access to it yet.
 | [`app/`](app/) | The Android app: sockets, storage, camera and permissions |
 | [`iosApp/`](iosApp/) | The iPhone and iPad app: the Xcode project that hosts the shared code |
 | [`tools/fake-projector/`](tools/fake-projector/) | Stand-in projectors for testing without the real one |
-| [`docs/protocol/`](docs/protocol/) | The AWOL Link command and reply tables |
-| [`docs/`](docs/) | Store listings, release notes, screenshots and design notes |
+| [`docs/protocol/`](docs/protocol/) | AWOL's command tables, plus field notes on how real projectors behave |
+| [`docs/superpowers/`](docs/superpowers/) | Design notes: the thinking behind each larger feature |
+| [`docs/`](docs/) | The help guide, store listings, release notes and screenshots |
 
 ## Building it
 
@@ -120,8 +133,11 @@ Android emulator or the iOS Simulator.
 
 ## Feedback and support
 
+- **Something not working?** Start with [Fixing common problems](docs/troubleshooting.md).
 - **Questions, bugs or ideas:** use Send feedback in the app's Settings, or email
   [vmote.remote@gmail.com](mailto:vmote.remote@gmail.com).
+- **On GitHub:** [report a bug, or tell me how VMote works on your model](https://github.com/element4life3/vmote/issues/new/choose).
+  Reports from Plus, Plus2, Pro and Pro2 owners are especially welcome.
 - **Say thanks:** VMote is free and always will be. If it's made your movie nights easier,
   there's a tip jar at [ko-fi.com/vmote](https://ko-fi.com/vmote).
 

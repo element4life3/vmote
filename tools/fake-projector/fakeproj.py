@@ -6,7 +6,7 @@ Q = {
  "POWR": "1", "INPT": "31", "AVMT": "30", "SINF": "3840*2160p@24Hz 4 2 0 1 2", "PICT": "HDR Theater",
  "PICL": "HDR Vivid,HDR Standard,HDR Sports,HDR Energy Saving,HDR Game,HDR Theater,FILMMAKER MODE,IMAX Mode",
  "FANS": "1830 1770 0 0 0 0 0", "TEMP": "29 44 0 0 0 0 0", "LEDS": "0", "INF2": "VisionMaster Max",
- "INF1": "Valerion", "INFO": "Obsidian Black", "NAME": "VisionMaster Max", "SVER": "V0000.01.00E.Q0718 23 OEM01.0.0.0",
+ "INF1": "AWOL VISION", "INFO": "Obsidian Black", "NAME": "VisionMaster Max", "SVER": "V0000.01.00E.Q0718 23 OEM01.0.0.0",
  "CLTP": "2", "LASL": "10", "ENBL": "2", "MOTN": "4", "GAMA": "1", "DYTM": "1", "ASPR": "3", "VOLM": "20", "ERST": "000000",
 }
 if "zero" in sys.argv[1:]: Q.update(VOLM="0", AVMT="21")

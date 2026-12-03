@@ -1,0 +1,57 @@
+name: Report a bug
+description: Something in VMote is broken or behaves wrongly
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. If VMote can't connect at all, please try the [help guide](https://github.com/element4life3/vmote/blob/main/docs/troubleshooting.md) first.
+
+        This page is public. Please don't include your MAC address, security code or anything else private.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you tapped, what you expected, and what VMote did. Include the exact message if one showed.
+    validations:
+      required: true
+  - type: dropdown
+    id: projector
+    attributes:
+      label: Projector model
+      options:
+        - VisionMaster Max
+        - VisionMaster Pro2
+        - VisionMaster Pro
+        - VisionMaster Plus2
+        - VisionMaster Plus
+        - Other or not sure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or tablet
+      description: The model and its system version.
+      placeholder: Galaxy Z Fold 6, Android 16
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VMote version
+      description: Shown in VMote under Settings, in the About box.
+      placeholder: "1.18"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Projector firmware
+      description: Shown in VMote's About box, or on the projector under All Settings → Help & Feedback → System Message → Software Version.
+  - type: textarea
+    id: playing
+    attributes:
+      label: What was playing?
+      description: For picture or status problems, the source and format help a lot (for example, a 4K Dolby Vision movie in a built-in app, or a game console on HDMI 2).

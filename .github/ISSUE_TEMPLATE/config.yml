@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: VMote can't connect, or something isn't working for you
+    url: https://github.com/element4life3/vmote/blob/main/docs/troubleshooting.md
+    about: Start with the help guide. It covers the common causes, like AWOL Link being off.
+  - name: A question, or help with your own setup
+    url: mailto:vmote.remote@gmail.com
+    about: Email is the quickest way to get help. Send feedback in the app's Settings fills in your projector's details.

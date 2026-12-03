@@ -5,7 +5,7 @@ Q = {
  "POWR": "1", "INPT": "31", "AVMT": "30", "SINF": "", "PICT": "",
  "PICL": "",
  "FANS": "1830 1770 0 0 0 0 0", "TEMP": "29 44 0 0 0 0 0", "LEDS": "0", "INF2": "VisionMaster Max",
- "INF1": "Valerion", "INFO": "Obsidian Black", "NAME": "VisionMaster Max", "SVER": "V0000.01.00E.Q0718 23 OEM01.0.0.0",
+ "INF1": "AWOL VISION", "INFO": "Obsidian Black", "NAME": "VisionMaster Max", "SVER": "V0000.01.00E.Q0718 23 OEM01.0.0.0",
  "CLTP": "2", "LASL": "10", "ENBL": "2", "MOTN": "4", "GAMA": "1", "DYTM": "0", "ASPR": "3", "VOLM": "20", "ERST": "000000",
 }
 def handle(c):

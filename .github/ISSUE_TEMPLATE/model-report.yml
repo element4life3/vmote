@@ -1,0 +1,60 @@
+name: Report how VMote works on your model
+description: Tell me what works and what doesn't on your projector, to fill in the compatibility table
+title: "Model report: "
+labels: ["model report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        VMote is tested on a VisionMaster Max. Reports from owners of other models fill in the [compatibility table](https://github.com/element4life3/vmote/blob/main/docs/protocol/compatibility.md). Short answers are fine, and you can skip anything you haven't tried.
+
+        This page is public. Please don't include your MAC address or security code.
+  - type: dropdown
+    id: projector
+    attributes:
+      label: Projector model
+      options:
+        - VisionMaster Max
+        - VisionMaster Pro2
+        - VisionMaster Pro
+        - VisionMaster Plus2
+        - VisionMaster Plus
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Projector firmware
+      description: Shown in VMote's About box, or on the projector under All Settings → Help & Feedback → System Message → Software Version.
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      description: Tick everything that works for you.
+      options:
+        - label: VMote finds the projector by itself
+        - label: Remote keys, inputs and volume
+        - label: Picture modes
+        - label: Laser brightness, black level, motion, gamma, color temperature
+        - label: Aspect ratio
+        - label: Zoom and focus
+        - label: Lens shift
+        - label: The Status tab shows what's playing
+        - label: Power on from standby, with the MAC address saved
+  - type: textarea
+    id: differs
+    attributes:
+      label: What doesn't work, or works differently?
+  - type: textarea
+    id: standby
+    attributes:
+      label: Standby and power-on
+      description: After you turn the projector off, can VMote turn it back on? Is the projector on Wi-Fi or an Ethernet cable?
+  - type: textarea
+    id: names
+    attributes:
+      label: Picture mode names
+      description: The names your projector's menu shows for standard video, for example Vivid or Dynamic, Theater or Cinema.
