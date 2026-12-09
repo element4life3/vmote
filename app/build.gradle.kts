@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.mkonieczki.vmote"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 20
         versionName = "1.18"
     }

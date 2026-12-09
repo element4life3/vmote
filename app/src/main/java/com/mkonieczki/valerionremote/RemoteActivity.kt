@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import com.mkonieczki.valerionremote.ui.AndroidPlatformUi
 import com.mkonieczki.valerionremote.ui.AppRoot
+import com.mkonieczki.valerionremote.ui.LocalNetworkGate
 import com.mkonieczki.valerionremote.ui.LocalPlatformUi
 import com.mkonieczki.valerionremote.ui.ConnectionViewModel
 import com.mkonieczki.valerionremote.net.AwolCommands
@@ -61,7 +62,7 @@ class RemoteActivity : ComponentActivity() {
                 ValerionRemoteTheme(current) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         CompositionLocalProvider(LocalPlatformUi provides platformUi) {
-                            AppRoot(connectionViewModel)
+                            LocalNetworkGate { AppRoot(connectionViewModel) }
                         }
                     }
                 }

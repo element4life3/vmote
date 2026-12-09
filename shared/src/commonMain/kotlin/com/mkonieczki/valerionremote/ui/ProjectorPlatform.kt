@@ -25,6 +25,12 @@ interface ProjectorPlatform {
     /** Whether the phone is on a local network (Wi-Fi or Ethernet); a missing permission may make it fail, which ConnectionViewModel reads as on a network. */
     val onLocalNetwork: Flow<Boolean>
 
+    /**
+     * Returns once the phone lets VMote onto the local network. Only Android 17 and up hold it back
+     * (the ACCESS_LOCAL_NETWORK permission, asked for by LocalNetworkGate); everywhere else that's at once.
+     */
+    suspend fun awaitLocalNetworkAccess() {}
+
     /** A clock in ms that keeps counting while the phone sleeps; only differences mean anything. */
     fun elapsedRealtimeMs(): Long
 

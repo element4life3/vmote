@@ -3,6 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To tell "no Wi-Fi" apart from "projector off" (LocalNetworkMonitor). -->
+    <!-- Android 17 and up: everything VMote does is on the local network (the projector). Asked
+         for on first launch by LocalNetworkGate. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- To read the MAC address off the projector's Status page (MacScanCamera). Frames are only
          analysed in memory. Not required: phones without a camera just don't offer Scan. -->

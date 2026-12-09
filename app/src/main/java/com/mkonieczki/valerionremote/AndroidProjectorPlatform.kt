@@ -16,10 +16,16 @@ import com.mkonieczki.valerionremote.ui.AppInstall
 import com.mkonieczki.valerionremote.ui.ProjectorPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /** ConnectionViewModel's Android parts (see ProjectorPlatform): java.net sockets, DataStore, ConnectivityManager. */
 class AndroidProjectorPlatform(private val app: Application) : ProjectorPlatform {
     override val prefs = ProjectorPrefs(app)
+
+    init {
+        // Before the view model's first connect asks (awaitLocalNetworkAccess).
+        LocalNetworkAccess.refresh(app)
+    }
 
     override fun openTransport(scope: CoroutineScope): ProjectorTransport = ProjectorConnection(scope)
 
@@ -31,6 +37,10 @@ class AndroidProjectorPlatform(private val app: Application) : ProjectorPlatform
     }
 
     override val onLocalNetwork: Flow<Boolean> = LocalNetworkMonitor(app).onLocalNetwork
+
+    override suspend fun awaitLocalNetworkAccess() {
+        LocalNetworkAccess.granted.first { it }
+    }
 
     override fun elapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
 

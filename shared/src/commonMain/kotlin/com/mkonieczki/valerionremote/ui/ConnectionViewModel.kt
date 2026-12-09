@@ -547,6 +547,9 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
             // fall back to "no saved address" instead.
             val saved = prefs.savedIpAddress.catch { emit(null) }.first()
             if (saved != null) {
+                // Without the phone's OK a connect only times out, which would read as the projector
+                // not answering; the app shows its permission screen meanwhile.
+                platform.awaitLocalNetworkAccess()
                 connectTo(saved)
             } else {
                 // Only from Starting: a search or connect the user started meanwhile stands.
