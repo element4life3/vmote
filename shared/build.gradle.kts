@@ -16,7 +16,7 @@ plugins {
 kotlin {
     android {
         namespace = "com.mkonieczki.valerionremote.shared"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 26
         withHostTest {}
     }
