@@ -11,8 +11,8 @@ android {
         applicationId = "com.mkonieczki.vmote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.18"
+        versionCode = 21
+        versionName = "1.19"
     }
 
     // The Play upload key lives outside the repo: its path and passwords come from
@@ -60,11 +60,9 @@ dependencies {
     // The projector code shared with the iPhone app (shared/).
     implementation(project(":shared"))
 
-    // NOTE: androidx.core:core-ktx 1.19.0+ and androidx.lifecycle 2.11.0+ set
-    // minCompileSdk=37, which conflicts with this project's mandated compileSdk 36
-    // (confirmed via AAR metadata build failures). Pinning to the last versions
-    // compatible with compileSdk 36 instead; androidx.activity:activity-compose:1.13.0
-    // itself depends on core-ktx 1.18.0, confirming it is a supported combination.
+    // core-ktx 1.18.0 and lifecycle 2.10.0 were the newest that built against compileSdk 36. With
+    // compileSdk 37 newer ones would build, but shared/ ties lifecycle to the Compose Multiplatform
+    // release it uses (see shared/build.gradle.kts), so they move together with that, not alone.
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     // LifecycleResumeEffect for PollWhileVisible. Already on the classpath transitively at this
@@ -78,10 +76,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
 
     // Valerion Remote extras (needed by later tasks in the plan)
-    // NOTE: the plan's "verified" pin (1.5.0-alpha28) requires compileSdk 37 (confirmed via
-    // its AAR metadata) and conflicts with this project's mandated compileSdk 36. Using the
-    // stable 1.4.0 release instead, which strictly depends on material3-android:[1.4.0] --
-    // exactly the material3 version already in use here. See task-1-report.md for details.
+    // 1.4.0 strictly depends on material3-android:[1.4.0], the Material3 in use here and the one
+    // Compose Multiplatform's Material3 1.9.0 maps to (shared/build.gradle.kts). 1.5.0 goes with Material3 1.5.
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")

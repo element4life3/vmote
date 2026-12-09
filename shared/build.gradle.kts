@@ -6,7 +6,8 @@
 //
 // Compose Multiplatform 1.11.1 and its Material3 1.9.0 are on Android exactly the androidx
 // Compose 1.11 and Material3 1.4.0 the app already uses, so sharing changes nothing on Android.
-// Check that mapping before upgrading: a newer Material3 needs compileSdk 37.
+// Check that mapping before upgrading: the app's androidx Compose, Material3 and lifecycle versions
+// have to move with it (app/build.gradle.kts).
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")

@@ -8,6 +8,11 @@ Dates are when each version was built. Store review adds a day or two.
 
 ## December 2026
 
+### Android 1.19 (2026-12-09)
+
+- Ready for Android 17. On a phone or tablet with Android 17, VMote asks once for permission to
+  use your home network, which it needs to find and control your projector.
+
 ### Android 1.18 and iOS 1.0.2 (2026-12-02)
 
 - Clearer messages when VMote can't reach your projector: they now tell you to check AWOL Link,
