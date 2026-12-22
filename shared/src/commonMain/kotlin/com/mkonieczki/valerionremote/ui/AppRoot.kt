@@ -54,6 +54,7 @@ fun AppRoot(viewModel: ConnectionViewModel) {
 
     // The host itself lives inside each screen: at the app's root it drew over the navigation
     // bar and over the discovery screen's "Know the IP address?" link, swallowing taps.
+    bannerGalleryForTesting?.let { BannerGallery(it); return }
     CompositionLocalProvider(LocalMessageHosts provides hosts) {
         when (rootScreen(uiState)) {
             // Just the background (the Surface behind this), until the saved address is read.

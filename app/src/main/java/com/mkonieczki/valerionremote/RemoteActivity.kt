@@ -54,6 +54,11 @@ class RemoteActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
+        // Development only (debug builds): `am start ... --es vmote_test_banners LensStatus:360` shows
+        // every banner at that width instead of the app (ui/BannerGallery.kt).
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            com.mkonieczki.valerionremote.ui.bannerGalleryForTesting = intent.getStringExtra("vmote_test_banners")
+        }
         setContent {
             // Nothing is drawn until the saved theme is read (the window background shows), so
             // the app never flashes Cinema before switching to the user's theme.

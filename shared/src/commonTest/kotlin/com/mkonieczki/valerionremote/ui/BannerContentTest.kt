@@ -44,7 +44,7 @@ class BannerContentTest {
         assertEquals(
             BannerContent(
                 "Projector didn't answer",
-                "If it's off, use its own remote. If it's on, check AWOL Link.",
+                "Off? Use its own remote. On? Check AWOL Link.",
                 warning = true,
             ),
             bannerContent(ProjectorAvailability.WakeFailed),
@@ -120,7 +120,7 @@ class BannerContentTest {
             bannerContent(ProjectorAvailability.CodeNeeded),
         )
         assertEquals(
-            BannerContent("Security code didn't work", "Enter the code set in AWOL Link", warning = true),
+            BannerContent("Wrong security code", "Enter the code set in AWOL Link", warning = true),
             bannerContent(ProjectorAvailability.CodeWrong),
         )
     }

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -69,7 +70,8 @@ fun ProjectorOffBanner(
     button: BannerButton?,
     onButtonClick: (BannerButtonAction) -> Unit,
     modifier: Modifier = Modifier,
-    // Opens the help page at this state's section; null for the states that need no help.
+    // Opens the help page at this state's section; null for the states that need no help. The
+    // help key takes the icon's place.
     onHelp: (() -> Unit)? = null,
 ) {
     val colors = VMote.colors
@@ -100,7 +102,29 @@ fun ProjectorOffBanner(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
+        if (onHelp != null) {
+            // The help key stands where the icon was, so the text keeps the width it had without
+            // it: beside a Power On key there's no room for a third thing (iPhone 13, 2026-12-22:
+            // a key at the far end cut "…AWOL Link is turned off" short). Its touch target is the
+            // usual 48dp, but it's laid out as wide as the icon, spilling evenly into the banner's
+            // padding and the gap.
+            Box(
+                Modifier.layout { measurable, constraints ->
+                    val key = measurable.measure(constraints.copy(minWidth = 0))
+                    val width = BannerIconSize.roundToPx()
+                    layout(width, key.height) { key.placeRelative((width - key.width) / 2, 0) }
+                },
+            ) {
+                RubberKey(
+                    onClick = onHelp,
+                    modifier = Modifier.size(BannerIconSize),
+                    shape = CircleShape,
+                    contentDescription = "Get help with this",
+                ) {
+                    Text("?", style = MaterialTheme.typography.titleSmall, color = accent)
+                }
+            }
+        } else Box(
             modifier = Modifier.size(BannerIconSize).clip(CircleShape).background(accent.copy(alpha = 0.22f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -135,16 +159,6 @@ fun ProjectorOffBanner(
         }
         if (button != null) {
             BannerButtonKey(button, content.warning, onClick = { onButtonClick(button.action) })
-        }
-        if (onHelp != null) {
-            RubberKey(
-                onClick = onHelp,
-                modifier = Modifier.size(BannerButtonHeight),
-                shape = CircleShape,
-                contentDescription = "Get help with this",
-            ) {
-                Text("?", style = MaterialTheme.typography.titleMedium)
-            }
         }
     }
 }

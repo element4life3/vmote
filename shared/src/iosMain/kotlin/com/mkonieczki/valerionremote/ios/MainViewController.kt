@@ -29,6 +29,9 @@ private val viewModel by lazy {
         getenv("VMOTE_TEST_IP")?.toKString()?.takeIf { it.isNotBlank() }?.let(vm::connectTo)
         // Likewise `SIMCTL_CHILD_VMOTE_TEST_TAB=Status` opens on that tab.
         startTabForTesting = getenv("VMOTE_TEST_TAB")?.toKString()?.takeIf { it.isNotBlank() }
+        // And `SIMCTL_CHILD_VMOTE_TEST_BANNERS=LensStatus:390` shows every banner at that width
+        // instead of the app (ui/BannerGallery.kt).
+        com.mkonieczki.valerionremote.ui.bannerGalleryForTesting = getenv("VMOTE_TEST_BANNERS")?.toKString()?.takeIf { it.isNotBlank() }
     }
 }
 private val platformUi = IosPlatformUi()

@@ -40,13 +40,13 @@ fun bannerContent(availability: ProjectorAvailability, refused: Boolean = false)
             warning = true,
         ) else BannerContent(
             "Projector didn't answer",
-            "If it's off, use its own remote. If it's on, check AWOL Link.",
+            "Off? Use its own remote. On? Check AWOL Link.",
             warning = true,
         )
     ProjectorAvailability.CodeNeeded ->
         BannerContent("Needs a security code", "Enter the code set in AWOL Link", warning = true)
     ProjectorAvailability.CodeWrong ->
-        BannerContent("Security code didn't work", "Enter the code set in AWOL Link", warning = true)
+        BannerContent("Wrong security code", "Enter the code set in AWOL Link", warning = true)
     // Clears by itself once the other device lets go (the next poll gets through).
     ProjectorAvailability.Busy -> BannerContent("Projector is busy", "Another device is connected to it")
 }
