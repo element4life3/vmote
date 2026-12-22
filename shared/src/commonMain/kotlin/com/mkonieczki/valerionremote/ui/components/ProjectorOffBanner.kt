@@ -69,6 +69,8 @@ fun ProjectorOffBanner(
     button: BannerButton?,
     onButtonClick: (BannerButtonAction) -> Unit,
     modifier: Modifier = Modifier,
+    // Opens the help page at this state's section; null for the states that need no help.
+    onHelp: (() -> Unit)? = null,
 ) {
     val colors = VMote.colors
     val accent = if (content.warning) MaterialTheme.colorScheme.error else colors.accent
@@ -133,6 +135,16 @@ fun ProjectorOffBanner(
         }
         if (button != null) {
             BannerButtonKey(button, content.warning, onClick = { onButtonClick(button.action) })
+        }
+        if (onHelp != null) {
+            RubberKey(
+                onClick = onHelp,
+                modifier = Modifier.size(BannerButtonHeight),
+                shape = CircleShape,
+                contentDescription = "Get help with this",
+            ) {
+                Text("?", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

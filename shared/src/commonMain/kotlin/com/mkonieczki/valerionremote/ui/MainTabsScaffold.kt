@@ -264,7 +264,12 @@ fun MainTabsScaffold(
                             exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it } + shrinkVertically(tween(150)),
                         ) {
                             if (displayState != null && displayContent != null) {
+                                val platform = LocalPlatformUi.current
+                                val helpTopic = bannerHelpTopic(displayState, awolLinkRefused)
                                 ProjectorOffBanner(
+                                    onHelp = helpTopic?.let { topic ->
+                                        { if (!platform.openWebPage(helpUrl(topic))) viewModel.showNotice("No browser found") }
+                                    },
                                     content = displayContent,
                                     button = bannerButton(displayState, selectedTab),
                                     onButtonClick = { action ->

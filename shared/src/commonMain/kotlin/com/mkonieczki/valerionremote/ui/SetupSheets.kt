@@ -425,7 +425,16 @@ fun SecurityCodeSheet(
             },
             modifier = Modifier.focusRequester(rememberAutoFocus()),
         )
-        if (wrong) ErrorText("That code didn't work. Check it on the projector and try again.")
+        if (wrong) {
+            ErrorText("That code didn't work. Check it on the projector and try again.")
+            val platform = LocalPlatformUi.current
+            TextButton(
+                onClick = { platform.openWebPage(helpUrl(HelpTopic.SecurityCode)) },
+                modifier = Modifier.focusRing(CircleShape),
+            ) {
+                Text("Get help with the security code", color = MaterialTheme.colorScheme.secondary)
+            }
+        }
         SheetKeys(
             dismissLabel = "Cancel",
             onDismiss = onDismiss,

@@ -283,8 +283,23 @@ private fun StateDetails(uiState: ConnectionUiState, onConnect: (String) -> Unit
             }
         }
         else -> checklistLabel(uiState)?.let { label ->
-            RecessedPanel(modifier = modifier, label = label) {
-                SetupChecklist()
+            Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                RecessedPanel(label = label) {
+                    SetupChecklist()
+                }
+                if (uiState is ConnectionUiState.NothingFound) {
+                    val platform = LocalPlatformUi.current
+                    TextButton(
+                        onClick = { platform.openWebPage(helpUrl(HelpTopic.CantFindOrConnect)) },
+                        modifier = Modifier.focusRing(CircleShape),
+                    ) {
+                        Text(
+                            "Still not found? Get help",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                }
             }
         }
     }

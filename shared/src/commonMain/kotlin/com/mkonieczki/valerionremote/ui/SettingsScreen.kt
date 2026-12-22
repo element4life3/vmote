@@ -122,30 +122,29 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val about = platform.aboutThisPhone()
     val version = remember(about) { versionText(about.versionName, about.debug) }
 
-    RecessedPanel(label = "About") {
-        DisplayRows(
-            listOf(
-                DisplayItem("VMote version", version),
-                DisplayItem(
-                    "Projector firmware",
-                    firmwareText(firmware),
-                    // Only with a reading: the placeholder has nothing to copy, so no gesture at all.
-                    onLongPress = firmwareCopyText(firmware)?.let { text ->
-                        {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            scope.launch { clipboard.setClipEntry(platform.clipEntry("Projector firmware", text)) }
-                            // Android 13+ shows its own "copied" pop-up; older versions show nothing.
-                            if (!platform.confirmsCopies) viewModel.showNotice("Copied")
-                        }
-                    },
-                    longPressLabel = "Copy firmware version",
-                ),
-            ),
-            rowPadding = rowPadding,
+    // Help comes first: it is what someone scrolling down here with a problem is looking for.
+    RecessedPanel(label = "Help") {
+        Text(
+            "Can't find, connect to or wake your projector? The help page has the common fixes.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
         )
         // Neither key is a projector command, so neither dims (see SettingsScreen).
         CompositionLocalProvider(LocalKeysDimmed provides false) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.padding(bottom = PanelNoteBottomPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextKey(
+                    "Open help page",
+                    {
+                        if (!platform.openWebPage(helpUrl())) {
+                            viewModel.showNotice("No browser found")
+                        }
+                    },
+                    Modifier.weight(1f),
+                    height = 40.dp,
+                )
                 TextKey(
                     "Send feedback",
                     {
@@ -168,6 +167,33 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
                     Modifier.weight(1f),
                     height = 40.dp,
                 )
+            }
+        }
+    }
+    RecessedPanel(label = "About") {
+        DisplayRows(
+            listOf(
+                DisplayItem("VMote version", version),
+                DisplayItem(
+                    "Projector firmware",
+                    firmwareText(firmware),
+                    // Only with a reading: the placeholder has nothing to copy, so no gesture at all.
+                    onLongPress = firmwareCopyText(firmware)?.let { text ->
+                        {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch { clipboard.setClipEntry(platform.clipEntry("Projector firmware", text)) }
+                            // Android 13+ shows its own "copied" pop-up; older versions show nothing.
+                            if (!platform.confirmsCopies) viewModel.showNotice("Copied")
+                        }
+                    },
+                    longPressLabel = "Copy firmware version",
+                ),
+            ),
+            rowPadding = rowPadding,
+        )
+        // Not a projector command, so it doesn't dim (see SettingsScreen).
+        CompositionLocalProvider(LocalKeysDimmed provides false) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextKey(
                     "Privacy policy",
                     {
