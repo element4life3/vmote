@@ -1,0 +1,3 @@
+• New Help section in Settings, with fixes for common problems
+• When VMote can't connect, tap the ? on the message for help with that problem
+• Messages at the top no longer get cut off on smaller phones

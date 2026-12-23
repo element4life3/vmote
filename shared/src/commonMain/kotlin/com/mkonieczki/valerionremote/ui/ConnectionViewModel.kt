@@ -1066,7 +1066,7 @@ class ConnectionViewModel(private val platform: ProjectorPlatform) : ViewModel()
         // Installed and never updated: everything is new, so there's nothing to point out.
         val fresh = install.freshInstall
         val lastSeen = prefs.savedWhatsNewSeen.catch { emit(null) }.first()
-        val release = whatsNewToShow(WhatsNewReleases, version, lastSeen, fresh, device)
+        val release = whatsNewToShow(whatsNewReleasesFor(install), version, lastSeen, fresh, device)
         // A fresh install starts as seen, so its first update with an entry is the one that shows.
         if (release == null && lastSeen == null) saveWhatsNewSeen(version)
         return release

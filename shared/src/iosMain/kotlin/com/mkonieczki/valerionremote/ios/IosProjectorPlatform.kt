@@ -129,7 +129,7 @@ class IosProjectorPlatform : ProjectorPlatform {
         val fresh = defaults.objectForKey(FIRST_SEEN_KEY) == null
         if (fresh) defaults.setObject(version.toString(), FIRST_SEEN_KEY)
         val firstSeen = (defaults.objectForKey(FIRST_SEEN_KEY) as? String)?.toLongOrNull()
-        return AppInstall(versionCode = version, freshInstall = firstSeen == version)
+        return AppInstall(versionCode = version, freshInstall = firstSeen == version, ios = true)
     }
 
     private companion object {

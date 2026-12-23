@@ -38,5 +38,8 @@ interface ProjectorPlatform {
     fun appInstall(): AppInstall?
 }
 
-/** [freshInstall]: installed and never updated, so everything is new. */
-data class AppInstall(val versionCode: Long, val freshInstall: Boolean)
+/**
+ * [freshInstall]: installed and never updated, so everything is new. [ios]: the iPhone and iPad
+ * app, whose [versionCode] is its build number and counts separately from Android's.
+ */
+data class AppInstall(val versionCode: Long, val freshInstall: Boolean, val ios: Boolean = false)

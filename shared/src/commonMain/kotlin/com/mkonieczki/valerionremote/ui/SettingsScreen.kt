@@ -72,7 +72,7 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     // left left half the page empty.
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ConnectionCard(viewModel, connectedIpAddress)
-                        AboutPanel(viewModel)
+                        AboutPanel(viewModel, spotlightHelp = settingsSpot == SettingsSpot.Help)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         ThemePanel(selected, viewModel::selectTheme)
@@ -95,15 +95,16 @@ fun SettingsScreen(viewModel: ConnectionViewModel, connectedIpAddress: String) {
                     ScenesSettingsPanel(viewModel, tab = scenesTab)
                     // A big tablet's narrow split-view window: the switch is still its to change.
                     if (tabletModeOffered) TabletModePanel(viewModel, spotlight = settingsSpot == SettingsSpot.TabletMode)
-                    AboutPanel(viewModel, rowPadding = CompactRowPadding)
+                    AboutPanel(viewModel, rowPadding = CompactRowPadding, spotlightHelp = settingsSpot == SettingsSpot.Help)
                 }
             }
         }
     }
 }
 
+// [spotlightHelp]: What's new's Show me sent the user to the Help box (see Spotlight.kt).
 @Composable
-private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
+private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp, spotlightHelp: Boolean = false) {
     val platform = LocalPlatformUi.current
     val colors = VMote.colors
     val clipboard = LocalClipboard.current
@@ -123,7 +124,11 @@ private fun AboutPanel(viewModel: ConnectionViewModel, rowPadding: Dp = 8.dp) {
     val version = remember(about) { versionText(about.versionName, about.debug) }
 
     // Help comes first: it is what someone scrolling down here with a problem is looking for.
-    RecessedPanel(label = "Help") {
+    RecessedPanel(
+        modifier = Modifier.spotlight(spotlightHelp, viewModel::settingsSpotShown),
+        label = "Help",
+        highlighted = spotlightHelp,
+    ) {
         Text(
             "Can't find, connect to or wake your projector? The help page has the common fixes.",
             style = MaterialTheme.typography.bodySmall,

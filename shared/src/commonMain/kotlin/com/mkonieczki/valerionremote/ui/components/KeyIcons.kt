@@ -57,6 +57,8 @@ object KeyIcons {
     val Warning = strokeIcon("Warning", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 7v6", "M12 16.5v.5")
     // What's new for 1.13: a foldable opened flat (two halves) and a tablet.
     val Foldable = strokeIcon("Foldable", "M11 5H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h6z", "M13 5h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-6z")
+    // What's new for the help links: a question mark in a circle.
+    val Help = strokeIcon("Help", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M9.6 9.3a2.5 2.5 0 1 1 3.6 2.4c-.8.4-1.2.9-1.2 1.8", "M12 16.5v.5")
     val Tablet = strokeIcon("Tablet", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M11 18h2")
     // The security code sheet's show/hide toggle.
     val Eye = strokeIcon("Eye", "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")

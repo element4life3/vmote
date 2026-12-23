@@ -9,10 +9,10 @@ import androidx.compose.ui.unit.Dp
 // never shows); a device with nothing in a release sees nothing for it.
 
 /** A box in Settings that Show me scrolls to and highlights. */
-enum class SettingsSpot { VolumeKeys, TabletMode }
+enum class SettingsSpot { VolumeKeys, TabletMode, Help }
 
 /** A feature's icon; each phone draws its own (Android: AndroidPlatformUi). */
-enum class WhatsNewIcon { VolumeKeys, Foldable, Tablet }
+enum class WhatsNewIcon { VolumeKeys, Foldable, Tablet, Help }
 
 /** What kind of device VMote is on, for which features to tell about. [Tablet]: one that offers Tablet mode. */
 enum class DeviceKind { Phone, Foldable, Tablet }
@@ -38,7 +38,18 @@ data class WhatsNewRelease(val versionCode: Long, val versionName: String, val f
     val showMeSpot: SettingsSpot? get() = features.firstNotNullOfOrNull { it.spot }
 }
 
-/** Oldest first. Add an entry only for a release with a feature people should hear about. */
+// Told on both stores, each under its own version (WhatsNewReleases, IosWhatsNewReleases).
+private val HelpLinksFeature = WhatsNewFeature(
+    title = "Help when you're stuck",
+    body = "Settings has a new Help section with fixes for common problems. If VMote can't connect, tap the ? next to the message for help with that problem.",
+    icon = WhatsNewIcon.Help,
+    spot = SettingsSpot.Help,
+)
+
+/**
+ * Android's releases, by Play version code. Oldest first. Add an entry only for a release with a
+ * feature people should hear about; one that ships on iPhone too also goes in [IosWhatsNewReleases].
+ */
 val WhatsNewReleases = listOf(
     WhatsNewRelease(
         versionCode = 14,
@@ -73,7 +84,20 @@ val WhatsNewReleases = listOf(
             ),
         ),
     ),
+    WhatsNewRelease(versionCode = 22, versionName = "1.20", features = listOf(HelpLinksFeature)),
 )
+
+/**
+ * The iPhone and iPad app's releases, by build number (CFBundleVersion): its versions count
+ * separately from Android's, and it never had the Android-only features above. Oldest first.
+ */
+val IosWhatsNewReleases = listOf(
+    WhatsNewRelease(versionCode = 4, versionName = "1.0.3", features = listOf(HelpLinksFeature)),
+)
+
+/** The list for this install's store. */
+fun whatsNewReleasesFor(install: AppInstall): List<WhatsNewRelease> =
+    if (install.ios) IosWhatsNewReleases else WhatsNewReleases
 
 /**
  * The release to tell about now, or null: the newest entry up to [currentVersion] that's newer than

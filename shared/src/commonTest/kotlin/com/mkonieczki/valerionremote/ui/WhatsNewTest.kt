@@ -83,4 +83,28 @@ class WhatsNewTest {
         assertEquals(DeviceKind.Phone, deviceKind(foldable = false, tabletShortestSide = androidx.compose.ui.unit.Dp(744f)))
         assertEquals(DeviceKind.Phone, deviceKind(foldable = false, tabletShortestSide = null))
     }
+
+    @Test
+    fun `1_20 tells every Android device about help and Show me goes to the Help box`() {
+        for (kind in DeviceKind.entries) {
+            val shown = whatsNewToShow(WhatsNewReleases, currentVersion = 22, lastSeen = 21, freshInstall = false, device = kind)
+            assertEquals("1.20", shown?.versionName)
+            assertEquals(SettingsSpot.Help, shown?.showMeSpot)
+        }
+    }
+
+    @Test
+    fun `the iPhone app counts its own versions - help is told in 1_0_3 and nothing before it`() {
+        val ios = AppInstall(versionCode = 4, freshInstall = false, ios = true)
+        val releases = whatsNewReleasesFor(ios)
+        assertEquals("1.0.3", whatsNewToShow(releases, currentVersion = 4, lastSeen = 3, freshInstall = false)?.versionName)
+        assertNull(whatsNewToShow(releases, currentVersion = 3, lastSeen = null, freshInstall = false))
+        // Android's entries (version codes 14, 15, 22) never reach an iPhone, whatever its build number.
+        assertTrue(releases.none { it.versionName.startsWith("1.1") || it.versionName == "1.20" })
+    }
+
+    @Test
+    fun `Android gets Android's list`() {
+        assertEquals(WhatsNewReleases, whatsNewReleasesFor(AppInstall(versionCode = 22, freshInstall = false)))
+    }
 }

@@ -8,6 +8,16 @@ Dates are when each version was built. Store review adds a day or two.
 
 ## December 2026
 
+### Android 1.20 and iOS 1.0.3 (2026-12-22)
+
+- **Help when you're stuck.** Settings has a new Help section that opens the
+  [help page](https://michaelkonieczki.com/vmote/help), next to Send feedback.
+- When VMote can't connect, the message at the top has a ? key that opens the help for that
+  problem. The search screen and the security code sheet offer help too when something fails.
+- Messages at the top no longer get cut off on smaller phones. Two were reworded to fit: "Wrong
+  security code", and "Off? Use its own remote. On? Check AWOL Link."
+- What's new now appears on iPhone and iPad too.
+
 ### Android 1.19 (2026-12-09)
 
 - Ready for Android 17. On a phone or tablet with Android 17, VMote asks once for permission to

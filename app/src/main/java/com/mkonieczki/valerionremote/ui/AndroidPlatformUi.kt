@@ -68,6 +68,7 @@ class AndroidPlatformUi(private val context: Context) : PlatformUi {
         // Line drawings, like the keys' icons (KeyIcons).
         WhatsNewIcon.Foldable -> rememberVectorPainter(KeyIcons.Foldable)
         WhatsNewIcon.Tablet -> rememberVectorPainter(KeyIcons.Tablet)
+        WhatsNewIcon.Help -> rememberVectorPainter(KeyIcons.Help)
     }
 
     @Composable

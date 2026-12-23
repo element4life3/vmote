@@ -69,6 +69,7 @@ class IosPlatformUi : PlatformUi {
         // Line drawings, like the keys' icons (KeyIcons).
         WhatsNewIcon.Foldable -> rememberVectorPainter(KeyIcons.Foldable)
         WhatsNewIcon.Tablet -> rememberVectorPainter(KeyIcons.Tablet)
+        WhatsNewIcon.Help -> rememberVectorPainter(KeyIcons.Help)
     }
 
     // An Android vector drawable file (IosIcons.kt), drawn like painterResource draws it there.
