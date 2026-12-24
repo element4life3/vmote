@@ -16,6 +16,9 @@ Dates are when each version was built. Store review adds a day or two.
   problem. The search screen and the security code sheet offer help too when something fails.
 - Messages at the top no longer get cut off on smaller phones. Two were reworded to fit: "Wrong
   security code", and "Off? Use its own remote. On? Check AWOL Link."
+- When something else on the network answers at the projector's address while it is off, the
+  message now reads "Projector is off, or AWOL Link is turned off" instead of "Can't connect",
+  and has no ? key until a power-on has actually failed.
 - What's new now appears on iPhone and iPad too.
 
 ### Android 1.19 (2026-12-09)

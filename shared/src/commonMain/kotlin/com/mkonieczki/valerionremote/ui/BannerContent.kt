@@ -19,13 +19,14 @@ data class BannerContent(
  * The banner for [availability]; null (no banner) for Unknown and On. [refused]: the latest send
  * found the address awake but refusing the AWOL Link port (ProjectorRefusedException). On a
  * Visionmaster Max that's AWOL Link turned off, while standby doesn't answer at all (tested
- * 2026-12-02); but another device on a stale address refuses the same way, so the wording
- * leaves room for the projector being off too.
+ * 2026-12-02); but another device on a stale address refuses the same way while the projector
+ * is simply off (seen 2026-12-24, when the router had handed its address to a phone), so the
+ * title stays the calm "Projector is off" and the subtitle names AWOL Link.
  */
 fun bannerContent(availability: ProjectorAvailability, refused: Boolean = false): BannerContent? = when (availability) {
     ProjectorAvailability.Unknown, ProjectorAvailability.On -> null
     ProjectorAvailability.Off ->
-        if (refused) BannerContent("Can't connect", "It's off, or AWOL Link is turned off")
+        if (refused) BannerContent("Projector is off", "or AWOL Link is turned off")
         else BannerContent("Projector is off", "or in standby")
     ProjectorAvailability.NoNetwork -> BannerContent("Can't reach the projector", "Check you're on the same Wi-Fi")
     ProjectorAvailability.Waking -> BannerContent("Waking the projector…", "This takes a few seconds", spinner = true)

@@ -65,9 +65,9 @@ class BannerContentTest {
     }
 
     @Test
-    fun `off after a refusal doesn't claim it's off`() {
+    fun `off after a refusal stays calm and names AWOL Link`() {
         assertEquals(
-            BannerContent("Can't connect", "It's off, or AWOL Link is turned off"),
+            BannerContent("Projector is off", "or AWOL Link is turned off"),
             bannerContent(ProjectorAvailability.Off, refused = true),
         )
     }

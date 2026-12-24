@@ -25,14 +25,16 @@ fun helpUrl(topic: HelpTopic? = null): String = if (topic == null) HELP_URL else
 /**
  * The help section the banner's "?" key opens for [availability], or null for no key. Only the
  * states where something is wrong get one: a projector that is simply off or waking needs no help,
- * and a missing security code has its own Enter code key. [refused] as in [bannerContent].
+ * and a missing security code has its own Enter code key. Off never gets one, not even when
+ * the address [refused] the connection (as in [bannerContent]): nobody has tried to turn it on
+ * yet, and a "?" on opening the app reads as a fault when Power is all it needs. A wake that
+ * then fails does get the key.
  */
 fun bannerHelpTopic(availability: ProjectorAvailability, refused: Boolean = false): HelpTopic? = when (availability) {
-    ProjectorAvailability.Off -> if (refused) HelpTopic.CantFindOrConnect else null
     ProjectorAvailability.NoNetwork -> HelpTopic.CantFindOrConnect
     ProjectorAvailability.WakeFailed -> HelpTopic.WontTurnOn
     ProjectorAvailability.CodeWrong -> HelpTopic.SecurityCode
     ProjectorAvailability.Busy -> HelpTopic.AnotherDevice
-    ProjectorAvailability.Unknown, ProjectorAvailability.On, ProjectorAvailability.Waking,
+    ProjectorAvailability.Unknown, ProjectorAvailability.On, ProjectorAvailability.Off, ProjectorAvailability.Waking,
     ProjectorAvailability.CodeNeeded -> null
 }

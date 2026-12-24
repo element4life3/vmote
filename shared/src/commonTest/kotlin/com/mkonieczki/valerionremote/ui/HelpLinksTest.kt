@@ -26,6 +26,8 @@ class HelpLinksTest {
         assertNull(bannerHelpTopic(ProjectorAvailability.Unknown))
         assertNull(bannerHelpTopic(ProjectorAvailability.On))
         assertNull(bannerHelpTopic(ProjectorAvailability.Off))
+        // Not even when the address refused: nobody has pressed Power yet.
+        assertNull(bannerHelpTopic(ProjectorAvailability.Off, refused = true))
         assertNull(bannerHelpTopic(ProjectorAvailability.Waking))
     }
 
@@ -35,8 +37,7 @@ class HelpLinksTest {
     }
 
     @Test
-    fun `can't connect and can't reach open the connecting section`() {
-        assertEquals(HelpTopic.CantFindOrConnect, bannerHelpTopic(ProjectorAvailability.Off, refused = true))
+    fun `can't reach opens the connecting section`() {
         assertEquals(HelpTopic.CantFindOrConnect, bannerHelpTopic(ProjectorAvailability.NoNetwork))
     }
 
